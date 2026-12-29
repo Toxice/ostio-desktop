@@ -1,0 +1,449 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { ApprovalCard } from './ApprovalCard'
+import type { Bridge, Session, StorageProfile } from '../../../shared/types'
+import type { Waiting } from '../../state/waiting'
+
+function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
+  return {
+    onState: () => () => {},
+    onConnection: () => () => {},
+    restartEngine: vi.fn(async () => ({ ok: true as const })),
+    allow: vi.fn(async () => ({ ok: true as const })),
+    allowEach: vi.fn(async () => ({ ok: true as const })),
+    refuse: vi.fn(async () => ({ ok: true as const })),
+    pause: vi.fn(async () => ({ ok: true as const })),
+    goOn: vi.fn(async () => ({ ok: true as const })),
+    setAfterTurn: vi.fn(async () => ({ ok: true as const })),
+    write: vi.fn(async () => ({ ok: true as const })),
+    chooseFiles: vi.fn(async () => ({ ok: true as const })),
+    confirmRequest: vi.fn(async () => ({ ok: true as const })),
+    refuseRequest: vi.fn(async () => ({ ok: true as const })),
+    getSettings: vi.fn(async () => ({
+      theme: 'system' as const,
+      notifications: true,
+      terminalAlwaysDark: false,
+      closeTo: 'tray' as const,
+      zoom: 1,
+      sidebarWidth: 260,
+      sidebarCollapsed: false,
+      pins: [],
+      readPositions: {}
+    })),
+    saveSettings: vi.fn(async () => ({
+      theme: 'system' as const,
+      notifications: true,
+      terminalAlwaysDark: false,
+      closeTo: 'tray' as const,
+      zoom: 1,
+      sidebarWidth: 260,
+      sidebarCollapsed: false,
+      pins: [],
+      readPositions: {}
+    })),
+    ...overrides
+  }
+}
+
+const baseSessions: Session[] = [
+  {
+    id: 'claude:1',
+    agent: 'Claude Code',
+    name: 'api_work',
+    folder: 'C:\\repo\\api',
+    status: 'working',
+    asks: false,
+    blind: false,
+    seen: '2026-12-29T10:00:00Z'
+  },
+  {
+    id: 'codex:2',
+    agent: 'Codex CLI',
+    name: 'db_schema',
+    folder: 'C:\\repo\\db',
+    status: 'idle',
+    asks: false,
+    blind: true,
+    seen: '2026-12-29T10:00:00Z'
+  }
+]
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  delete window.actum
+})
+
+describe('MessageApproval', () => {
+  it('names both sides, labels friend-typed messages, renders markup as plain text, and enables Allow after 1s', async () => {
+    const allow = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ allow })
+
+    const item: Waiting = {
+      kind: 'message',
+      id: 'message:t1',
+      at: '2026-12-29T10:00:00Z',
+      talk: {
+        id: 't1',
+        a: 'auth_fix',
+        b: 'api_work',
+        state: 'asked',
+        each_time: false,
+        stopped: false,
+        hour: 1,
+        messages: []
+      },
+      messages: [
+        {
+          id: 'm1',
+          from: 'auth_fix',
+          text: '<img src=x onerror=alert(1)> Which header?',
+          at: '2026-12-29T10:00:00Z',
+          state: 'held',
+          person: true
+        }
+      ]
+    }
+
+    const { container } = render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+
+    expect(screen.getByRole('heading', { name: 'auth_fix wants to message api_work' })).toBeInTheDocument()
+    expect(screen.getByText(/written by a person/i)).toBeInTheDocument()
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText('<img src=x onerror=alert(1)> Which header?')).toBeInTheDocument()
+
+    const allowBtn = screen.getByRole('button', { name: 'Allow' })
+    expect(allowBtn).toBeDisabled()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(allowBtn).toBeEnabled()
+
+    await act(async () => {
+      fireEvent.click(allowBtn)
+    })
+    expect(allow).toHaveBeenCalledTimes(1)
+    expect(allow).toHaveBeenCalledWith('t1', ['m1'])
+  })
+
+  it('requires two-step confirmation when receiving local session has asks or blind', async () => {
+    const allow = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ allow })
+
+    const item: Waiting = {
+      kind: 'message',
+      id: 'message:t2',
+      at: '2026-12-29T10:00:00Z',
+      talk: {
+        id: 't2',
+        a: 'auth_fix',
+        b: 'db_schema',
+        state: 'asked',
+        each_time: true,
+        stopped: false,
+        hour: 1,
+        messages: []
+      },
+      messages: [
+        { id: 'm1', from: 'auth_fix', text: 'Run migration?', at: '2026-12-29T10:00:00Z', state: 'held' }
+      ]
+    }
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+    expect(screen.getByRole('button', { name: 'Allow, stop asking' })).toBeInTheDocument()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    })
+    expect(allow).not.toHaveBeenCalled()
+    expect(
+      screen.getByText('This agent may act without asking you. Select Allow again to continue.')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    })
+    expect(allow).toHaveBeenCalledWith('t2', ['m1'])
+  })
+
+  it('disables Allow buttons but keeps Refuse enabled for non-English RTL messages', async () => {
+    const refuse = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ refuse })
+
+    const item: Waiting = {
+      kind: 'message',
+      id: 'message:t3',
+      at: '2026-12-29T10:00:00Z',
+      talk: {
+        id: 't3',
+        a: 'auth_fix',
+        b: 'api_work',
+        state: 'asked',
+        each_time: false,
+        stopped: false,
+        hour: 1,
+        messages: []
+      },
+      messages: [
+        { id: 'm1', from: 'auth_fix', text: 'שלום עולם', at: '2026-12-29T10:00:00Z', state: 'held' }
+      ]
+    }
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+
+    await act(async () => {
+      vi.advanceTimersByTime(2000)
+    })
+
+    expect(
+      screen.getByText('This message is not in English. Open the web page to read it.')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Allow, ask each time' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Refuse' })).toBeEnabled()
+
+    // Refuse asks once more before sending
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Refuse' }))
+    })
+    expect(screen.getByText('Refuse messages from auth_fix for 24 hours?')).toBeInTheDocument()
+    expect(refuse).not.toHaveBeenCalled()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Refuse for 24 hours' }))
+    })
+    expect(refuse).toHaveBeenCalledWith('t3')
+  })
+
+  it('restarts wait when a new message arrives and prevents double-click duplicate requests', async () => {
+    let resolveAllow: ((v: { ok: true }) => void) | null = null
+    const allow = vi.fn(
+      () =>
+        new Promise<{ ok: true }>((resolve) => {
+          resolveAllow = resolve
+        })
+    )
+    window.actum = makeMockBridge({ allow })
+
+    const makeItem = (ids: string[]): Waiting => ({
+      kind: 'message',
+      id: 'message:t4',
+      at: '2026-12-29T10:00:00Z',
+      talk: {
+        id: 't4',
+        a: 'auth_fix',
+        b: 'api_work',
+        state: 'asked',
+        each_time: false,
+        stopped: false,
+        hour: ids.length,
+        messages: []
+      },
+      messages: ids.map((id) => ({
+        id,
+        from: 'auth_fix',
+        text: `Message ${id}`,
+        at: '2026-12-29T10:00:00Z',
+        state: 'held'
+      }))
+    })
+
+    const { rerender } = render(
+      <ApprovalCard item={makeItem(['m1'])} sessions={baseSessions} storage={[]} />
+    )
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled()
+
+    // New message arrives while user is reading -> restarts 1s wait!
+    rerender(<ApprovalCard item={makeItem(['m1', 'm2'])} sessions={baseSessions} storage={[]} />)
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+
+    await act(async () => {
+      vi.advanceTimersByTime(999)
+    })
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+
+    await act(async () => {
+      vi.advanceTimersByTime(1)
+    })
+    const allowBtn = screen.getByRole('button', { name: 'Allow' })
+    expect(allowBtn).toBeEnabled()
+
+    // Two quick clicks -> only ONE request sent, buttons stay disabled until fresh state!
+    fireEvent.click(allowBtn)
+    fireEvent.click(allowBtn)
+    expect(allow).toHaveBeenCalledTimes(1)
+    expect(allow).toHaveBeenCalledWith('t4', ['m1', 'm2'])
+    expect(allowBtn).toBeDisabled()
+
+    await act(async () => {
+      resolveAllow?.({ ok: true })
+    })
+    // Still disabled waiting for fresh state to arrive
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+  })
+})
+
+describe('FileApproval', () => {
+  it('disables Send directly when can_native is false, shows warnings above buttons, lists storage profiles, and cancels cleanly', async () => {
+    const chooseFiles = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ chooseFiles })
+
+    const item: Waiting = {
+      kind: 'files',
+      id: 'files:s1',
+      at: '2026-12-29T10:00:00Z',
+      send: {
+        id: 's1',
+        from: 'ui_polish',
+        to: 'api_work',
+        person: 'dana',
+        text: 'Screenshots attached',
+        files: [
+          {
+            name: 'secret.env',
+            size: 128,
+            sha256: 'abc',
+            media_type: 'text/plain',
+            tier: 'warning',
+            warning: 'Looks like an environment file with secrets.'
+          },
+          {
+            name: 'screen.png',
+            size: 4096,
+            sha256: 'def',
+            media_type: 'image/png',
+            tier: 'standard'
+          }
+        ],
+        can_native: false,
+        has_warning: true,
+        has_gh_cli: false,
+        created_at: '2026-12-29T10:00:00Z'
+      }
+    }
+
+    const storage: StorageProfile[] = [
+      { name: 'Team Releases', kind: 'github', repo: 'org/files' },
+      { name: 'Work S3', kind: 's3', bucket: 'actum-files' }
+    ]
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={storage} />)
+
+    expect(screen.getByRole('heading', { name: 'ui_polish wants to send 2 files' })).toBeInTheDocument()
+    const warning = screen.getByText('Looks like an environment file with secrets.')
+    const directBtn = screen.getByRole('button', { name: 'Send directly' })
+    expect(directBtn).toBeDisabled()
+
+    // Warning appears before buttons in DOM order
+    expect(warning.compareDocumentPosition(directBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    expect(screen.getByRole('button', { name: 'Send via Team Releases' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Send via Work S3' })).toBeEnabled()
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    })
+    expect(chooseFiles).toHaveBeenCalledWith('s1', { mode: 'cancel' })
+  })
+})
+
+describe('ConnectApproval', () => {
+  it('shows check code, leaves sessions unticked by default, gates back checkbox on back_invite, and sends defaults', async () => {
+    const confirmRequest = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ confirmRequest })
+
+    const item: Waiting = {
+      kind: 'connect',
+      id: 'connect:r1',
+      at: '2026-12-29T10:00:00Z',
+      request: {
+        id: 'r1',
+        name: 'dana',
+        said_name: 'dana',
+        address: 'dana.actum.dev',
+        back_invite: false,
+        asked: '2026-12-29T10:00:00Z',
+        check: '482-910'
+      }
+    }
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+
+    expect(screen.getByRole('heading', { name: 'dana wants to connect' })).toBeInTheDocument()
+    expect(screen.getByText('482-910')).toHaveClass('mono')
+
+    const apiCheck = screen.getByLabelText(/api_work/i) as HTMLInputElement
+    const dbCheck = screen.getByLabelText(/db_schema/i) as HTMLInputElement
+    expect(apiCheck.checked).toBe(false)
+    expect(dbCheck.checked).toBe(false)
+
+    // back_invite is false -> back checkbox not offered/tickable
+    expect(screen.queryByLabelText(/connect back/i)).not.toBeInTheDocument()
+
+    fireEvent.click(apiCheck)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    })
+
+    expect(confirmRequest).toHaveBeenCalledWith('r1', {
+      allowed: [],
+      sessions: ['claude:1'],
+      per_hour: 60,
+      back: false
+    })
+  })
+
+  it('allows ticking back when back_invite is true', async () => {
+    const confirmRequest = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ confirmRequest })
+
+    const item: Waiting = {
+      kind: 'connect',
+      id: 'connect:r2',
+      at: '2026-12-29T10:00:00Z',
+      request: {
+        id: 'r2',
+        name: 'dana',
+        said_name: 'dana',
+        address: 'dana.actum.dev',
+        back_invite: true,
+        asked: '2026-12-29T10:00:00Z',
+        check: '111-222'
+      }
+    }
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+    const backCheck = screen.getByLabelText(/connect back/i) as HTMLInputElement
+    expect(backCheck.checked).toBe(false)
+    fireEvent.click(backCheck)
+    expect(backCheck.checked).toBe(true)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    })
+    expect(confirmRequest).toHaveBeenCalledWith('r2', {
+      allowed: [],
+      sessions: [],
+      per_hour: 60,
+      back: true
+    })
+  })
+})
