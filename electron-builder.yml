@@ -1,0 +1,60 @@
+appId: dev.actum.desktop
+productName: Actum
+copyright: Copyright (c) 2026 Actum
+asar: true
+npmRebuild: false
+publish: null
+
+directories:
+  buildResources: resources
+  output: dist
+
+files:
+  - out/**/*
+  - package.json
+
+extraResources:
+  - from: resources
+    to: resources
+    filter:
+      - '**/*'
+
+asarUnpack:
+  - node_modules/node-pty/**
+  - node_modules/koffi/**
+
+afterPack: ./scripts/apply-fuses.mjs
+
+win:
+  icon: resources/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+
+mac:
+  icon: resources/icon.png
+  category: public.app-category.developer-tools
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+
+linux:
+  icon: resources/icon.png
+  category: Development
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
