@@ -1,6 +1,6 @@
 import { memo, useCallback, useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import { Button } from '../../ui/Button'
-import type { Row } from '../../state/rows'
+import { rowsEqual, type Row } from '../../state/rows'
 import type { Waiting } from '../../state/waiting'
 import { NeedsYou } from './NeedsYou'
 import { SessionRow } from './SessionRow'
@@ -149,5 +149,19 @@ export const SessionList = memo(function SessionList({
         onKeyDown={handleResizeKeyDown}
       />
     </aside>
+  )
+}, (prev, next) => {
+  return (
+    prev.openSession === next.openSession &&
+    prev.activeWaitingId === next.activeWaitingId &&
+    prev.width === next.width &&
+    prev.collapsed === next.collapsed &&
+    prev.onSelectSession === next.onSelectSession &&
+    prev.onSelectWaiting === next.onSelectWaiting &&
+    prev.onResize === next.onResize &&
+    prev.onNewSession === next.onNewSession &&
+    rowsEqual(prev.rows, next.rows) &&
+    prev.waiting.length === next.waiting.length &&
+    prev.waiting.every((w, i) => w.id === next.waiting[i].id && w.at === next.waiting[i].at)
   )
 })

@@ -1,4 +1,5 @@
 import type { EngineState, Session, Talk, TerminalInfo } from '../../shared/types'
+import { unreadCount } from './unread'
 
 export type RowState = 'working' | 'idle' | 'away' | 'broken'
 
@@ -36,23 +37,45 @@ function idleText(seenIso: string): string {
   return mins >= 1 ? `Idle ${mins} min` : 'Idle'
 }
 
-function latestSnippetForSession(sessionName: string, talks: Talk[]): string | null {
-  let latestAt = -1
-  let snippet: string | null = null
-  for (const talk of talks) {
-    if (talk.a !== sessionName && talk.b !== sessionName) continue
-    for (let i = talk.messages.length - 1; i >= 0; i--) {
-      const msg = talk.messages[i]
-      if (msg.state === 'held' || msg.state === 'refused') continue
-      const ts = Date.parse(msg.at)
-      if (ts > latestAt) {
-        latestAt = ts
-        snippet = msg.text.replace(/\s+/g, ' ').trim()
-      }
-      break
+function buildLine(
+  rowState: RowState,
+  needsYou: boolean,
+  seenIso: string,
+  exitCode?: number
+): string {
+  if (needsYou) return 'Needs you'
+  if (rowState === 'broken') {
+    return typeof exitCode === 'number' && exitCode !== 0
+      ? `Stopped with exit code ${exitCode}`
+      : 'Stopped with an error'
+  }
+  if (rowState === 'away') return 'Away'
+  if (rowState === 'idle') return idleText(seenIso)
+  return 'Working'
+}
+
+export function rowsEqual(a: Row[], b: Row[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]
+    const y = b[i]
+    if (
+      x.id !== y.id ||
+      x.name !== y.name ||
+      x.agent !== y.agent ||
+      x.folder !== y.folder ||
+      x.line !== y.line ||
+      x.state !== y.state ||
+      x.needsYou !== y.needsYou ||
+      x.unread !== y.unread ||
+      x.place !== y.place ||
+      x.terminalId !== y.terminalId
+    ) {
+      return false
     }
   }
-  return snippet
+  return true
 }
 
 function countUnreadForSession(
@@ -63,19 +86,7 @@ function countUnreadForSession(
   let total = 0
   for (const talk of talks) {
     if (talk.a !== sessionName && talk.b !== sessionName) continue
-    const lastSeen = readPositions[talk.id]
-    const visible = talk.messages.filter((m) => m.state !== 'held' && m.state !== 'refused')
-    if (visible.length === 0) continue
-    if (!lastSeen) {
-      total += visible.length
-      continue
-    }
-    const idx = visible.findIndex((m) => m.id === lastSeen)
-    if (idx < 0) {
-      total += visible.length
-    } else {
-      total += visible.length - 1 - idx
-    }
+    total += unreadCount(talk, readPositions[talk.id])
   }
   return total
 }
@@ -89,24 +100,6 @@ function sessionNeedsYou(session: Session, state: EngineState): boolean {
     if (send.from === session.name || send.to === session.name) return true
   }
   return false
-}
-
-function buildLine(
-  rowState: RowState,
-  needsYou: boolean,
-  seenIso: string,
-  snippet: string | null,
-  exitCode?: number
-): string {
-  if (needsYou) return 'Needs you'
-  if (rowState === 'broken') {
-    return typeof exitCode === 'number' && exitCode !== 0
-      ? `Stopped with exit code ${exitCode}`
-      : 'Stopped with an error'
-  }
-  if (rowState === 'away') return 'Away'
-  if (rowState === 'idle') return idleText(seenIso)
-  return snippet || 'Working'
 }
 
 export function buildRows(
@@ -134,13 +127,12 @@ export function buildRows(
         linked && linked.state === 'exited' && (linked.exitCode ?? 0) !== 0
           ? 'broken'
           : normalizeStatus(session.status)
-      const snippet = latestSnippetForSession(session.name, state.talks)
       localRows.push({
         id: session.id,
         name: session.name,
         agent: session.agent,
         folder: session.folder,
-        line: buildLine(rowState, needsYou, session.seen, snippet, linked?.exitCode),
+        line: buildLine(rowState, needsYou, session.seen, linked?.exitCode),
         state: rowState,
         needsYou,
         unread: countUnreadForSession(session.name, state.talks, readPositions),
@@ -159,7 +151,7 @@ export function buildRows(
       name: term.name,
       agent: term.agent,
       folder: term.folder,
-      line: buildLine(rowState, false, '', null, term.exitCode),
+      line: buildLine(rowState, false, '', term.exitCode),
       state: rowState,
       needsYou: false,
       unread: 0,
@@ -192,13 +184,12 @@ export function buildRows(
         const needsYou = state.talks.some(
           (t) => (t.a === fullName || t.b === fullName) && t.messages.some((m) => m.state === 'held')
         )
-        const snippet = latestSnippetForSession(fullName, state.talks)
         friendRows.push({
           id: `friend:${fullName}`,
           name: fullName,
           agent: rs.agent,
           folder: '',
-          line: buildLine(rowState, needsYou, '', snippet),
+          line: buildLine(rowState, needsYou, ''),
           state: rowState,
           needsYou,
           unread: countUnreadForSession(fullName, state.talks, readPositions),

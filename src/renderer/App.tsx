@@ -2,9 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectStoreToBridge, useStore, type TabId } from './state/store'
 import { buildRows, folderBasename } from './state/rows'
 import { waitingItems, type Waiting } from './state/waiting'
+import { registerKeys } from './keys'
 import { TitleBar } from './features/list/TitleBar'
 import { SessionList } from './features/list/SessionList'
 import { ApprovalCard } from './features/approval/ApprovalCard'
+import { Messages } from './features/messages/Messages'
+import { focusActiveComposer } from './features/messages/Composer'
+import { Jump, type JumpEntry } from './features/jump/Jump'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
 
@@ -30,15 +34,22 @@ export function App() {
   const readPositions = useStore((s) => s.readPositions)
   const sidebarWidth = useStore((s) => s.sidebarWidth)
   const sidebarCollapsed = useStore((s) => s.sidebarCollapsed)
+  const activeTalkBySession = useStore((s) => s.activeTalkBySession)
 
   const setOpenSession = useStore((s) => s.setOpenSession)
   const setTab = useStore((s) => s.setTab)
   const setSidebarWidth = useStore((s) => s.setSidebarWidth)
   const setSidebarCollapsed = useStore((s) => s.setSidebarCollapsed)
   const setPins = useStore((s) => s.setPins)
+  const setReadPosition = useStore((s) => s.setReadPosition)
   const setReadPositions = useStore((s) => s.setReadPositions)
+  const setActiveTalk = useStore((s) => s.setActiveTalk)
 
   const [selectedWaitingId, setSelectedWaitingId] = useState<string | null>(null)
+  const [jumpOpen, setJumpOpen] = useState(false)
+  const [windowFocused, setWindowFocused] = useState(
+    () => typeof document === 'undefined' || document.hasFocus()
+  )
   const [restarting, setRestarting] = useState(false)
   const [restartError, setRestartError] = useState<{ message: string; fix: string } | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -58,6 +69,17 @@ export function App() {
     })
     return disconnect
   }, [setPins, setReadPositions, setSidebarCollapsed, setSidebarWidth])
+
+  useEffect(() => {
+    const onFocus = () => setWindowFocused(true)
+    const onBlur = () => setWindowFocused(false)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('blur', onBlur)
+    }
+  }, [])
 
   const rows = useMemo(
     () => buildRows(state, terminals, pins, readPositions),
@@ -100,6 +122,11 @@ export function App() {
     [rows, openSession]
   )
 
+  const sessionTalks = useMemo(() => {
+    if (!state || !currentRow) return []
+    return state.talks.filter((t) => t.a === currentRow.name || t.b === currentRow.name)
+  }, [currentRow, state])
+
   const activeWaiting = useMemo<Waiting | null>(() => {
     if (waiting.length === 0) return null
     if (selectedWaitingId) {
@@ -134,12 +161,23 @@ export function App() {
     [setSidebarWidth]
   )
 
+  const handleSelectSession = useCallback(
+    (id: string) => {
+      setSelectedWaitingId(null)
+      setOpenSession(id)
+    },
+    [setOpenSession]
+  )
+
   const handleSelectWaiting = useCallback(
     (item: Waiting, focusHeading = false) => {
       setSelectedWaitingId(item.id)
       if (item.kind === 'message') {
         const match = rows.find((r) => r.name === item.talk.b || r.name === item.talk.a)
-        if (match) setOpenSession(match.id)
+        if (match) {
+          setOpenSession(match.id)
+          setActiveTalk(match.id, item.talk.id)
+        }
       } else if (item.kind === 'files') {
         const match = rows.find((r) => r.name === item.send.from || r.name === item.send.to)
         if (match) setOpenSession(match.id)
@@ -154,7 +192,12 @@ export function App() {
         })
       }
     },
-    [rows, setOpenSession]
+    [rows, setActiveTalk, setOpenSession]
+  )
+
+  const handleSelectWaitingFocus = useCallback(
+    (item: Waiting) => handleSelectWaiting(item, true),
+    [handleSelectWaiting]
   )
 
   const handleJumpWaiting = useCallback(() => {
@@ -164,18 +207,123 @@ export function App() {
     handleSelectWaiting(next, true)
   }, [activeWaiting?.id, handleSelectWaiting, waiting])
 
-  // Ctrl+Shift+U / Cmd+Shift+U jumps to next waiting item and focuses card heading
+  const handleMarkRead = useCallback(
+    (talkId: string, messageId: string) => {
+      if (useStore.getState().readPositions[talkId] === messageId) return
+      setReadPosition(talkId, messageId)
+      void window.actum?.saveSettings({ readPositions: { [talkId]: messageId } })
+    },
+    [setReadPosition]
+  )
+
+  const handleNewSession = useCallback(() => {
+    // Wired to NewSession dialog in Stage 3 (Task 9)
+  }, [])
+
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const mod = event.ctrlKey || event.metaKey
-      if (mod && event.shiftKey && event.key.toLowerCase() === 'u') {
-        event.preventDefault()
-        handleJumpWaiting()
-      }
+    return registerKeys({
+      nextWaiting: handleJumpWaiting,
+      openJump: () => setJumpOpen(true),
+      toggleSidebar: handleToggleSidebar,
+      selectSessionIndex: (idx) => {
+        const localRows = rows.filter((r) => r.place === 'local')
+        const target = localRows[idx] ?? rows[idx]
+        if (target) handleSelectSession(target.id)
+      },
+      selectTab: setTab,
+      prevSession: () => {
+        if (rows.length === 0) return
+        const idx = rows.findIndex((r) => r.id === openSession)
+        const nextIdx = idx <= 0 ? rows.length - 1 : idx - 1
+        handleSelectSession(rows[nextIdx].id)
+      },
+      nextSession: () => {
+        if (rows.length === 0) return
+        const idx = rows.findIndex((r) => r.id === openSession)
+        const nextIdx = (idx + 1) % rows.length
+        handleSelectSession(rows[nextIdx].id)
+      },
+      focusComposer: () => {
+        setTab('messages')
+        queueMicrotask(() => focusActiveComposer())
+      },
+      newSession: handleNewSession
+    })
+  }, [
+    handleJumpWaiting,
+    handleNewSession,
+    handleSelectSession,
+    handleToggleSidebar,
+    openSession,
+    rows,
+    setTab
+  ])
+
+  const jumpEntries = useMemo<JumpEntry[]>(() => {
+    const entries: JumpEntry[] = rows.map((row) => ({
+      id: `session:${row.id}`,
+      kind: 'session',
+      label: row.name,
+      detail: row.agent,
+      onSelect: () => handleSelectSession(row.id)
+    }))
+    if (waiting.length > 0) {
+      entries.push({
+        id: 'cmd:next-waiting',
+        kind: 'command',
+        label: 'Next item that needs you',
+        detail: 'Ctrl+Shift+U',
+        onSelect: handleJumpWaiting
+      })
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleJumpWaiting])
+    entries.push(
+      {
+        id: 'cmd:toggle-list',
+        kind: 'command',
+        label: sidebarCollapsed ? 'Show session list' : 'Hide session list',
+        detail: 'Ctrl+Shift+B',
+        onSelect: handleToggleSidebar
+      },
+      {
+        id: 'cmd:tab-messages',
+        kind: 'command',
+        label: 'Open Messages tab',
+        detail: 'Alt+1',
+        onSelect: () => setTab('messages')
+      },
+      {
+        id: 'cmd:tab-terminal',
+        kind: 'command',
+        label: 'Open Terminal tab',
+        detail: 'Alt+2',
+        onSelect: () => setTab('terminal')
+      },
+      {
+        id: 'cmd:tab-diff',
+        kind: 'command',
+        label: 'Open Diff tab',
+        detail: 'Alt+3',
+        onSelect: () => setTab('diff')
+      },
+      {
+        id: 'cmd:new-session',
+        kind: 'command',
+        label: 'New session',
+        detail: 'Ctrl+N',
+        onSelect: handleNewSession
+      }
+    )
+    return entries
+  }, [
+    handleJumpWaiting,
+    handleNewSession,
+    handleSelectSession,
+    handleToggleSidebar,
+    rows,
+    setTab,
+    sidebarCollapsed,
+    waiting.length
+  ])
 
   const handleRestart = useCallback(async () => {
     setRestarting(true)
@@ -188,10 +336,6 @@ export function App() {
     } finally {
       setRestarting(false)
     }
-  }, [])
-
-  const handleNewSession = useCallback(() => {
-    // Wired to NewSession dialog in Stage 3 (Task 9)
   }, [])
 
   const renderMainContent = () => {
@@ -225,7 +369,7 @@ export function App() {
       )
     }
 
-    if (rows.length === 0) {
+    if (rows.length === 0 || !currentRow) {
       return (
         <>
           {activeWaiting ? (
@@ -273,15 +417,27 @@ export function App() {
             headingRef={approvalHeadingRef}
           />
         ) : null}
-        <div className="empty-state">
-          <p className="empty-state-text">
-            {tab === 'messages'
-              ? 'No messages yet. Agents\u2019 messages to each other will appear here.'
-              : tab === 'terminal'
+        {tab === 'messages' ? (
+          <Messages
+            sessionId={currentRow.id}
+            sessionName={currentRow.name}
+            terminalId={currentRow.terminalId}
+            talks={sessionTalks}
+            activeTalkId={activeTalkBySession[currentRow.id]}
+            onSelectTalk={(talkId) => setActiveTalk(currentRow.id, talkId)}
+            canDelivery={can.delivery}
+            windowFocused={windowFocused}
+            onMarkRead={handleMarkRead}
+          />
+        ) : (
+          <div className="empty-state">
+            <p className="empty-state-text">
+              {tab === 'terminal'
                 ? 'This session was started outside Actum Desktop.'
                 : 'No changes in this folder.'}
-          </p>
-        </div>
+            </p>
+          </div>
+        )}
       </>
     )
   }
@@ -307,16 +463,14 @@ export function App() {
           activeWaitingId={activeWaiting?.id}
           width={sidebarWidth}
           collapsed={sidebarCollapsed}
-          onSelectSession={(id) => {
-            setSelectedWaitingId(null)
-            setOpenSession(id)
-          }}
-          onSelectWaiting={(item) => handleSelectWaiting(item, true)}
+          onSelectSession={handleSelectSession}
+          onSelectWaiting={handleSelectWaitingFocus}
           onResize={handleResize}
           onNewSession={handleNewSession}
         />
         <main className="main-area">{renderMainContent()}</main>
       </div>
+      <Jump open={jumpOpen} entries={jumpEntries} onClose={() => setJumpOpen(false)} />
     </div>
   )
 }
