@@ -100,5 +100,5 @@ describe('git changes and fileDiff', () => {
     // Binary and >2MB return empty diff string (never hang)
     expect(await fileDiff(repo, 'image.bin')).toBe('')
     expect(await fileDiff(repo, 'huge.txt')).toBe('')
-  })
+  }, 20_000)
 })

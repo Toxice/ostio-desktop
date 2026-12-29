@@ -48,6 +48,9 @@ function makeBridge(overrides: Partial<Bridge> = {}): Bridge {
       readPositions: {}
     })),
     availableAgents: vi.fn(async () => []),
+    agentLinks: vi.fn(async () => []),
+    connectAgent: vi.fn(async () => ({ ok: false as const, message: '', fix: '', output: '' })),
+    disconnectAgent: vi.fn(async () => ({ ok: false as const, message: '', fix: '', output: '' })),
     startTerminal: vi.fn(async () => ({ ok: false as const, message: '', fix: '' })),
     writeTerminal: vi.fn(async () => ({ ok: true as const })),
     resizeTerminal: vi.fn(async () => ({ ok: true as const })),

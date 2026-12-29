@@ -2,6 +2,7 @@ import { BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import type { Method } from './engine/client'
+import type { createAgentSetup } from './engine/setup'
 import { EngineError } from './engine/find'
 import { detectAvailableAgents } from './terminals'
 import { changes as gitChanges, fileDiff as gitFileDiff } from './git'
@@ -14,6 +15,7 @@ import type {
   GitChangesResult,
   SendChoice,
   SessionMenuOptions,
+  SetupResult,
   StartTerminalRequest,
   TerminalInfo
 } from '../shared/types'
@@ -33,6 +35,9 @@ export const BRIDGE_METHODS = [
   'getSettings',
   'saveSettings',
   'availableAgents',
+  'agentLinks',
+  'connectAgent',
+  'disconnectAgent',
   'startTerminal',
   'writeTerminal',
   'resizeTerminal',
@@ -90,6 +95,7 @@ export interface BridgeDeps {
   closeTerminal?: (id: string) => Promise<void>
   getTerminalBuffer?: (id: string) => string
   isKnownFolder?: (folder: string) => boolean
+  agentSetup?: ReturnType<typeof createAgentSetup>
 }
 
 export interface BridgeHandlers {
@@ -312,6 +318,14 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   })
 
   ipcMain.handle('ostio:availableAgents', (): AgentOption[] => detectAvailableAgents())
+
+  const noSetup: SetupResult = { ok: false, message: 'Unknown agent.', fix: '', output: '' }
+  ipcMain.handle('ostio:agentLinks', () => deps.agentSetup?.links() ?? [])
+  ipcMain.handle('ostio:connectAgent', (_e, id: string) => deps.agentSetup?.connect(id) ?? noSetup)
+  ipcMain.handle(
+    'ostio:disconnectAgent',
+    (_e, id: string) => deps.agentSetup?.disconnect(id) ?? noSetup
+  )
 
   ipcMain.handle(
     'ostio:startTerminal',

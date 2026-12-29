@@ -37,5 +37,10 @@ describe('which Ostio CLI the app runs', () => {
     })
     rmSync(join(res, 'bin', exe))
     expect(withBundledCli({ Path: 'a' }, res)).toEqual({ Path: 'a' })
+    // the CLI that the app runs, so that setup finds itself on the PATH
+    expect(withBundledCli({ Path: 'a', OSTIO_CLI: join(res, 'my', exe) }, res)['Path']).toBe(
+      `${join(res, 'my')}${delimiter}a`
+    )
+    expect(withBundledCli({ Path: 'a', OSTIO_CLI: 'ostio' }, res)['Path']).toBe('a')
   })
 })

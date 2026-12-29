@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { delimiter, join } from 'node:path'
+import { delimiter, dirname, isAbsolute, join } from 'node:path'
 
 function bundledCli(resourcesPath: string | undefined): string | null {
   if (!resourcesPath) return null
@@ -25,8 +25,9 @@ export function withBundledCli(
   env: NodeJS.ProcessEnv,
   resourcesPath: string | undefined = process.resourcesPath
 ): NodeJS.ProcessEnv {
-  if (!resourcesPath || !bundledCli(resourcesPath)) return env
+  const cli = engineBinary(env, resourcesPath)
+  if (!isAbsolute(cli)) return env // it is on the PATH already
   const key = Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
-  const bin = join(resourcesPath, 'bin')
+  const bin = dirname(cli)
   return { ...env, [key]: env[key] ? `${bin}${delimiter}${env[key]}` : bin }
 }

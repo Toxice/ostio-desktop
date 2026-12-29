@@ -4,6 +4,7 @@ import { applyWindowAppearance, createWindow } from './window'
 import { defaultHubDir, EngineError, findEngine, startEngine } from './engine/find'
 import { createClient, detectEngineCapabilities } from './engine/client'
 import { createPoller } from './engine/poll'
+import { createAgentSetup } from './engine/setup'
 import { registerIpcHandlers } from './ipc'
 import { loadSettings, saveSettings } from './store'
 import { createTerminalManager } from './terminals'
@@ -203,7 +204,10 @@ app.whenReady().then(() => {
     }
   }
 
+  const agentSetup = createAgentSetup()
+
   registerIpcHandlers({
+    agentSetup,
     call: (method, path, body) => client.call(method, path, body),
     triggerNow: () => poller.triggerNow(),
     restart: async () => {
@@ -249,7 +253,9 @@ app.whenReady().then(() => {
   })
 
   attachWindow(createWindow(resourcesDir))
-  void bootEngine()
+  void bootEngine().then(() => {
+    if (app.isPackaged) void agentSetup.updateOld()
+  })
 
   app.on('activate', () => {
     showMainWindow()

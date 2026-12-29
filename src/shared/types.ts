@@ -240,6 +240,22 @@ export interface StartTerminalRequest {
   worktree?: { branch: string }
 }
 
+/** One agent on this computer, as `ostio setup --status` tells it. */
+export interface AgentLink {
+  id: string
+  name: string
+  state: 'missing' | 'on' | 'old' | 'off' | 'manual' | 'unknown'
+  folder: string
+  commands: string[]
+  note: string
+  after: string
+  problem: string
+}
+
+export type SetupResult =
+  | { ok: true; agent: AgentLink }
+  | { ok: false; message: string; fix: string; output: string }
+
 export interface SessionMenuOptions {
   id: string
   pinned: boolean
@@ -316,6 +332,9 @@ export interface Bridge {
   getSettings(): Promise<DesktopSettings>
   saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>
   availableAgents(): Promise<AgentOption[]>
+  agentLinks(): Promise<AgentLink[]>
+  connectAgent(id: string): Promise<SetupResult>
+  disconnectAgent(id: string): Promise<SetupResult>
   startTerminal(
     req: StartTerminalRequest
   ): Promise<{ ok: true; terminal: TerminalInfo } | { ok: false; message: string; fix: string }>
