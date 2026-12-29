@@ -1,4 +1,5 @@
-import { execFile } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import { killProcessTree } from '../kill'
 import { engineBinary, withBundledCli } from './bundled'
 import { cleanEnv } from './find'
 import type { AgentLink, SetupResult } from '../../shared/types'
@@ -13,15 +14,32 @@ export type Runner = (args: string[], timeoutMs: number) => Promise<RunResult>
 const STATES: ReadonlySet<string> = new Set(['missing', 'on', 'old', 'off', 'manual', 'unknown'])
 const OUTPUT_MOST = 4000
 
-const runCli: Runner = (args, timeoutMs) =>
+/** It ends only when the agent's command that it started has ended too: the next one would work on the same files. */
+export const runCli: Runner = (args, timeoutMs) =>
   new Promise((resolve) => {
-    execFile(
-      engineBinary(),
-      args,
-      { env: withBundledCli(cleanEnv()), timeout: timeoutMs, windowsHide: true },
-      (err, stdout, stderr) =>
-        resolve({ code: err ? (typeof err.code === 'number' ? err.code : -1) : 0, stdout, stderr })
-    )
+    const out: RunResult = { code: -1, stdout: '', stderr: '' }
+    const child = spawn(engineBinary(), args, {
+      env: withBundledCli(cleanEnv()),
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: process.platform !== 'win32' // a group of its own, which can be ended as one
+    })
+    child.stdout.setEncoding('utf8').on('data', (s: string) => (out.stdout += s))
+    child.stderr.setEncoding('utf8').on('data', (s: string) => (out.stderr += s))
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      void killProcessTree(child.pid ?? 0)
+      setTimeout(() => resolve(out), 5000).unref() // something holds on: do not wait for ever
+    }, timeoutMs)
+    child.on('error', () => {
+      clearTimeout(timer)
+      resolve(out)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve({ ...out, code: timedOut ? -1 : (code ?? -1) })
+    })
   })
 
 function isLink(value: unknown): value is AgentLink {

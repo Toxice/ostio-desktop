@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { createAgentSetup, type RunResult } from './setup'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createAgentSetup, runCli, type RunResult } from './setup'
 import type { AgentLink } from '../../shared/types'
 
 const link = (over: Partial<AgentLink> = {}): AgentLink => ({
@@ -118,4 +118,29 @@ describe('agent setup', () => {
     await expect(broken.updateOld()).resolves.toBeUndefined()
     expect(await broken.links()).toEqual([])
   })
+})
+
+describe('running the CLI', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('gives the exit code and both outputs, and -1 when there is no such program', async () => {
+    vi.stubEnv('OSTIO_CLI', process.execPath)
+    const script = "console.log('out'); console.error('err'); process.exit(3)"
+    expect(await runCli(['-e', script], 10_000)).toEqual({ code: 3, stdout: 'out\n', stderr: 'err\n' })
+    vi.stubEnv('OSTIO_CLI', 'definitely-nonexistent-ostio-bin-xyz')
+    expect((await runCli(['version'], 10_000)).code).toBe(-1)
+  })
+
+  it('stops the agent command too when the time is over', async () => {
+    vi.stubEnv('OSTIO_CLI', process.execPath)
+    const script = `
+      const { spawn } = require('node:child_process')
+      const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' })
+      console.log('PID=' + child.pid)
+      setInterval(() => {}, 1000)`
+    const res = await runCli(['-e', script], 1500)
+    expect(res.code).toBe(-1)
+    const pid = Number(res.stdout.match(/PID=(\d+)/)![1])
+    expect(() => process.kill(pid, 0)).toThrow()
+  }, 15_000)
 })

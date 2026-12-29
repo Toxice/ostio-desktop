@@ -106,7 +106,11 @@ describe('linkSessions', () => {
 // Prints the pid of its child, and both run until they are killed.
 const parentScript = `
   const { spawn } = require('node:child_process');
-  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+    stdio: 'ignore',
+    // as a dev server that an agent starts: it does not end with the console
+    detached: process.platform === 'win32'
+  });
   console.log('CHILD_PID=' + child.pid);
   setInterval(() => {}, 1000);
 `

@@ -7,6 +7,7 @@ import * as pty from 'node-pty'
 import { AGENTS, computeWorktreePath, findAgentDefinition, type AgentDefinition } from '../shared/agents'
 import { withBundledCli } from './engine/bundled'
 import { cleanEnv } from './engine/find'
+import { killProcessTree } from './kill'
 import type { Session, StartTerminalRequest, TerminalInfo } from '../shared/types'
 
 const execFileAsync = promisify(execFile)
@@ -155,30 +156,6 @@ function toPtySpawn(resolvedBin: string, args: string[]): { file: string; args: 
   return { file: resolvedBin, args }
 }
 
-async function killProcessTree(pid: number): Promise<void> {
-  if (!Number.isInteger(pid) || pid <= 0) return
-  if (process.platform === 'win32') {
-    try {
-      await execFileAsync('taskkill', ['/PID', String(pid), '/T', '/F'], {
-        timeout: 5000,
-        windowsHide: true
-      })
-    } catch {
-      // Process may have already exited
-    }
-    return
-  }
-  try {
-    process.kill(-pid, 'SIGTERM')
-  } catch {
-    try {
-      process.kill(pid, 'SIGTERM')
-    } catch {
-      // Already exited
-    }
-  }
-}
-
 export function createTerminalManager(options: TerminalManagerOptions = {}) {
   const entries = new Map<string, ManagedTerminal>()
   let lastSessions: Session[] = []
@@ -312,13 +289,12 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
     async stopTerminal(id: string): Promise<void> {
       const entry = entries.get(id)
       if (!entry) return
-      const pid = entry.pty.pid
+      await killProcessTree(entry.pty.pid) // first: without its parent a child is not found any more
       try {
         entry.pty.kill()
       } catch {
-        // Fallback below handles Windows ConPTY trees
+        // It has ended
       }
-      await killProcessTree(pid)
       if (entry.info.state === 'running') {
         entry.info = { ...entry.info, state: 'exited' }
         notifyChange()
