@@ -13,7 +13,7 @@ describe('Ostio branding', () => {
     expect(builder).toMatch(/^appId: dev\.ostio\.desktop\r?$/m)
   })
 
-  it('keeps the old name only in the repository address and where old data is taken over', () => {
+  it('keeps the old name only where old data is taken over', () => {
     const files = ['src', 'test', 'scripts', '.github']
       .flatMap((dir) =>
         readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).map((f) => join(dir, f))
@@ -23,7 +23,7 @@ describe('Ostio branding', () => {
     const left: string[] = []
     for (const file of [...files, 'README.md', 'THIRD_PARTY_LICENSES.md', 'electron-builder.yml']) {
       for (const line of read(file).split(/\r?\n/)) {
-        if (/actum/i.test(line.replace(/toxice\/actum/gi, ''))) left.push(`${file}: ${line.trim()}`)
+        if (/actum/i.test(line)) left.push(`${file}: ${line.trim()}`)
       }
     }
     expect(left).toEqual([])

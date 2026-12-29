@@ -144,7 +144,7 @@ export async function startEngine(
       return new EngineError(
         'engine_missing',
         'Ostio CLI is not installed.',
-        'Install Ostio CLI (https://github.com/Toxice/actum#install) and restart Ostio.'
+        'Install Ostio CLI (https://github.com/Toxice/ostio-cli#install) and restart Ostio.'
       )
     }
     return new EngineError(

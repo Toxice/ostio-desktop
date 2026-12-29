@@ -94,7 +94,7 @@ On macOS, `Cmd` replaces `Ctrl` outside the terminal.
 
 The hub is a background program that holds the conversations. The app starts the `ostio` it was shipped with, and also puts that `ostio` on the `PATH` of its own terminals. That is why agents inside Ostio work without another install.
 
-Install [Ostio CLI](https://github.com/Toxice/actum) separately if you want to:
+Install [Ostio CLI](https://github.com/Toxice/ostio-cli) separately if you want to:
 
 - share sessions from terminals outside the app, where the bundled `ostio` is not on the `PATH`
 - run a hub on a computer without the app
@@ -128,7 +128,7 @@ Allowing a message puts its text in front of an agent that can change your files
 
 ## Build from source
 
-You need Node.js 22 or newer, Git, Go 1.27 or newer, and the [Ostio CLI source](https://github.com/Toxice/actum) in a folder next to this one. Set `OSTIO_CLI_REPO` if it is somewhere else.
+You need Node.js 22 or newer, Git, Go 1.27 or newer, and the [Ostio CLI source](https://github.com/Toxice/ostio-cli) in a folder next to this one. Set `OSTIO_CLI_REPO` if it is somewhere else.
 
 ```bash
 npm install
