@@ -247,6 +247,20 @@ export interface AgentOption {
   command: string
 }
 
+export interface ChangedFile {
+  path: string
+  oldPath?: string
+  status: 'added' | 'changed' | 'deleted' | 'renamed' | 'new'
+  size: number
+  binary: boolean
+}
+
+export type GitChangesResult =
+  | { kind: 'ok'; files: ChangedFile[] }
+  | { kind: 'not-git' }
+  | { kind: 'missing' }
+  | { kind: 'error'; message: string }
+
 export interface WindowBounds {
   x?: number
   y?: number
@@ -303,4 +317,6 @@ export interface Bridge {
   openExternalTerminal(folder: string): Promise<ActionResult>
   openExternalUrl(url: string): Promise<ActionResult>
   onOpenWaiting(cb: (waitingId: string) => void): () => void
+  gitChanges(folder: string): Promise<GitChangesResult>
+  gitFileDiff(folder: string, path: string): Promise<string>
 }

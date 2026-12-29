@@ -92,7 +92,9 @@ const bridge: Bridge = {
     return () => {
       ipcRenderer.removeListener('actum:open-waiting', listener)
     }
-  }
+  },
+  gitChanges: (folder: string) => ipcRenderer.invoke('actum:gitChanges', folder),
+  gitFileDiff: (folder: string, path: string) => ipcRenderer.invoke('actum:gitFileDiff', folder, path)
 }
 
 contextBridge.exposeInMainWorld('actum', bridge)

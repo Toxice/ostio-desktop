@@ -7,10 +7,11 @@ import { TitleBar } from './features/list/TitleBar'
 import { SessionList } from './features/list/SessionList'
 import { ApprovalCard } from './features/approval/ApprovalCard'
 import { Messages } from './features/messages/Messages'
-import { focusActiveComposer } from './features/messages/Composer'
+import { focusActiveComposer, insertIntoComposer } from './features/messages/Composer'
 import { Jump, type JumpEntry } from './features/jump/Jump'
 import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
 import { TerminalTab } from './features/terminal/TerminalTab'
+import { DiffTab } from './features/diff/DiffTab'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
 import type { AgentOption, StartTerminalRequest } from '../shared/types'
@@ -51,6 +52,9 @@ export function App() {
   const [selectedWaitingId, setSelectedWaitingId] = useState<string | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
+  const [diffJump, setDiffJump] = useState<{ dir: 'next' | 'prev'; seq: number } | undefined>(
+    undefined
+  )
   const [availableAgents, setAvailableAgents] = useState<AgentOption[]>([
     { id: 'terminal', name: 'Plain terminal', command: '' }
   ])
@@ -278,7 +282,17 @@ export function App() {
         setTab('messages')
         queueMicrotask(() => focusActiveComposer())
       },
-      newSession: handleNewSession
+      newSession: handleNewSession,
+      nextDiff: () => {
+        if (tab === 'diff') {
+          setDiffJump((prev) => ({ dir: 'next', seq: (prev?.seq ?? 0) + 1 }))
+        }
+      },
+      prevDiff: () => {
+        if (tab === 'diff') {
+          setDiffJump((prev) => ({ dir: 'prev', seq: (prev?.seq ?? 0) + 1 }))
+        }
+      }
     })
   }, [
     handleJumpWaiting,
@@ -287,7 +301,8 @@ export function App() {
     handleToggleSidebar,
     openSession,
     rows,
-    setTab
+    setTab,
+    tab
   ])
 
   const jumpEntries = useMemo<JumpEntry[]>(() => {
@@ -355,6 +370,34 @@ export function App() {
     sidebarCollapsed,
     waiting.length
   ])
+
+  const sharedWith = useMemo(() => {
+    if (!currentRow?.folder) return []
+    const target = currentRow.folder.toLowerCase()
+    return rows
+      .filter((r) => r.place === 'local' && r.folder.toLowerCase() === target)
+      .map((r) => r.name)
+  }, [currentRow?.folder, rows])
+
+  const loadGitChanges = useCallback(
+    (folder: string) =>
+      window.actum?.gitChanges(folder) ?? Promise.resolve({ kind: 'missing' as const }),
+    []
+  )
+
+  const loadGitFileDiff = useCallback(
+    (folder: string, path: string) =>
+      window.actum?.gitFileDiff(folder, path) ?? Promise.resolve(''),
+    []
+  )
+
+  const handleInsertDiffLine = useCallback(
+    (snippet: string) => {
+      setTab('messages')
+      queueMicrotask(() => insertIntoComposer(snippet))
+    },
+    [setTab]
+  )
 
   const handleRestart = useCallback(async () => {
     setRestarting(true)
@@ -479,9 +522,15 @@ export function App() {
             theme={document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}
           />
         ) : (
-          <div className="empty-state">
-            <p className="empty-state-text">No changes in this folder.</p>
-          </div>
+          <DiffTab
+            folder={currentRow.folder}
+            sharedWith={sharedWith}
+            windowFocused={windowFocused}
+            jumpSignal={diffJump}
+            loadChanges={loadGitChanges}
+            loadDiff={loadGitFileDiff}
+            onInsertLine={handleInsertDiffLine}
+          />
         )}
       </>
     )

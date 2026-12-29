@@ -3,11 +3,13 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { EngineError } from './engine/find'
 import { detectAvailableAgents } from './terminals'
+import { changes as gitChanges, fileDiff as gitFileDiff } from './git'
 import type {
   ActionResult,
   AgentOption,
   ConfirmRequestForm,
   DesktopSettings,
+  GitChangesResult,
   SendChoice,
   StartTerminalRequest,
   TerminalInfo
@@ -35,7 +37,9 @@ export const BRIDGE_METHODS = [
   'getTerminalBuffer',
   'pickFolder',
   'openExternalTerminal',
-  'openExternalUrl'
+  'openExternalUrl',
+  'gitChanges',
+  'gitFileDiff'
 ] as const
 
 const SAFE_ID_RE = /^[A-Za-z0-9._:@-]+$/
@@ -407,6 +411,32 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
       return invalidArg('Invalid URL.')
     }
   })
+
+  ipcMain.handle(
+    'actum:gitChanges',
+    async (_e, folder: string): Promise<GitChangesResult> => {
+      if (typeof folder !== 'string' || !folder.trim()) {
+        return { kind: 'missing' }
+      }
+      if (deps.isKnownFolder && !deps.isKnownFolder(folder)) {
+        return { kind: 'error', message: 'Unknown session folder.' }
+      }
+      return gitChanges(folder)
+    }
+  )
+
+  ipcMain.handle(
+    'actum:gitFileDiff',
+    async (_e, folder: string, filePath: string): Promise<string> => {
+      if (typeof folder !== 'string' || typeof filePath !== 'string' || !folder.trim()) {
+        return ''
+      }
+      if (deps.isKnownFolder && !deps.isKnownFolder(folder)) {
+        return ''
+      }
+      return gitFileDiff(folder, filePath)
+    }
+  )
 
   return handlers
 }
