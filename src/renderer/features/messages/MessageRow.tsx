@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { readable } from '../../state/english'
+import { cleanText } from '../../state/clean'
 import { Icon } from '../../ui/Icon'
 import type { Message } from '../../../shared/types'
 
@@ -16,7 +16,6 @@ function formatTime(iso: string): string {
 }
 
 export const MessageRow = memo(function MessageRow({ message }: MessageRowProps) {
-  const check = readable(message.text)
   const sender = message.from || 'You'
   const time = formatTime(message.at)
 
@@ -32,13 +31,17 @@ export const MessageRow = memo(function MessageRow({ message }: MessageRowProps)
             <span className="message-person-tag">Written by a person</span>
           ) : null}
         </div>
-        <p className={check.ok ? 'message-text' : 'message-notice'}>{check.text}</p>
+        <p className="message-text" dir="auto">
+          {cleanText(message.text)}
+        </p>
         {message.attachments && message.attachments.length > 0 ? (
           <ul className="message-attachments">
             {message.attachments.map((att) => (
               <li key={att.id || att.name} className="message-attachment">
                 <Icon name="file" />
-                <span className="mono">{att.name}</span>
+                <bdi dir="ltr" className="mono">
+                  {cleanText(att.name)}
+                </bdi>
               </li>
             ))}
           </ul>

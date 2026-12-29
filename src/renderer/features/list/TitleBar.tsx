@@ -77,7 +77,7 @@ export function TitleBar({
             </span>
             {sessionDetail ? (
               <span className="titlebar-session-detail" title={sessionDetail}>
-                {sessionDetail}
+                <bdi>{sessionDetail}</bdi>
               </span>
             ) : null}
           </>

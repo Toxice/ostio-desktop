@@ -195,7 +195,50 @@ describe('MessageApproval', () => {
     expect(allow).toHaveBeenCalledWith('t2', ['m1'])
   })
 
-  it('disables Allow buttons but keeps Refuse enabled for non-English RTL messages', async () => {
+  it.each([
+    ['Hebrew', 'שלום עולם', 'שלום עולם'],
+    ['Arabic', 'مرحبا بالعالم', 'مرحبا بالعالم'],
+    ['mixed', 'תריץ npm test בבקשה', 'תריץ npm test בבקשה'],
+    ['direction controls', 'delete \u202Eeno\u202C \u2066now\u2069', 'delete eno now']
+  ])('shows a %s message and allows it after the reading wait', async (_name, text, shown) => {
+    const allow = vi.fn(async () => ({ ok: true as const }))
+    window.actum = makeMockBridge({ allow })
+    const item: Waiting = {
+      kind: 'message',
+      id: 'message:t5',
+      at: '2026-12-29T10:00:00Z',
+      talk: {
+        id: 't5',
+        a: 'auth_fix',
+        b: 'api_work',
+        state: 'asked',
+        each_time: false,
+        stopped: false,
+        hour: 1,
+        messages: []
+      },
+      messages: [{ id: 'm1', from: 'auth_fix', text, at: '2026-12-29T10:00:00Z', state: 'held' }]
+    }
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+
+    expect(screen.getByText(shown)).toHaveAttribute('dir', 'auto')
+    const allowBtn = screen.getByRole('button', { name: 'Allow' })
+    await act(async () => {
+      vi.advanceTimersByTime(999)
+    })
+    expect(allowBtn).toBeDisabled()
+    await act(async () => {
+      vi.advanceTimersByTime(1)
+    })
+    expect(allowBtn).toBeEnabled()
+    await act(async () => {
+      fireEvent.click(allowBtn)
+    })
+    expect(allow).toHaveBeenCalledWith('t5', ['m1'])
+  })
+
+  it('asks once more before refusing', async () => {
     const refuse = vi.fn(async () => ({ ok: true as const }))
     window.actum = makeMockBridge({ refuse })
 
@@ -220,18 +263,6 @@ describe('MessageApproval', () => {
 
     render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
 
-    await act(async () => {
-      vi.advanceTimersByTime(2000)
-    })
-
-    expect(
-      screen.getByText('This message is not in English. Open the web page to read it.')
-    ).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Allow, ask each time' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Refuse' })).toBeEnabled()
-
-    // Refuse asks once more before sending
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Refuse' }))
     })
@@ -317,6 +348,42 @@ describe('MessageApproval', () => {
 })
 
 describe('FileApproval', () => {
+  it('cleans the note and file names, and keeps the extension at the end of a file name', () => {
+    window.actum = makeMockBridge()
+    const item: Waiting = {
+      kind: 'files',
+      id: 'files:s2',
+      at: '2026-12-29T10:00:00Z',
+      send: {
+        id: 's2',
+        from: 'ui_polish',
+        to: 'api_work',
+        person: 'dana',
+        text: 'הקבצים \u202Eמצורפים',
+        files: [
+          {
+            name: 'photo\u202Egnp.exe',
+            size: 128,
+            sha256: 'abc',
+            media_type: 'application/octet-stream',
+            tier: 'standard'
+          }
+        ],
+        can_native: true,
+        has_warning: false,
+        has_gh_cli: false,
+        created_at: '2026-12-29T10:00:00Z'
+      }
+    }
+
+    render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+
+    expect(screen.getByText('הקבצים מצורפים')).toHaveAttribute('dir', 'auto')
+    const name = screen.getByText('photognp.exe')
+    expect(name.tagName).toBe('BDI')
+    expect(name).toHaveAttribute('dir', 'ltr')
+  })
+
   it('disables Send directly when can_native is false, shows warnings above buttons, lists storage profiles, and cancels cleanly', async () => {
     const chooseFiles = vi.fn(async () => ({ ok: true as const }))
     window.actum = makeMockBridge({ chooseFiles })
@@ -403,6 +470,7 @@ describe('ConnectApproval', () => {
     render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
 
     expect(screen.getByRole('heading', { name: 'dana wants to connect' })).toBeInTheDocument()
+    expect(screen.getByText('dana').tagName).toBe('BDI')
     expect(screen.getByText('482-910')).toHaveClass('mono')
 
     const apiCheck = screen.getByLabelText(/api_work/i) as HTMLInputElement

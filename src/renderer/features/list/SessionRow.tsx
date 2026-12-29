@@ -61,7 +61,7 @@ export const SessionRow = memo(function SessionRow({
         </span>
         {folderLabel ? (
           <span className="session-row-folder" title={row.folder}>
-            {folderLabel}
+            <bdi>{folderLabel}</bdi>
           </span>
         ) : null}
         <span

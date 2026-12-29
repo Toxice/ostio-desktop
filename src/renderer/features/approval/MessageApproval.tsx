@@ -8,7 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { Button } from '../../ui/Button'
-import { readable } from '../../state/english'
+import { cleanText } from '../../state/clean'
 import {
   canPress,
   contentChanged,
@@ -48,12 +48,6 @@ export function MessageApproval({
     }
     return sessions.some((s) => recipients.has(s.name) && (s.asks || s.blind))
   }, [messages, sessions, talk.a, talk.b])
-
-  const checkedMessages = useMemo(
-    () => messages.map((m) => ({ msg: m, check: readable(m.text) })),
-    [messages]
-  )
-  const hasNonEnglish = checkedMessages.some((entry) => !entry.check.ok)
 
   const [guard, setGuard] = useState<Guard>(() => newGuard(ids, risky, Date.now()))
   const [now, setNow] = useState<number>(() => Date.now())
@@ -120,11 +114,11 @@ export function MessageApproval({
     return () => clearTimeout(timer)
   }, [guard.reachedEnd, guard.waitSince])
 
-  const readyToAllow = !hasNonEnglish && !pendingAction && canPress(guard, now)
+  const readyToAllow = !pendingAction && canPress(guard, now)
 
   const handleAllowAction = useCallback(
     async (action: GuardAction, repeat: boolean) => {
-      if (hasNonEnglish || inFlightRef.current || pendingAction) return
+      if (inFlightRef.current || pendingAction) return
       const currentNow = Date.now()
       const outcome = press(guard, action, currentNow, repeat)
       setGuard(outcome.guard)
@@ -157,7 +151,7 @@ export function MessageApproval({
         })
       }
     },
-    [guard, hasNonEnglish, pendingAction, talk.id]
+    [guard, pendingAction, talk.id]
   )
 
   const handleActionKeyDown = (action: GuardAction) => (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -204,13 +198,13 @@ export function MessageApproval({
         tabIndex={0}
         aria-label="Message content"
       >
-        {checkedMessages.map(({ msg, check }) => (
+        {messages.map((msg) => (
           <div key={msg.id} className="approval-message">
             {msg.person ? (
               <span className="approval-person-note">Written by a person, not their agent</span>
             ) : null}
-            <p className={check.ok ? 'approval-message-text' : 'approval-message-notice'}>
-              {check.text}
+            <p className="approval-message-text" dir="auto">
+              {cleanText(msg.text)}
             </p>
           </div>
         ))}

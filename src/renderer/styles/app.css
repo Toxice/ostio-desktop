@@ -459,11 +459,6 @@
   color: var(--text-primary);
 }
 
-.approval-message-notice {
-  margin: 0;
-  color: var(--text-secondary);
-}
-
 .approval-warning {
   margin: 0;
   padding: var(--space-1) var(--space-2);
@@ -700,11 +695,6 @@
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--text-primary);
-}
-
-.message-notice {
-  margin: 0;
-  color: var(--text-secondary);
 }
 
 .message-attachments {

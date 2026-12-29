@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '../../ui/Button'
+import { cleanText } from '../../state/clean'
 import type { ConnectionRequest, Session } from '../../../shared/types'
 
 const DEFAULT_PER_HOUR = 60
@@ -85,7 +86,7 @@ export function ConnectApproval({ request, sessions, headingRef }: ConnectApprov
   return (
     <div className="approval-body">
       <h2 ref={headingRef} tabIndex={-1} className="approval-heading">
-        {displayName} wants to connect
+        <bdi>{cleanText(displayName)}</bdi> wants to connect
       </h2>
 
       <div className="approval-connect-meta">

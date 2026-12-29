@@ -148,7 +148,7 @@ describe('Composer', () => {
 })
 
 describe('Messages list and performance', () => {
-  it('shows 100-message banner, hides RTL text, and renders only one new row without re-rendering SessionList', () => {
+  it('shows 100-message banner, shows RTL text, and renders only one new row without re-rendering SessionList', () => {
     const initialMessages: Message[] = Array.from({ length: 100 }, (_, i) => ({
       id: `m${i + 1}`,
       from: i % 2 === 0 ? 'api_work' : 'landing_page',
@@ -253,9 +253,7 @@ describe('Messages list and performance', () => {
     )
 
     expect(screen.getByText('Showing the latest 100 messages')).toBeInTheDocument()
-    expect(
-      screen.getByText('This message is not in English. Open the web page to read it.')
-    ).toBeInTheDocument()
+    expect(screen.getByText('שלום')).toHaveAttribute('dir', 'auto')
     expect(sessionListBodyRenders).toBe(1)
 
     // Add 101st message through the live store while keeping prior message references stable

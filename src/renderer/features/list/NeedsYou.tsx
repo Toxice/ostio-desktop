@@ -1,3 +1,4 @@
+import { cleanText } from '../../state/clean'
 import type { Waiting } from '../../state/waiting'
 
 export interface NeedsYouProps {
@@ -19,7 +20,7 @@ function summarize(item: Waiting): { who: string; what: string } {
     }
   }
   return {
-    who: item.request.name || item.request.said_name,
+    who: cleanText(item.request.name || item.request.said_name),
     what: 'wants to connect'
   }
 }
@@ -43,7 +44,7 @@ export function NeedsYou({ items, activeWaitingId, onSelect }: NeedsYouProps) {
                 onClick={() => onSelect(item)}
               >
                 <span className="needs-row-who" title={who}>
-                  {who}
+                  <bdi>{who}</bdi>
                 </span>
                 <span className="needs-row-what" title={what}>
                   {what}

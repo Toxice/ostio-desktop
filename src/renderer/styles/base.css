@@ -31,6 +31,12 @@ select {
   color: inherit;
 }
 
+/* Text from others keeps its own direction and cannot reorder what is around it. */
+[dir="auto"],
+bdi {
+  unicode-bidi: isolate;
+}
+
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;

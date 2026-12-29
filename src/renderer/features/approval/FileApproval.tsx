@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { Button } from '../../ui/Button'
-import { readable } from '../../state/english'
+import { cleanText } from '../../state/clean'
 import type { PendingSend, SendChoice, StorageProfile } from '../../../shared/types'
 
 export interface FileApprovalProps {
@@ -60,7 +60,6 @@ export function FileApproval({ send, storage, headingRef }: FileApprovalProps) {
   const warnings = send.files
     .map((f) => f.warning)
     .filter((w): w is string => Boolean(w && w.trim().length > 0))
-  const noteCheck = send.text ? readable(send.text) : null
 
   return (
     <div className="approval-body">
@@ -69,11 +68,18 @@ export function FileApproval({ send, storage, headingRef }: FileApprovalProps) {
       </h2>
 
       <div className="approval-scroll">
-        {noteCheck ? <p className="approval-message-text">{noteCheck.text}</p> : null}
+        {send.text ? (
+          <p className="approval-message-text" dir="auto">
+            {cleanText(send.text)}
+          </p>
+        ) : null}
         <ul className="approval-file-list">
           {send.files.map((file) => (
             <li key={`${file.name}:${file.sha256}`} className="approval-file-item">
-              <span className="mono">{file.name}</span>
+              {/* Left to right, so the real extension always comes last. */}
+              <bdi dir="ltr" className="mono">
+                {cleanText(file.name)}
+              </bdi>
               <span className="approval-file-size tabular-nums">{formatSize(file.size)}</span>
             </li>
           ))}
@@ -84,7 +90,7 @@ export function FileApproval({ send, storage, headingRef }: FileApprovalProps) {
         <div className="approval-warnings" role="note">
           {warnings.map((w, idx) => (
             <p key={idx} className="approval-warning">
-              {w}
+              {cleanText(w)}
             </p>
           ))}
         </div>
