@@ -240,6 +240,13 @@ export interface StartTerminalRequest {
   worktree?: { branch: string }
 }
 
+export interface SessionMenuOptions {
+  id: string
+  pinned: boolean
+  folder: string
+  close?: 'Close session' | 'Stop sharing'
+}
+
 /** The terminal is stopped and leaves the list; the session is not shared any more. */
 export interface CloseTarget {
   terminalId?: string
@@ -324,5 +331,5 @@ export interface Bridge {
   onOpenWaiting(cb: (waitingId: string) => void): () => void
   gitChanges(folder: string): Promise<GitChangesResult>
   gitFileDiff(folder: string, path: string): Promise<string>
-  showSessionMenu(opts: { id: string; pinned: boolean; folder: string }): Promise<string | null>
+  showSessionMenu(opts: SessionMenuOptions): Promise<string | null>
 }

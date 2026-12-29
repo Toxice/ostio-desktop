@@ -1132,6 +1132,23 @@
   cursor: pointer;
 }
 
+/* The tabs of the open session, and closing it */
+.session-bar {
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-4);
+  border-bottom: 1px solid var(--border-line);
+}
+
+.session-bar .ui-tabs {
+  flex: 1;
+  border-bottom: 0;
+}
+
+.dialog-text {
+  margin: 0 0 var(--space-2);
+}
+
 /* Settings dialog */
 .settings-form {
   display: flex;

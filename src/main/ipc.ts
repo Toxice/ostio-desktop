@@ -13,6 +13,7 @@ import type {
   DesktopSettings,
   GitChangesResult,
   SendChoice,
+  SessionMenuOptions,
   StartTerminalRequest,
   TerminalInfo
 } from '../shared/types'
@@ -469,7 +470,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     'ostio:showSessionMenu',
     async (
       event,
-      opts: { id: string; pinned: boolean; folder: string }
+      opts: SessionMenuOptions
     ): Promise<string | null> => {
       if (!opts || typeof opts !== 'object' || typeof opts.id !== 'string') return null
       const win = BrowserWindow.fromWebContents(event.sender)
@@ -493,6 +494,9 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
                 { type: 'separator' as const },
                 { label: 'Open terminal in folder', click: () => pick('open-folder-terminal') }
               ]
+            : []),
+          ...(opts.close === 'Close session' || opts.close === 'Stop sharing'
+            ? [{ type: 'separator' as const }, { label: opts.close, click: () => pick('close') }]
             : [])
         ])
         menu.popup({ window: win, callback: () => pick(null) })

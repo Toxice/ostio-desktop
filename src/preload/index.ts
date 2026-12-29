@@ -8,6 +8,7 @@ import type {
   EngineCapabilities,
   EngineState,
   SendChoice,
+  SessionMenuOptions,
   StartTerminalRequest,
   TerminalInfo
 } from '../shared/types'
@@ -96,7 +97,7 @@ const bridge: Bridge = {
   },
   gitChanges: (folder: string) => ipcRenderer.invoke('ostio:gitChanges', folder),
   gitFileDiff: (folder: string, path: string) => ipcRenderer.invoke('ostio:gitFileDiff', folder, path),
-  showSessionMenu: (opts: { id: string; pinned: boolean; folder: string }) =>
+  showSessionMenu: (opts: SessionMenuOptions) =>
     ipcRenderer.invoke('ostio:showSessionMenu', opts)
 }
 

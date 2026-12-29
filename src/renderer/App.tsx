@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectStoreToBridge, useStore, type TabId } from './state/store'
-import { buildRows, folderBasename, openRow } from './state/rows'
+import { buildRows, folderBasename, openRow, type Row } from './state/rows'
 import { waitingItems, type Waiting } from './state/waiting'
 import { registerKeys } from './keys'
 import { TitleBar } from './features/list/TitleBar'
 import { SessionList } from './features/list/SessionList'
+import { CloseSession, closeKind, closeLabel, closeTarget } from './features/list/CloseSession'
 import { ApprovalCard } from './features/approval/ApprovalCard'
 import { Messages } from './features/messages/Messages'
 import { focusActiveComposer, insertIntoComposer } from './features/messages/Composer'
@@ -15,7 +16,7 @@ import { DiffTab } from './features/diff/DiffTab'
 import { Settings, useResolvedTheme } from './features/settings/Settings'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
-import type { AgentOption, DesktopSettings, StartTerminalRequest } from '../shared/types'
+import type { AgentOption, CloseTarget, DesktopSettings, StartTerminalRequest } from '../shared/types'
 
 const INITIAL_SETTINGS: DesktopSettings = {
   theme: 'system',
@@ -67,6 +68,7 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
+  const [closing, setClosing] = useState<Row | null>(null)
   const [diffJump, setDiffJump] = useState<{ dir: 'next' | 'prev'; seq: number } | undefined>(
     undefined
   )
@@ -362,11 +364,46 @@ export function App() {
     [handleSaveSettings]
   )
 
+  // Sharing gives a session another id while the question is open.
+  const closingRow = closing
+    ? (rows.find(
+        (r) => r.id === closing.id || (r.terminalId && r.terminalId === closing.terminalId)
+      ) ?? null)
+    : null
+
+  const confirmClose = useCallback(
+    async (target: CloseTarget) =>
+      (await window.ostio?.closeSession(target)) ?? {
+        ok: false as const,
+        message: 'Bridge unavailable.',
+        fix: ''
+      },
+    []
+  )
+
+  const handleCloseSession = useCallback(
+    (row: Row) => {
+      if (closeKind(row, useStore.getState().terminals) === 'remove') {
+        void confirmClose(closeTarget(row))
+      } else {
+        setClosing(row)
+      }
+    },
+    [confirmClose]
+  )
+  const currentClose = currentRow ? closeKind(currentRow, terminals) : null
+
   const handleRowContextMenu = useCallback(
-    (row: { id: string; folder: string }) => {
+    (row: Row) => {
       const pinned = useStore.getState().pins.includes(row.id)
+      const kind = closeKind(row, useStore.getState().terminals)
       void window.ostio
-        ?.showSessionMenu({ id: row.id, pinned, folder: row.folder })
+        ?.showSessionMenu({
+          id: row.id,
+          pinned,
+          folder: row.folder,
+          ...(kind ? { close: closeLabel(kind) } : {})
+        })
         .then((choice) => {
           if (!choice) return
           if (choice === 'toggle-pin') {
@@ -382,10 +419,12 @@ export function App() {
             setTab('diff')
           } else if (choice === 'open-folder-terminal' && row.folder) {
             void window.ostio?.openExternalTerminal(row.folder)
+          } else if (choice === 'close') {
+            handleCloseSession(row)
           }
         })
     },
-    [handleSelectSession, handleTogglePin, setTab]
+    [handleCloseSession, handleSelectSession, handleTogglePin, setTab]
   )
 
   const jumpEntries = useMemo<JumpEntry[]>(() => {
@@ -456,10 +495,20 @@ export function App() {
         label: isPinned ? `Unpin ${currentRow.name}` : `Pin ${currentRow.name} to top`,
         onSelect: () => handleTogglePin(currentRow.id)
       })
+      if (currentClose) {
+        entries.push({
+          id: 'cmd:close-session',
+          kind: 'command',
+          label: `${closeLabel(currentClose)}: ${currentRow.name}`,
+          onSelect: () => handleCloseSession(currentRow)
+        })
+      }
     }
     return entries
   }, [
+    currentClose,
     currentRow,
+    handleCloseSession,
     handleJumpWaiting,
     handleNewSession,
     handleSelectSession,
@@ -575,15 +624,22 @@ export function App() {
 
     return (
       <>
-        <Tabs<TabId>
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { id: 'messages', label: 'Messages', icon: 'message-square' },
-            { id: 'terminal', label: 'Terminal', icon: 'square-terminal' },
-            { id: 'diff', label: 'Diff', icon: 'file-diff' }
-          ]}
-        />
+        <div className="session-bar">
+          <Tabs<TabId>
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'messages', label: 'Messages', icon: 'message-square' },
+              { id: 'terminal', label: 'Terminal', icon: 'square-terminal' },
+              { id: 'diff', label: 'Diff', icon: 'file-diff' }
+            ]}
+          />
+          {currentClose ? (
+            <Button kind="plain" icon="x" onClick={() => handleCloseSession(currentRow)}>
+              {closeLabel(currentClose)}
+            </Button>
+          ) : null}
+        </div>
         {activeWaiting ? (
           <ApprovalCard
             item={activeWaiting}
@@ -675,6 +731,12 @@ export function App() {
         settings={settings}
         onSave={handleSaveSettings}
         onClose={() => setSettingsOpen(false)}
+      />
+      <CloseSession
+        row={closingRow}
+        terminals={terminals}
+        onConfirm={confirmClose}
+        onDone={() => setClosing(null)}
       />
       <NewSession
         open={newSessionOpen}
