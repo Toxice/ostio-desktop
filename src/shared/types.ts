@@ -1,0 +1,278 @@
+export interface Problem {
+  code: string
+  message: string
+  fix: string
+}
+
+export interface EngineErrorDetail {
+  code: string
+  message: string
+  fix: string
+  where?: string
+  retryable?: boolean
+  status?: number
+  warning?: boolean
+}
+
+export interface ActionState {
+  name: string
+  description: string
+}
+
+export interface AgentState {
+  name: string
+  file: string
+  status: 'running' | 'stopped' | 'broken' | string
+  problems: EngineErrorDetail[]
+  actions: ActionState[]
+}
+
+export interface Connected {
+  name: string
+  address: string
+  other: boolean
+  allowed: string[]
+  per_hour: number
+  used: number
+  paused: boolean
+  since: string
+  again?: boolean
+}
+
+export interface ConnectionRequest {
+  id: string
+  name: string
+  said_name: string
+  address: string
+  back_invite: boolean
+  asked: string
+  check?: string
+}
+
+export interface PendingLink {
+  name: string
+  address: string
+  state: 'waiting' | 'refused' | 'failed' | string
+  asked: string
+  check?: string
+}
+
+export interface Reachable {
+  name: string
+  address: string
+  clock_minutes?: number
+  again?: boolean
+}
+
+export interface HubEvent {
+  at: string
+  conn: string
+  agent: string
+  action: string
+  state: string
+  text: string
+  took_ns: number
+  kind?: string
+}
+
+export type FileTier = 'standard' | 'warning'
+
+export interface FileRef {
+  id: string
+  name: string
+  size: number
+  sha256: string
+  media_type: string
+  tier: FileTier
+  warning?: string
+  transport: 'local' | 'relay' | 'blob' | string
+  chunk_size?: number
+  chunk_hashes?: string[]
+  enc_key_b64?: string
+  enc_salt_b64?: string
+  blob_urls?: string[]
+  store_hint?: 'github' | 's3' | string
+  local_path?: string
+}
+
+export interface Session {
+  id: string
+  agent: string
+  name: string
+  folder: string
+  status: 'working' | 'idle' | 'away' | string
+  asks: boolean
+  blind: boolean
+  seen: string
+  people?: string[]
+}
+
+export interface Message {
+  id: string
+  from: string
+  text: string
+  at: string
+  state: 'held' | 'waiting' | 'read' | 'refused' | 'sent' | string
+  person?: boolean
+  attachments?: FileRef[]
+}
+
+export interface Talk {
+  id: string
+  a: string
+  b: string
+  state: 'asked' | 'open' | 'refused' | 'paused' | string
+  each_time: boolean
+  stopped: boolean
+  after_turn_only?: boolean
+  hour: number
+  messages: Message[]
+}
+
+export interface RemoteSession {
+  name: string
+  agent: string
+  status: 'working' | 'idle' | 'away' | string
+}
+
+export interface RemotePerson {
+  name: string
+  online: boolean
+  sessions: RemoteSession[]
+}
+
+export interface PendingFile {
+  name: string
+  size: number
+  sha256: string
+  media_type: string
+  tier: FileTier
+  warning?: string
+}
+
+export interface PendingSend {
+  id: string
+  from: string
+  to: string
+  person: string
+  text: string
+  files: PendingFile[]
+  can_native: boolean
+  has_warning: boolean
+  preferred_via?: string
+  suggested_repo?: string
+  has_gh_cli: boolean
+  created_at: string
+}
+
+export interface StorageProfile {
+  name: string
+  kind: 'github' | 's3' | string
+  default?: boolean
+  repo?: string
+  tag?: string
+  private?: boolean
+  endpoint?: string
+  bucket?: string
+  region?: string
+  prefix?: string
+}
+
+export interface EngineState {
+  door: string
+  door_checked: boolean
+  agents: AgentState[]
+  connections: Connected[]
+  requests: ConnectionRequest[]
+  pending: PendingLink[]
+  reach: Reachable[]
+  events: HubEvent[]
+  problems: Problem[]
+  icon: boolean
+  sessions: Session[]
+  talks: Talk[]
+  remote: RemotePerson[]
+  pending_sends?: PendingSend[]
+  storage?: StorageProfile[]
+}
+
+export interface SendChoice {
+  mode: 'native' | 'github' | 's3' | 'cancel'
+  profile?: string
+  repo?: string
+  create_repo?: boolean
+  private?: boolean
+  token?: string
+  collaborator?: string
+  remember?: boolean
+}
+
+export interface ConfirmRequestForm {
+  allowed: string[]
+  sessions: string[]
+  per_hour: number
+  back: boolean
+}
+
+export type Connection = 'starting' | 'running' | 'stopped'
+
+export interface EngineCapabilities {
+  files: boolean
+  delivery: boolean
+}
+
+export type ActionResult = { ok: true } | { ok: false; message: string; fix: string }
+
+export interface TerminalInfo {
+  id: string
+  name: string
+  agent: string
+  folder: string
+  state: 'running' | 'exited'
+  exitCode?: number
+  sessionId?: string
+}
+
+export interface WindowBounds {
+  x?: number
+  y?: number
+  width: number
+  height: number
+}
+
+export interface DesktopSettings {
+  theme: 'system' | 'light' | 'dark'
+  notifications: boolean
+  terminalAlwaysDark: boolean
+  closeTo: 'tray' | 'quit'
+  zoom: number
+  sidebarWidth: number
+  sidebarCollapsed: boolean
+  pins: string[]
+  windowBounds?: WindowBounds
+  readPositions: Record<string, string>
+}
+
+export interface Bridge {
+  onState(cb: (state: EngineState) => void): () => void
+  onConnection(
+    cb: (info: {
+      connection: Connection
+      can: EngineCapabilities
+      error?: { code: string; message: string; fix: string }
+    }) => void
+  ): () => void
+  restartEngine(): Promise<ActionResult>
+  allow(talk: string, seen: string[]): Promise<ActionResult>
+  allowEach(talk: string, seen: string[]): Promise<ActionResult>
+  refuse(talk: string): Promise<ActionResult>
+  pause(talk: string): Promise<ActionResult>
+  goOn(talk: string): Promise<ActionResult>
+  setAfterTurn(talk: string, on: boolean): Promise<ActionResult>
+  write(talk: string, text: string): Promise<ActionResult>
+  chooseFiles(id: string, choice: SendChoice): Promise<ActionResult>
+  confirmRequest(id: string, form: ConfirmRequestForm): Promise<ActionResult>
+  refuseRequest(id: string): Promise<ActionResult>
+  getSettings(): Promise<DesktopSettings>
+  saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>
+}
