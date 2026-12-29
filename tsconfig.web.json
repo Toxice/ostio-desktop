@@ -20,5 +20,8 @@
     "src/renderer/**/*",
     "src/shared/**/*",
     "src/preload/index.d.ts"
+  ],
+  "exclude": [
+    "src/renderer/styles/tokens.test.ts"
   ]
 }

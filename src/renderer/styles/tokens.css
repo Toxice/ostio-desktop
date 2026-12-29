@@ -1,0 +1,85 @@
+:root {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  --type-hint-size: 11px;
+  --type-hint-line: 16px;
+  --type-detail-size: 12px;
+  --type-detail-line: 16px;
+  --type-body-size: 13px;
+  --type-body-line: 20px;
+  --type-title-size: 15px;
+  --type-title-line: 20px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --radius-none: 0px;
+  --radius-badge: 4px;
+  --radius-control: 6px;
+  --radius-overlay: 8px;
+
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.24);
+  --motion-overlay: 120ms;
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  --surface-canvas: #141615;
+  --surface-rail: #1A1D1B;
+  --surface-raised: #232725;
+  --surface-hover: #222624;
+  --surface-selected: #2D3230;
+  --border-line: #343A37;
+  --border-control: #76807A;
+  --text-primary: #EDF0EE;
+  --text-secondary: #AEB6B1;
+  --text-muted: #929B96;
+  --action-fill: #E4E9E6;
+  --action-text: #141615;
+  --focus-ring: #EDF0EE;
+  --needs-fill: #5DB7F2;
+  --needs-on-fill: #04141F;
+  --needs-surface: #15293A;
+  --needs-text: #8ECBF5;
+  --status-working: #62C08A;
+  --status-broken: #FF7F5C;
+  --status-broken-surface: #36201A;
+  --diff-add: #182B20;
+  --diff-add-word: #24482F;
+  --diff-delete: #36201A;
+  --diff-delete-word: #5A2E22;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"],
+[data-theme="light"] {
+  --surface-canvas: #F5F7F5;
+  --surface-rail: #E9EDEA;
+  --surface-raised: #FCFDFC;
+  --surface-hover: #E1E7E3;
+  --surface-selected: #D9E0DB;
+  --border-line: #C6CEC9;
+  --border-control: #747E78;
+  --text-primary: #171B19;
+  --text-secondary: #434B47;
+  --text-muted: #59625D;
+  --action-fill: #1D2320;
+  --action-text: #F5F7F5;
+  --focus-ring: #171B19;
+  --needs-fill: #0B62A0;
+  --needs-on-fill: #FFFFFF;
+  --needs-surface: #DDECF8;
+  --needs-text: #0A4F82;
+  --status-working: #1D7044;
+  --status-broken: #AB3411;
+  --status-broken-surface: #FBE6DF;
+  --diff-add: #DDF0E4;
+  --diff-add-word: #B5DFC4;
+  --diff-delete: #FBE6DF;
+  --diff-delete-word: #F5C5B5;
+  color-scheme: light;
+}
