@@ -320,7 +320,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   ipcMain.handle('ostio:availableAgents', (): AgentOption[] => detectAvailableAgents())
 
   const noSetup: SetupResult = { ok: false, message: 'Unknown agent.', fix: '', output: '' }
-  ipcMain.handle('ostio:agentLinks', () => deps.agentSetup?.links() ?? [])
+  ipcMain.handle('ostio:agentLinks', () => deps.agentSetup?.links() ?? null)
   ipcMain.handle('ostio:connectAgent', (_e, id: string) => deps.agentSetup?.connect(id) ?? noSetup)
   ipcMain.handle(
     'ostio:disconnectAgent',

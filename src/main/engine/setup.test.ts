@@ -43,9 +43,9 @@ describe('agent setup', () => {
     expect(runs).toEqual([{ args: ['setup', '--status'], timeoutMs: 15_000 }])
   })
 
-  it('gives nothing for a CLI that does not know --status, or an unreadable answer', async () => {
+  it('says null when it cannot check, as with a CLI that does not know --status', async () => {
     for (const answer of [{ code: 2, stdout: '', stderr: 'flag' }, 'nonsense', '{}', { code: -1, stdout: '', stderr: '' }]) {
-      expect(await setup([answer]).agents.links()).toEqual([])
+      expect(await setup([answer]).agents.links()).toBeNull()
     }
   })
 
@@ -74,6 +74,18 @@ describe('agent setup', () => {
     const output = res.ok ? '' : res.output
     expect(output).toHaveLength(4000)
     expect(output.endsWith('x\nred\nno')).toBe(true)
+  })
+
+  it('does not say "not connected" when it could not check afterwards', async () => {
+    const { agents } = setup([[link()], 'nonsense'])
+    await agents.links()
+    expect(await agents.connect('claude')).toEqual({ ok: true, agent: link({ state: 'unknown' }) })
+  })
+
+  it('gives the problem that the CLI names as the way to fix it', async () => {
+    const { agents } = setup([[link({ problem: 'Turn it on in Claude Code.' })]], { code: 1, stdout: '', stderr: '' })
+    await agents.links()
+    expect(await agents.connect('claude')).toMatchObject({ ok: false, fix: 'Turn it on in Claude Code.' })
   })
 
   it('disconnects', async () => {
@@ -116,7 +128,7 @@ describe('agent setup', () => {
       throw new Error('boom')
     })
     await expect(broken.updateOld()).resolves.toBeUndefined()
-    expect(await broken.links()).toEqual([])
+    expect(await broken.links()).toBeNull()
   })
 })
 

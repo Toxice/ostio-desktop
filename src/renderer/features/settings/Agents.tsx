@@ -12,16 +12,19 @@ const WORDS: Record<AgentLink['state'], string> = {
 }
 
 export interface AgentsProps {
-  load: () => Promise<AgentLink[]>
+  /** null: it could not check. */
+  load: () => Promise<AgentLink[] | null>
   onConnect: (id: string) => Promise<SetupResult>
   onDisconnect: (id: string) => Promise<SetupResult>
 }
 
 export function Agents({ load, onConnect, onDisconnect }: AgentsProps) {
   const [agents, setAgents] = useState<AgentLink[] | null>(null)
+  const [checking, setChecking] = useState(true)
   const refresh = useCallback(async () => {
-    setAgents(null)
-    setAgents(await load().catch(() => []))
+    setChecking(true)
+    setAgents(await load().catch(() => null))
+    setChecking(false)
   }, [load])
 
   useEffect(() => {
@@ -34,9 +37,17 @@ export function Agents({ load, onConnect, onDisconnect }: AgentsProps) {
   return (
     <section className="settings-agents" aria-label="Agents">
       <h3 className="ui-field-label">Agents</h3>
-      {agents === null ? <p role="status">Checking your agents...</p> : null}
-      {agents?.length === 0 ? <p>No agents found on this computer.</p> : null}
-      {agents && agents.length > 0 ? (
+      {checking ? <p role="status">Checking your agents...</p> : null}
+      {!checking && agents === null ? (
+        <div className="settings-agent-line">
+          <span className="settings-agent-state">Could not check your agents.</span>
+          <Button kind="plain" onClick={() => void refresh()}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {!checking && agents?.length === 0 ? <p>No agents found on this computer.</p> : null}
+      {!checking && agents && agents.length > 0 ? (
         <ul className="settings-agents-list">
           {agents.map((agent) => (
             <AgentRow

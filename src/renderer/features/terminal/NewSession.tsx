@@ -40,8 +40,12 @@ export function NewSession({
   const [error, setError] = useState<{ message: string; fix: string; output?: string } | null>(null)
   const [loaded, setLoaded] = useState<AgentLink[] | null>(null)
   const [progress, setProgress] = useState('')
-  const openRef = useRef(open)
-  openRef.current = open
+  const opening = useRef(0) // which opening of the dialog this is
+
+  useEffect(() => {
+    opening.current++
+    setProgress('')
+  }, [open])
 
   useEffect(() => {
     let current = true
@@ -101,23 +105,25 @@ export function NewSession({
       return
     }
 
+    const mine = opening.current
+    const dismissed = () => opening.current !== mine
     setSubmitting(true)
     setError(null)
     try {
       if (checking && links) {
         setProgress(`Checking ${agentName}...`)
         const found = (await links.catch(() => [])).find((l) => l.id === agentId)
-        if (needsConnecting(found)) return // the dialog asks now
+        if (dismissed() || needsConnecting(found)) return // the dialog asks now
       } else if (connectFirst && onConnect) {
         setProgress('Connecting...')
         const res = await onConnect(agentId)
+        if (dismissed()) return
         if (!res.ok) {
           setError(res)
           return
         }
         setLoaded((prev) => prev?.map((l) => (l.id === agentId ? res.agent : l)) ?? null)
       }
-      if (!openRef.current) return // closed while it waited
       setProgress('Creating...')
       const res = await onCreate({
         name: name.trim(),
@@ -125,6 +131,7 @@ export function NewSession({
         folder: folder.trim(),
         ...(useWorktree ? { worktree: { branch: branch.trim() } } : {})
       })
+      if (dismissed()) return
       if (!res.ok) {
         setError(res)
         return
@@ -134,8 +141,10 @@ export function NewSession({
       setUseWorktree(false)
       onClose()
     } finally {
-      setSubmitting(false)
-      setProgress('')
+      if (!dismissed()) {
+        setSubmitting(false)
+        setProgress('')
+      }
     }
   }
 
@@ -223,6 +232,7 @@ export function NewSession({
                 ? `${link.name} needs an update of its Ostio plugin.`
                 : `${link.name} is not connected to Ostio yet. Connecting adds a small plugin to it, so its sessions can exchange messages.`}
             </p>
+            {link.problem ? <p>{link.problem}</p> : null}
             {link.note ? <p>{link.note}</p> : null}
             <details className="empty-state-details">
               <summary>What changes</summary>

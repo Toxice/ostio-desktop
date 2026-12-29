@@ -33,18 +33,29 @@ export interface CloseSessionProps {
   onDone: () => void
 }
 
-export function CloseSession({ row, terminals, onConfirm, onDone }: CloseSessionProps) {
+/** Each question is a component of its own, so what one of them still waits for cannot reach the next. */
+export function CloseSession(props: CloseSessionProps) {
+  const kind = props.row ? closeKind(props.row, props.terminals) : null
+  return props.row && kind ? <Question {...props} row={props.row} kind={kind} /> : null
+}
+
+function Question({
+  row,
+  kind,
+  terminals,
+  onConfirm,
+  onDone
+}: CloseSessionProps & { row: Row; kind: CloseKind }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<{ message: string; fix: string } | null>(null)
   const inFlightRef = useRef(false)
-  const open = row !== null
-
+  const mountedRef = useRef(true)
   useEffect(() => {
-    if (!open) setError(null)
-  }, [open])
-
-  const kind = row ? closeKind(row, terminals) : null
-  if (!row || !kind) return null
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const lines: string[] = []
   if (kind === 'unshare') {
@@ -65,6 +76,7 @@ export function CloseSession({ row, terminals, onConfirm, onDone }: CloseSession
     setError(null)
     try {
       const res = await onConfirm(closeTarget(row))
+      if (!mountedRef.current) return // dismissed meanwhile
       if (res.ok) onDone()
       else setError(res)
     } finally {

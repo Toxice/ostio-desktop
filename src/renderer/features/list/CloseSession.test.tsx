@@ -97,6 +97,29 @@ describe('CloseSession', () => {
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps a late failure of a dismissed question out of the next one', async () => {
+    let answer!: (r: ActionResult) => void
+    const onConfirm = vi.fn(() => new Promise<ActionResult>((r) => (answer = r)))
+    const onDone = vi.fn()
+    const show = (r: Row | null) => (
+      <CloseSession row={r} terminals={[]} onConfirm={onConfirm} onDone={onDone} />
+    )
+    const { rerender } = render(show(row({})))
+    fireEvent.click(screen.getByRole('button', { name: 'Stop sharing' }))
+    rerender(show(null))
+    await act(async () => answer({ ok: false, message: 'The hub is off.', fix: '' }))
+    rerender(show(row({ id: 'claude:2', name: 'other' })))
+    expect(screen.getByRole('dialog', { name: 'Stop sharing other?' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    // and a late success does not close the next one
+    fireEvent.click(screen.getByRole('button', { name: 'Stop sharing' }))
+    rerender(show(null))
+    rerender(show(row({})))
+    await act(async () => answer({ ok: true }))
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
   it('stays open with the reason when it fails', async () => {
     const { onDone } = open(row({}), [], { ok: false, message: 'The hub is off.', fix: 'Start it.' })
     await act(async () => {

@@ -332,7 +332,8 @@ export interface Bridge {
   getSettings(): Promise<DesktopSettings>
   saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>
   availableAgents(): Promise<AgentOption[]>
-  agentLinks(): Promise<AgentLink[]>
+  /** null: it could not check. */
+  agentLinks(): Promise<AgentLink[] | null>
   connectAgent(id: string): Promise<SetupResult>
   disconnectAgent(id: string): Promise<SetupResult>
   startTerminal(

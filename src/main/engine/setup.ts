@@ -74,15 +74,17 @@ export function createAgentSetup(run: Runner = runCli) {
     return mine
   }
 
-  const ask = async (): Promise<AgentLink[]> => {
+  /** null: it could not check, as with a CLI from before --status. What was known stays known. */
+  const ask = async (): Promise<AgentLink[] | null> => {
     try {
       const { code, stdout } = await run(['setup', '--status'], 15_000)
-      const list: unknown = code === 0 ? JSON.parse(stdout) : []
-      known = Array.isArray(list) ? list.filter(isLink).filter((a) => a.state !== 'missing') : []
+      const list: unknown = code === 0 ? JSON.parse(stdout) : null
+      if (!Array.isArray(list)) return null
+      known = list.filter(isLink).filter((a) => a.state !== 'missing')
+      return known
     } catch {
-      known = [] // a CLI from before --status: the app works as it did
+      return null
     }
-    return known
   }
 
   const change = (id: string, connect: boolean): Promise<SetupResult> =>
@@ -95,14 +97,17 @@ export function createAgentSetup(run: Runner = runCli) {
       const failed = (message: string, output: string): SetupResult => ({
         ok: false,
         message,
-        fix: 'Close its open sessions and try again.',
+        fix: known.find((a) => a.id === id)?.problem || 'Close its open sessions and try again.',
         output
       })
       try {
         const args = ['setup', '--agent', agent.id, ...(connect ? [] : ['--remove']), '--yes']
         const res = await run(args, 60_000)
         const output = plain(`${res.stdout}\n${res.stderr}`)
-        const now = (await ask()).find((a) => a.id === agent.id)
+        const list = await ask()
+        const now = list
+          ? list.find((a) => a.id === agent.id)
+          : { ...agent, state: 'unknown' as const }
         if (res.code !== 0) return failed(`${agent.name} could not be ${word}.`, output)
         if (now && (now.state === (connect ? 'on' : 'off') || now.state === 'unknown')) {
           return { ok: true, agent: now }
@@ -113,7 +118,7 @@ export function createAgentSetup(run: Runner = runCli) {
       }
     })
 
-  const links = (): Promise<AgentLink[]> => inTurn(ask)
+  const links = (): Promise<AgentLink[] | null> => inTurn(ask)
   const connect = (id: string) => change(id, true)
 
   return {
@@ -122,7 +127,7 @@ export function createAgentSetup(run: Runner = runCli) {
     disconnect: (id: string) => change(id, false),
     /** The user allowed these plugins before; a new version of the app brings new ones. */
     async updateOld(): Promise<void> {
-      for (const agent of await links()) {
+      for (const agent of (await links()) ?? []) {
         if (agent.state === 'old') await connect(agent.id)
       }
     }

@@ -150,6 +150,40 @@ describe('NewSession connects the agent', () => {
     expect(button('Connect and create')).toBeEnabled()
   })
 
+  it('creates nothing for a dialog that was dismissed, also when it is open again', async () => {
+    let answer!: (r: SetupResult) => void
+    const onCreate = vi.fn(async () => ({ ok: true as const }))
+    const onClose = vi.fn()
+    const links = Promise.resolve([claude])
+    const dialog = (open: boolean) => (
+      <NewSession
+        open={open}
+        agents={available}
+        links={links}
+        onConnect={() => new Promise<SetupResult>((r) => (answer = r))}
+        onCreate={onCreate}
+        onClose={onClose}
+      />
+    )
+    const { rerender } = render(dialog(true))
+    await act(async () => {})
+    fireEvent.change(screen.getByLabelText('Folder'), { target: { value: 'C:\\repo' } })
+    fireEvent.change(screen.getByLabelText('Session name'), { target: { value: 'api_work' } })
+    await click('Connect and create')
+    expect(button('Connecting...')).toBeDisabled()
+    rerender(dialog(false))
+    rerender(dialog(true))
+    expect(button('Connect and create')).toBeEnabled()
+    await act(async () => answer({ ok: true, agent: { ...claude, state: 'on' } }))
+    expect(onCreate).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('shows the problem that setup would meet', async () => {
+    await open([{ ...claude, problem: 'Claude Code has a newer Ostio plugin.' }])
+    expect(screen.getByText('Claude Code has a newer Ostio plugin.')).toBeInTheDocument()
+  })
+
   it('stays as it was when there is nothing to connect', async () => {
     for (const links of [[], [{ ...claude, state: 'on' as const }], [{ ...claude, state: 'unknown' as const }]]) {
       await open(links)

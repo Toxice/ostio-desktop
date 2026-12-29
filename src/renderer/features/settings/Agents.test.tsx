@@ -19,7 +19,7 @@ const link = (state: AgentLink['state'], over: Partial<AgentLink> = {}): AgentLi
   ...over
 })
 
-async function show(links: AgentLink[], result?: SetupResult) {
+async function show(links: AgentLink[] | null, result?: SetupResult) {
   const load = vi.fn(async () => links)
   const change = (state: AgentLink['state']) =>
     vi.fn(async (_id: string): Promise<SetupResult> => result ?? { ok: true, agent: link(state) })
@@ -85,6 +85,16 @@ describe('Agents in Settings', () => {
     expect(within(row()).getByRole('alert')).toHaveTextContent('It broke. Try later.')
     expect(row()).toHaveTextContent('exit 1')
     expect(row()).toHaveTextContent('Not connected')
+  })
+
+  it('does not call a failed check "no agents"', async () => {
+    const { load } = await show(null)
+    expect(screen.getByText('Could not check your agents.')).toBeInTheDocument()
+    expect(screen.queryByText('No agents found on this computer.')).toBeNull()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    })
+    expect(load).toHaveBeenCalledTimes(2)
   })
 
   it('asks again on Try again', async () => {

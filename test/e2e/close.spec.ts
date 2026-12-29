@@ -46,26 +46,36 @@ test('closes a session of the app, and only stops sharing one from elsewhere', a
     await expect(listed('second')).toHaveCount(0)
 
     // From elsewhere: the app has no terminal of it.
-    fake.setState(
-      emptyState({
-        sessions: [
-          {
-            id: 'claude:1',
-            agent: 'Claude Code',
-            name: 'outside',
-            folder: home,
-            status: 'idle',
-            asks: false,
-            blind: false,
-            seen: new Date().toISOString()
-          }
-        ]
-      })
-    )
+    const outside = emptyState({
+      sessions: [
+        {
+          id: 'claude:1',
+          agent: 'Claude Code',
+          name: 'outside',
+          folder: home,
+          status: 'idle',
+          asks: false,
+          blind: false,
+          seen: new Date().toISOString()
+        }
+      ]
+    })
+    const stopQuestion = page.getByRole('dialog', { name: 'Stop sharing outside?' })
+    fake.setState(outside)
+    // It ends while the question is open, and is shared again: nobody asked a second time.
+    await listed('outside').click()
+    await page.getByRole('button', { name: 'Stop sharing' }).click()
+    await expect(stopQuestion).toBeVisible()
+    fake.setState(emptyState())
+    await expect(stopQuestion).toBeHidden()
+    fake.setState(outside)
+    await expect(listed('outside')).toBeVisible()
+    await expect(stopQuestion).toBeHidden()
+
     await listed('outside').click()
     await expect(close).toHaveCount(0)
     await page.getByRole('button', { name: 'Stop sharing' }).click()
-    await page.getByRole('dialog', { name: 'Stop sharing outside?' }).getByRole('button', { name: 'Stop sharing' }).click()
+    await stopQuestion.getByRole('button', { name: 'Stop sharing' }).click()
     await expect(listed('outside')).toHaveCount(0)
     expect(fake.calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
       '/api/sessions/claude%3A1'

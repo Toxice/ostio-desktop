@@ -284,11 +284,11 @@ export function App() {
     void window.ostio?.availableAgents().then((list) => {
       if (list.length > 0) setAvailableAgents(list)
     })
-    setAgentLinks(window.ostio?.agentLinks() ?? null)
+    setAgentLinks(window.ostio?.agentLinks().then((list) => list ?? []) ?? null)
     setNewSessionOpen(true)
   }, [])
 
-  const loadAgentLinks = useCallback(async () => (await window.ostio?.agentLinks()) ?? [], [])
+  const loadAgentLinks = useCallback(async () => (await window.ostio?.agentLinks()) ?? null, [])
   const handleConnectAgent = useCallback(
     async (id: string) => (await window.ostio?.connectAgent(id)) ?? NO_SETUP,
     []
@@ -392,6 +392,12 @@ export function App() {
         (r) => r.id === closing.id || (r.terminalId && r.terminalId === closing.terminalId)
       ) ?? null)
     : null
+
+  // A session that is gone answers the question, also when it is shared again later.
+  const closingGone = closing !== null && closingRow === null
+  useEffect(() => {
+    if (closingGone) setClosing(null)
+  }, [closingGone])
 
   const confirmClose = useCallback(
     async (target: CloseTarget) =>
