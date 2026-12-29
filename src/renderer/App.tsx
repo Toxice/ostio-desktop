@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectStoreToBridge, useStore, type TabId } from './state/store'
-import { buildRows, folderBasename } from './state/rows'
+import { buildRows, folderBasename, openRow } from './state/rows'
 import { waitingItems, type Waiting } from './state/waiting'
 import { registerKeys } from './keys'
 import { TitleBar } from './features/list/TitleBar'
@@ -154,17 +154,17 @@ export function App() {
     }
   }, [state, waiting])
 
-  useEffect(() => {
-    if (rows.length === 0) return
-    if (!openSession || !rows.some((r) => r.id === openSession)) {
-      setOpenSession(rows[0].id)
-    }
-  }, [openSession, rows, setOpenSession])
-
+  const openTerminalRef = useRef<string | undefined>(undefined)
   const currentRow = useMemo(
-    () => rows.find((r) => r.id === openSession) ?? null,
+    () => openRow(rows, openSession, openTerminalRef.current),
     [rows, openSession]
   )
+
+  useEffect(() => {
+    if (!currentRow) return
+    openTerminalRef.current = currentRow.terminalId
+    if (currentRow.id !== openSession) setOpenSession(currentRow.id)
+  }, [currentRow, openSession, setOpenSession])
 
   const sessionTalks = useMemo(() => {
     if (!state || !currentRow) return []
@@ -281,6 +281,8 @@ export function App() {
         return { ok: false as const, message: 'Bridge unavailable.', fix: '' }
       }
       if (!res.ok) return res
+      // The list of terminals may arrive after this answer.
+      useStore.getState().addTerminal(res.terminal)
       setOpenSession(`term:${res.terminal.id}`)
       setTab('terminal')
       return { ok: true as const }
@@ -592,6 +594,7 @@ export function App() {
         ) : null}
         {currentRow.terminalId && currentRow.id.startsWith('term:') ? (
           <ShareTerminalBar
+            key={currentRow.terminalId}
             name={currentRow.name}
             onShare={async (cmd) => {
               await window.ostio?.writeTerminal(currentRow.terminalId!, cmd)

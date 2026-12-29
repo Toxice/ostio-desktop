@@ -31,6 +31,7 @@ export interface DesktopStore {
 
   setState: (state: EngineState) => void
   setTerminals: (terminals: TerminalInfo[]) => void
+  addTerminal: (terminal: TerminalInfo) => void
   setConnection: (
     connection: Connection,
     can?: EngineCapabilities,
@@ -65,6 +66,12 @@ export const useStore = create<DesktopStore>((set) => ({
 
   setState: (state) => set({ state }),
   setTerminals: (terminals) => set({ terminals }),
+  addTerminal: (terminal) =>
+    set((prev) =>
+      prev.terminals.some((t) => t.id === terminal.id)
+        ? prev
+        : { terminals: [...prev.terminals, terminal] }
+    ),
   setConnection: (connection, can, error = null) =>
     set((prev) => ({
       connection,

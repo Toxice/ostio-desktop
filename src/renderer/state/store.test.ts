@@ -16,4 +16,19 @@ describe('useStore', () => {
     useStore.getState().setConnection('running')
     expect(useStore.getState().drafts['talk-1']).toBe('Keep this draft while engine restarts')
   })
+
+  it('knows a new terminal before the list of terminals arrives, and never twice', () => {
+    const terminal = {
+      id: 't9',
+      name: 'new_one',
+      agent: 'Claude Code',
+      folder: 'C:\\repo',
+      state: 'running' as const,
+      startedAt: 0
+    }
+    useStore.setState({ terminals: [] })
+    useStore.getState().addTerminal(terminal)
+    useStore.getState().addTerminal({ ...terminal, name: 'older copy' })
+    expect(useStore.getState().terminals).toEqual([terminal])
+  })
 })

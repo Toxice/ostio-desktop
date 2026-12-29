@@ -112,8 +112,10 @@ export function buildRows(
   const linkedTerminalIds = new Set<string>()
   const terminalBySession = new Map<string, TerminalInfo>()
 
+  const sessionIds = new Set(state?.sessions.map((s) => s.id))
   for (const term of terminals) {
-    if (term.sessionId) {
+    // The list of terminals can arrive before the session it names, or outlive it.
+    if (term.sessionId && sessionIds.has(term.sessionId)) {
       terminalBySession.set(term.sessionId, term)
       linkedTerminalIds.add(term.id)
     }
@@ -200,4 +202,18 @@ export function buildRows(
   }
 
   return [...pinnedLocal, ...unpinnedLocal, ...friendRows]
+}
+
+/** The open row. Sharing a terminal, or ending that, gives its row another id: the terminal tells it is the same. */
+export function openRow(
+  rows: Row[],
+  openId: string | null,
+  terminalId: string | undefined
+): Row | null {
+  return (
+    rows.find((r) => r.id === openId) ??
+    (terminalId ? rows.find((r) => r.terminalId === terminalId) : undefined) ??
+    rows[0] ??
+    null
+  )
 }

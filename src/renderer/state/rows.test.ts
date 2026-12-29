@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRows } from './rows'
+import { buildRows, openRow } from './rows'
 import { emptyState } from '../../shared/empty-state'
 import type { Session, TerminalInfo } from '../../shared/types'
 
@@ -103,5 +103,40 @@ describe('buildRows', () => {
     expect(friends).toHaveLength(1)
     expect(friends[0].name).toBe('dana/landing')
     expect(friends[0].state).toBe('working')
+  })
+})
+
+describe('the open session', () => {
+  const terminal = (id: string, sessionId?: string): TerminalInfo => ({
+    id,
+    name: `name_${id}`,
+    agent: 'Claude Code',
+    folder: 'C:\\repo\\api',
+    state: 'running',
+    startedAt: 0,
+    ...(sessionId ? { sessionId } : {})
+  })
+
+  it('keeps a terminal in the list until its session has arrived', () => {
+    const rows = buildRows(emptyState(), [terminal('t1', 'claude:9')], [])
+    expect(rows.map((r) => r.id)).toEqual(['term:t1'])
+  })
+
+  it('stays on a terminal when it is shared, and when it is no longer shared', () => {
+    const shared = buildRows(
+      emptyState({ sessions: [makeSession({ id: 'claude:1' }), makeSession({ id: 'claude:2' })] }),
+      [terminal('t1', 'claude:1'), terminal('t2', 'claude:2')],
+      []
+    )
+    expect(openRow(shared, 'term:t2', 't2')?.id).toBe('claude:2')
+    const local = buildRows(emptyState(), [terminal('t1'), terminal('t2')], [])
+    expect(openRow(local, 'claude:2', 't2')?.id).toBe('term:t2')
+  })
+
+  it('opens the first session only when the open one is gone', () => {
+    const rows = buildRows(emptyState(), [terminal('t1'), terminal('t2')], [])
+    expect(openRow(rows, 'term:t2', undefined)?.id).toBe('term:t2')
+    expect(openRow(rows, 'term:gone', 'gone')?.id).toBe('term:t1')
+    expect(openRow([], 'term:t2', 't2')).toBeNull()
   })
 })
