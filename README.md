@@ -146,4 +146,8 @@ npm run test:e2e
 npm run test:packaged   # Windows, after npm run dist:win: the built app with a real hub
 ```
 
-Licenses of the bundled packages are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+## Contributing and license
+
+Everyone is welcome to contribute. [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
+
+Ostio is under the [MIT license](LICENSE). Licenses of the bundled packages are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

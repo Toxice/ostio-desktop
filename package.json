@@ -2,6 +2,7 @@
   "name": "ostio",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "author": "Ostio",
   "description": "Desktop app for watching coding agent sessions and approving their messages",
   "main": "./out/main/index.js",
