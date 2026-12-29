@@ -297,7 +297,7 @@
 
 .rail-new-btn {
   width: 100%;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 .shortcut-hint {
@@ -748,7 +748,7 @@
 
 .composer-input {
   flex: 1;
-  min-height: 28px;
+  min-height: 30px;
   max-height: 112px;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-control);
@@ -756,7 +756,7 @@
   background: var(--surface-raised);
   color: var(--text-primary);
   resize: none;
-  overflow-y: auto;
+  overflow-y: hidden;
 }
 
 .composer-input::placeholder {
@@ -1052,7 +1052,7 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 20px;
+  height: 24px;
   display: flex;
   align-items: center;
   padding: 0 var(--space-2);
@@ -1126,7 +1126,7 @@
 .diff-split-cell {
   flex: 1;
   min-width: 0;
-  height: 20px;
+  height: 24px;
   display: flex;
   align-items: center;
   padding: 0 var(--space-2);

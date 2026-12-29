@@ -6,7 +6,7 @@ import { FileList, formatBytes } from './FileList'
 import type { ChangedFile, GitChangesResult } from '../../../shared/types'
 
 const MAX_DIFF_BYTES = 2 * 1024 * 1024
-const ROW_HEIGHT = 20
+const ROW_HEIGHT = 24
 
 type DiffMode = 'unified' | 'split'
 

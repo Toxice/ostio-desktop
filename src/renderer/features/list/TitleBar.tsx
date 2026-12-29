@@ -21,7 +21,7 @@ function ActumLogo() {
       className="titlebar-logo"
     >
       <path
-        d="M3 4L7 8L3 12M13 4L9 8L13 12"
+        d="M2 3.5L6 8L2 12.5M14 3.5L10 8L14 12.5"
         stroke="currentColor"
         strokeWidth="1.75"
         strokeLinecap="round"

@@ -79,13 +79,15 @@ export function Composer({ draftKey, target, onSendTerminal }: ComposerProps) {
     }
   }, [draftKey, updateText])
 
-  // Auto-grow from 1 line (28px) up to 5 lines
+  // Auto-grow from 1 line (30px) up to 5 lines
   useEffect(() => {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
     const maxHeight = 112
-    el.style.height = `${Math.min(maxHeight, Math.max(28, el.scrollHeight))}px`
+    const nextHeight = Math.min(maxHeight, Math.max(30, el.scrollHeight))
+    el.style.height = `${nextHeight}px`
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
   }, [text])
 
   const handleSubmit = useCallback(async () => {
