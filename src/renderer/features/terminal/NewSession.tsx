@@ -1,13 +1,16 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Dialog } from '../../ui/Dialog'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
 import { computeWorktreePath, type AgentDefinition } from '../../../shared/agents'
-import type { StartTerminalRequest } from '../../../shared/types'
+import type { AgentLink, SetupResult, StartTerminalRequest } from '../../../shared/types'
 
 export interface NewSessionProps {
   open: boolean
   agents: AgentDefinition[]
+  /** Which agents are connected; asked for when the dialog opens. */
+  links?: Promise<AgentLink[]> | null
+  onConnect?: (id: string) => Promise<SetupResult>
   onCreate: (
     req: StartTerminalRequest
   ) => Promise<{ ok: true } | { ok: false; message: string; fix: string }>
@@ -15,9 +18,14 @@ export interface NewSessionProps {
   onClose: () => void
 }
 
+const needsConnecting = (link: AgentLink | undefined) =>
+  link?.state === 'off' || link?.state === 'old'
+
 export function NewSession({
   open,
   agents,
+  links = null,
+  onConnect,
   onCreate,
   onPickFolder,
   onClose
@@ -29,7 +37,28 @@ export function NewSession({
   const [useWorktree, setUseWorktree] = useState(false)
   const [branch, setBranch] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<{ message: string; fix: string } | null>(null)
+  const [error, setError] = useState<{ message: string; fix: string; output?: string } | null>(null)
+  const [loaded, setLoaded] = useState<AgentLink[] | null>(null)
+  const [progress, setProgress] = useState('')
+  const openRef = useRef(open)
+  openRef.current = open
+
+  useEffect(() => {
+    let current = true
+    setLoaded(null)
+    links?.then(
+      (list) => current && setLoaded(list),
+      () => current && setLoaded([])
+    )
+    return () => {
+      current = false
+    }
+  }, [links])
+
+  const agentName = agents.find((a) => a.id === agentId)?.name ?? ''
+  const link = loaded?.find((l) => l.id === agentId)
+  const ask = needsConnecting(link) && onConnect !== undefined
+  const checking = links !== null && loaded === null && agentId !== 'terminal'
 
   useEffect(() => {
     if (open) {
@@ -57,8 +86,7 @@ export function NewSession({
     }
   }
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault()
+  const create = async (connectFirst: boolean) => {
     if (submitting) return
     if (!folder.trim()) {
       setError({ message: 'Choose a folder first.', fix: 'Enter a folder path or select Browse.' })
@@ -76,6 +104,21 @@ export function NewSession({
     setSubmitting(true)
     setError(null)
     try {
+      if (checking && links) {
+        setProgress(`Checking ${agentName}...`)
+        const found = (await links.catch(() => [])).find((l) => l.id === agentId)
+        if (needsConnecting(found)) return // the dialog asks now
+      } else if (connectFirst && onConnect) {
+        setProgress('Connecting...')
+        const res = await onConnect(agentId)
+        if (!res.ok) {
+          setError(res)
+          return
+        }
+        setLoaded((prev) => prev?.map((l) => (l.id === agentId ? res.agent : l)) ?? null)
+      }
+      if (!openRef.current) return // closed while it waited
+      setProgress('Creating...')
       const res = await onCreate({
         name: name.trim(),
         agentId,
@@ -83,7 +126,7 @@ export function NewSession({
         ...(useWorktree ? { worktree: { branch: branch.trim() } } : {})
       })
       if (!res.ok) {
-        setError({ message: res.message, fix: res.fix })
+        setError(res)
         return
       }
       setName('')
@@ -92,7 +135,13 @@ export function NewSession({
       onClose()
     } finally {
       setSubmitting(false)
+      setProgress('')
     }
+  }
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault()
+    void create(ask)
   }
 
   return (
@@ -106,7 +155,11 @@ export function NewSession({
             id={agentSelectId}
             className="ui-field-input"
             value={agentId}
-            onChange={(e) => setAgentId(e.target.value)}
+            disabled={submitting}
+            onChange={(e) => {
+              setAgentId(e.target.value)
+              setError(null)
+            }}
           >
             {agents.map((agent) => (
               <option key={agent.id} value={agent.id}>
@@ -163,19 +216,50 @@ export function NewSession({
           </div>
         ) : null}
 
+        {ask && link ? (
+          <div className="new-session-connect">
+            <p>
+              {link.state === 'old'
+                ? `${link.name} needs an update of its Ostio plugin.`
+                : `${link.name} is not connected to Ostio yet. Connecting adds a small plugin to it, so its sessions can exchange messages.`}
+            </p>
+            {link.note ? <p>{link.note}</p> : null}
+            <details className="empty-state-details">
+              <summary>What changes</summary>
+              <pre>{`Writes the folder ${link.folder}\nRuns:\n${link.commands.join('\n')}`}</pre>
+            </details>
+          </div>
+        ) : null}
+        {link?.state === 'manual' ? (
+          <p className="new-session-preview">{`Ostio cannot connect ${link.name} by itself yet.`}</p>
+        ) : null}
+
         {error ? (
-          <p className="approval-error" role="alert">
-            {error.message}
-            {error.fix ? ` ${error.fix}` : ''}
-          </p>
+          <>
+            <p className="approval-error" role="alert">
+              {error.message}
+              {error.fix ? ` ${error.fix}` : ''}
+            </p>
+            {error.output ? (
+              <details className="empty-state-details">
+                <summary>Details</summary>
+                <pre>{error.output}</pre>
+              </details>
+            ) : null}
+          </>
         ) : null}
 
         <div className="new-session-actions">
           <Button kind="plain" disabled={submitting} onClick={onClose}>
             Cancel
           </Button>
+          {ask ? (
+            <Button kind="plain" disabled={submitting} onClick={() => void create(false)}>
+              Create without connecting
+            </Button>
+          ) : null}
           <Button kind="main" type="submit" disabled={submitting}>
-            {submitting ? 'Creating...' : 'Create session'}
+            {progress || (ask ? 'Connect and create' : 'Create session')}
           </Button>
         </div>
       </form>

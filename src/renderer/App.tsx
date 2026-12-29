@@ -16,7 +16,14 @@ import { DiffTab } from './features/diff/DiffTab'
 import { Settings, useResolvedTheme } from './features/settings/Settings'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
-import type { AgentOption, CloseTarget, DesktopSettings, StartTerminalRequest } from '../shared/types'
+import type {
+  AgentLink,
+  AgentOption,
+  CloseTarget,
+  DesktopSettings,
+  SetupResult,
+  StartTerminalRequest
+} from '../shared/types'
 
 const INITIAL_SETTINGS: DesktopSettings = {
   theme: 'system',
@@ -69,6 +76,7 @@ export function App() {
   const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [closing, setClosing] = useState<Row | null>(null)
+  const [agentLinks, setAgentLinks] = useState<Promise<AgentLink[]> | null>(null)
   const [diffJump, setDiffJump] = useState<{ dir: 'next' | 'prev'; seq: number } | undefined>(
     undefined
   )
@@ -273,8 +281,20 @@ export function App() {
     void window.ostio?.availableAgents().then((list) => {
       if (list.length > 0) setAvailableAgents(list)
     })
+    setAgentLinks(window.ostio?.agentLinks() ?? null)
     setNewSessionOpen(true)
   }, [])
+
+  const handleConnectAgent = useCallback(
+    async (id: string): Promise<SetupResult> =>
+      (await window.ostio?.connectAgent(id)) ?? {
+        ok: false,
+        message: 'Bridge unavailable.',
+        fix: '',
+        output: ''
+      },
+    []
+  )
 
   const handleCreateSession = useCallback(
     async (req: StartTerminalRequest) => {
@@ -741,6 +761,8 @@ export function App() {
       <NewSession
         open={newSessionOpen}
         agents={availableAgents}
+        links={agentLinks}
+        onConnect={handleConnectAgent}
         onCreate={handleCreateSession}
         onPickFolder={() => window.ostio?.pickFolder() ?? Promise.resolve(null)}
         onClose={() => setNewSessionOpen(false)}
