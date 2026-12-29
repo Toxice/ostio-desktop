@@ -44,7 +44,7 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<FakeEngine> {
   const ownsDir = !options.dir
-  const dir = options.dir ?? mkdtempSync(join(tmpdir(), 'actum-fake-'))
+  const dir = options.dir ?? mkdtempSync(join(tmpdir(), 'ostio-fake-'))
   const key = options.key ?? randomBytes(16).toString('hex')
   let state: EngineState = options.initialState ?? emptyState()
   const calls: FakeEngineCall[] = []
@@ -52,16 +52,23 @@ export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<
   const releaseLock = holdLock(join(dir, 'hub.lock'))
 
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    res.setHeader('Actum-Hub', '1')
+    res.setHeader('Ostio-Hub', '1')
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('Content-Type', 'application/json')
 
-    const headerKey = req.headers['x-actum-hub']
+    // As the real hub: whatever says it is a web page is refused.
+    if (req.headers.origin !== undefined) {
+      res.statusCode = 403
+      res.end(JSON.stringify({ error: { code: 'forbidden_origin', message: 'Web page', fix: '' } }))
+      return
+    }
+
+    const headerKey = req.headers['x-ostio-hub']
     if (headerKey !== key) {
       res.statusCode = 401
       res.end(
         JSON.stringify({
-          error: { code: 'unauthorized', message: 'Unauthorized', fix: 'Reconnect to Actum.' }
+          error: { code: 'unauthorized', message: 'Unauthorized', fix: 'Reconnect to Ostio.' }
         })
       )
       return

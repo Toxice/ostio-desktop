@@ -192,7 +192,7 @@ export function ShareTerminalBar({ name, onShare }: ShareTerminalBarProps) {
   const [sent, setSent] = useState(false)
 
   const handleClick = async () => {
-    await onShare(`Share this session in Actum as ${name}\r`)
+    await onShare(`Share this session in Ostio as ${name}\r`)
     setSent(true)
   }
 

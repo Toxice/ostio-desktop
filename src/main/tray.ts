@@ -35,7 +35,7 @@ function loadTrayIcon(resourcesDir: string) {
 }
 
 export function createAppTray(options: AppTrayOptions): AppTray {
-  if (process.env['ACTUM_NO_TRAY'] === '1') {
+  if (process.env['OSTIO_NO_TRAY'] === '1') {
     return {
       isAvailable: () => false,
       updateWaitingCount: () => {},

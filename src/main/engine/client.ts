@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { engineBinary } from './bundled'
 import { cleanEnv, EngineError, findEngine } from './find'
 import type { EngineCapabilities } from '../../shared/types'
 
@@ -11,7 +12,7 @@ export function engineCan(versionOutput: string): EngineCapabilities {
     return { files: false, delivery: false }
   }
 
-  const normalized = trimmed.replace(/^actum\s+/i, '').trim()
+  const normalized = trimmed.replace(/^ostio\s+/i, '').trim()
   if (/(^|[-+.])dev\b/i.test(normalized) || normalized.toLowerCase() === 'dev') {
     return { files: true, delivery: true }
   }
@@ -31,7 +32,7 @@ export function engineCan(versionOutput: string): EngineCapabilities {
   return { files: supported, delivery: supported }
 }
 
-export async function detectEngineCapabilities(binary = 'actum'): Promise<EngineCapabilities> {
+export async function detectEngineCapabilities(binary = engineBinary()): Promise<EngineCapabilities> {
   try {
     const { stdout } = await execFileAsync(binary, ['version'], {
       timeout: 3000,
@@ -59,7 +60,7 @@ interface RawErrorEnvelope {
 export function createClient(dir: string): EngineClient {
   return {
     async call<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
-      // Re-verify hub.lock before every request so X-Actum-Hub is never sent to a port hijacker.
+      // Re-verify hub.lock before every request so X-Ostio-Hub is never sent to a port hijacker.
       const endpoint = findEngine(dir)
       if (!endpoint) {
         throw new EngineError(
@@ -69,12 +70,10 @@ export function createClient(dir: string): EngineClient {
         )
       }
 
-      const origin = `http://127.0.0.1:${endpoint.port}`
-      const url = `${origin}${path}`
+      const url = `http://127.0.0.1:${endpoint.port}${path}`
 
       const headers: Record<string, string> = {
-        'X-Actum-Hub': endpoint.key,
-        Origin: origin
+        'X-Ostio-Hub': endpoint.key
       }
       let payload: string | undefined
       if (method === 'POST') {
@@ -97,7 +96,7 @@ export function createClient(dir: string): EngineClient {
         )
       }
 
-      if (response.headers.get('actum-hub') !== '1') {
+      if (response.headers.get('ostio-hub') !== '1') {
         throw new EngineError(
           'engine_stopped',
           'The Ostio hub is not running.',

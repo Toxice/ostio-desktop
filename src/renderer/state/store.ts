@@ -100,7 +100,7 @@ export const useStore = create<DesktopStore>((set) => ({
 }))
 
 export function connectStoreToBridge(): () => void {
-  const bridge = window.actum
+  const bridge = window.ostio
   if (!bridge) return () => {}
 
   const offState = bridge.onState((state) => {

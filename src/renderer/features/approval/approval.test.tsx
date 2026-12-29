@@ -92,13 +92,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
-  delete window.actum
+  delete window.ostio
 })
 
 describe('MessageApproval', () => {
   it('names both sides, labels friend-typed messages, renders markup as plain text, and enables Allow after 1s', async () => {
     const allow = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ allow })
+    window.ostio = makeMockBridge({ allow })
 
     const item: Waiting = {
       kind: 'message',
@@ -150,7 +150,7 @@ describe('MessageApproval', () => {
 
   it('requires two-step confirmation when receiving local session has asks or blind', async () => {
     const allow = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ allow })
+    window.ostio = makeMockBridge({ allow })
 
     const item: Waiting = {
       kind: 'message',
@@ -202,7 +202,7 @@ describe('MessageApproval', () => {
     ['direction controls', 'delete \u202Eeno\u202C \u2066now\u2069', 'delete eno now']
   ])('shows a %s message and allows it after the reading wait', async (_name, text, shown) => {
     const allow = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ allow })
+    window.ostio = makeMockBridge({ allow })
     const item: Waiting = {
       kind: 'message',
       id: 'message:t5',
@@ -240,7 +240,7 @@ describe('MessageApproval', () => {
 
   it('asks once more before refusing', async () => {
     const refuse = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ refuse })
+    window.ostio = makeMockBridge({ refuse })
 
     const item: Waiting = {
       kind: 'message',
@@ -283,7 +283,7 @@ describe('MessageApproval', () => {
           resolveAllow = resolve
         })
     )
-    window.actum = makeMockBridge({ allow })
+    window.ostio = makeMockBridge({ allow })
 
     const makeItem = (ids: string[]): Waiting => ({
       kind: 'message',
@@ -349,7 +349,7 @@ describe('MessageApproval', () => {
 
 describe('FileApproval', () => {
   it('cleans the note and file names, and keeps the extension at the end of a file name', () => {
-    window.actum = makeMockBridge()
+    window.ostio = makeMockBridge()
     const item: Waiting = {
       kind: 'files',
       id: 'files:s2',
@@ -386,7 +386,7 @@ describe('FileApproval', () => {
 
   it('disables Send directly when can_native is false, shows warnings above buttons, lists storage profiles, and cancels cleanly', async () => {
     const chooseFiles = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ chooseFiles })
+    window.ostio = makeMockBridge({ chooseFiles })
 
     const item: Waiting = {
       kind: 'files',
@@ -424,7 +424,7 @@ describe('FileApproval', () => {
 
     const storage: StorageProfile[] = [
       { name: 'Team Releases', kind: 'github', repo: 'org/files' },
-      { name: 'Work S3', kind: 's3', bucket: 'actum-files' }
+      { name: 'Work S3', kind: 's3', bucket: 'ostio-files' }
     ]
 
     render(<ApprovalCard item={item} sessions={baseSessions} storage={storage} />)
@@ -450,7 +450,7 @@ describe('FileApproval', () => {
 describe('ConnectApproval', () => {
   it('shows check code, leaves sessions unticked by default, gates back checkbox on back_invite, and sends defaults', async () => {
     const confirmRequest = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ confirmRequest })
+    window.ostio = makeMockBridge({ confirmRequest })
 
     const item: Waiting = {
       kind: 'connect',
@@ -460,7 +460,7 @@ describe('ConnectApproval', () => {
         id: 'r1',
         name: 'dana',
         said_name: 'dana',
-        address: 'dana.actum.dev',
+        address: 'dana.ostio.dev',
         back_invite: false,
         asked: '2026-12-29T10:00:00Z',
         check: '482-910'
@@ -496,7 +496,7 @@ describe('ConnectApproval', () => {
 
   it('allows ticking back when back_invite is true', async () => {
     const confirmRequest = vi.fn(async () => ({ ok: true as const }))
-    window.actum = makeMockBridge({ confirmRequest })
+    window.ostio = makeMockBridge({ confirmRequest })
 
     const item: Waiting = {
       kind: 'connect',
@@ -506,7 +506,7 @@ describe('ConnectApproval', () => {
         id: 'r2',
         name: 'dana',
         said_name: 'dana',
-        address: 'dana.actum.dev',
+        address: 'dana.ostio.dev',
         back_invite: true,
         asked: '2026-12-29T10:00:00Z',
         check: '111-222'

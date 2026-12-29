@@ -82,7 +82,7 @@ function makeTalk(id: string, messages: Message[]): Talk {
 
 afterEach(() => {
   cleanup()
-  delete window.actum
+  delete window.ostio
   useStore.setState({ drafts: {} })
 })
 
@@ -96,7 +96,7 @@ describe('Composer', () => {
         fix: 'Select Continue first.'
       })
       .mockResolvedValueOnce({ ok: true as const })
-    window.actum = makeBridge({ write })
+    window.ostio = makeBridge({ write })
 
     const talkA = makeTalk('talk-a', [])
     const talkB = makeTalk('talk-b', [])
@@ -236,7 +236,6 @@ describe('Messages list and performance', () => {
         reach: [],
         events: [],
         problems: [],
-        icon: false,
         sessions: [],
         talks: [talk1],
         remote: [],

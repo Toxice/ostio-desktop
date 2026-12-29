@@ -43,14 +43,14 @@ app.whenReady().then(() => {
 
   const broadcastTerminals = (terminals: TerminalInfo[]) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('actum:terminals', terminals)
+      mainWindow.webContents.send('ostio:terminals', terminals)
     }
   }
 
   const terminalManager = createTerminalManager({
     onData: (id, data) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('actum:terminal-data', id, data)
+        mainWindow.webContents.send('ostio:terminal-data', id, data)
       }
     },
     onChange: broadcastTerminals
@@ -99,7 +99,7 @@ app.whenReady().then(() => {
     onClick: (item) => {
       showMainWindow()
       if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('actum:open-waiting', item.id)
+        mainWindow.webContents.send('ostio:open-waiting', item.id)
       }
     }
   })
@@ -110,7 +110,7 @@ app.whenReady().then(() => {
     tray.updateWaitingCount(waiting.length)
     notifier.update(waiting)
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('actum:state', state)
+      mainWindow.webContents.send('ostio:state', state)
     }
   }
 
@@ -120,7 +120,7 @@ app.whenReady().then(() => {
   ) => {
     lastError = error
     if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send('actum:connection', {
+      mainWindow.webContents.send('ostio:connection', {
         connection,
         can: capabilities,
         error
@@ -169,7 +169,7 @@ app.whenReady().then(() => {
   const bootEngine = async () => {
     poller.setConnection('starting')
     capabilities = await detectEngineCapabilities()
-    if (process.env['ACTUM_NO_AUTOSTART'] === '1') {
+    if (process.env['OSTIO_NO_AUTOSTART'] === '1') {
       if (!findEngine(hubDir)) {
         poller.setConnection('stopped', {
           code: 'engine_stopped',
@@ -235,16 +235,16 @@ app.whenReady().then(() => {
     }
   })
 
-  ipcMain.on('actum:subscribe', (event) => {
-    event.sender.send('actum:connection', {
+  ipcMain.on('ostio:subscribe', (event) => {
+    event.sender.send('ostio:connection', {
       connection: poller.getConnection(),
       can: capabilities,
       error: lastError
     })
-    event.sender.send('actum:terminals', terminalManager.listTerminals())
+    event.sender.send('ostio:terminals', terminalManager.listTerminals())
     const state = poller.getLastState()
     if (state) {
-      event.sender.send('actum:state', state)
+      event.sender.send('ostio:state', state)
     }
   })
 

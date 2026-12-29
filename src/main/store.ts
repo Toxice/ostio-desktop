@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { takeOverSettings } from './old'
 import type { DesktopSettings, WindowBounds } from '../shared/types'
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
@@ -16,9 +17,11 @@ export const DEFAULT_SETTINGS: DesktopSettings = {
 }
 
 export function defaultSettingsPath(): string {
-  const override = process.env['ACTUM_DESKTOP_STATE']
+  const override = process.env['OSTIO_DESKTOP_STATE']
   if (override && override.trim().length > 0) return override
-  return join(homedir(), '.actum', 'desktop-state.json')
+  const path = join(homedir(), '.ostio', 'desktop-state.json')
+  takeOverSettings(path)
+  return path
 }
 
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {

@@ -10,7 +10,7 @@ const shotsDir = resolve(__dirname, '../../test-results/looks')
 test.describe('looks, scaling, and streaming responsiveness', () => {
   test('captures dark/light layouts at 900x600, 1280x800, and 100%/125%/150% scaling with no wrapped labels', async () => {
     mkdirSync(shotsDir, { recursive: true })
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-looks-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-looks-'))
     const stateFile = join(stateDir, 'desktop-state.json')
 
     const initialMessages = Array.from({ length: 100 }, (_, i) => ({
@@ -73,9 +73,9 @@ test.describe('looks, scaling, and streaming responsiveness', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 

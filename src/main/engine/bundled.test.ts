@@ -1,0 +1,36 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, join } from 'node:path'
+import { engineBinary, withBundledCli } from './bundled'
+
+let dir = ''
+const exe = process.platform === 'win32' ? 'ostio.exe' : 'ostio'
+function makeResources(withCli: boolean): string {
+  dir = mkdtempSync(join(tmpdir(), 'ostio-res-'))
+  mkdirSync(join(dir, 'bin'))
+  if (withCli) writeFileSync(join(dir, 'bin', exe), '')
+  return dir
+}
+afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+describe('which Ostio CLI the app runs', () => {
+  it('takes the override first, then the bundled one, then the one on PATH', () => {
+    const res = makeResources(true)
+    expect(engineBinary({ OSTIO_CLI: '/my/ostio' }, res)).toBe('/my/ostio')
+    expect(engineBinary({}, res)).toBe(join(res, 'bin', exe))
+    rmSync(join(res, 'bin', exe))
+    expect(engineBinary({}, res)).toBe('ostio')
+    expect(engineBinary({}, undefined)).toBe('ostio')
+  })
+
+  it('puts the bundled one first on PATH, whatever the case of its name', () => {
+    const res = makeResources(true)
+    expect(withBundledCli({ Path: 'a', X: '1' }, res)).toEqual({
+      Path: `${join(res, 'bin')}${delimiter}a`,
+      X: '1'
+    })
+    rmSync(join(res, 'bin', exe))
+    expect(withBundledCli({ Path: 'a' }, res)).toEqual({ Path: 'a' })
+  })
+})

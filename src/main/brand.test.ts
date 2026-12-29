@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 
 const root = resolve(__dirname, '../..')
 const read = (name: string) => readFileSync(join(root, name), 'utf8')
@@ -13,18 +13,17 @@ describe('Ostio branding', () => {
     expect(builder).toMatch(/^appId: dev\.ostio\.desktop\r?$/m)
   })
 
-  it('never shows the old name to the user', () => {
-    const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' })
-      .filter((f) => /\.(tsx?|html|css)$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .map((f) => join('src', f))
+  it('keeps the old name only in the repository address and where old data is taken over', () => {
+    const files = ['src', 'test', 'scripts', '.github']
+      .flatMap((dir) =>
+        readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).map((f) => join(dir, f))
+      )
+      .filter((f) => /\.(tsx?|html|css|mjs|yml)$/.test(f))
+      .filter((f) => !['old.ts', 'brand.test.ts'].includes(basename(f)))
     const left: string[] = []
-    for (const file of [...files, 'THIRD_PARTY_LICENSES.md']) {
+    for (const file of [...files, 'README.md', 'THIRD_PARTY_LICENSES.md', 'electron-builder.yml']) {
       for (const line of read(file).split(/\r?\n/)) {
-        const shown = line
-          .replaceAll('X-Actum-Hub', '')
-          // The agents' share skill matches this sentence, so it changes together with the CLI plugins.
-          .replaceAll('Share this session in Actum', '')
-        if (/\bActum\b/.test(shown)) left.push(`${file}: ${line.trim()}`)
+        if (/actum/i.test(line.replace(/toxice\/actum/gi, ''))) left.push(`${file}: ${line.trim()}`)
       }
     }
     expect(left).toEqual([])

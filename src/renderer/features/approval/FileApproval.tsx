@@ -33,7 +33,7 @@ export function FileApproval({ send, storage, headingRef }: FileApprovalProps) {
       setPending(true)
       setError(null)
       try {
-        const res = await window.actum?.chooseFiles(send.id, choice)
+        const res = await window.ostio?.chooseFiles(send.id, choice)
         if (res && !res.ok) {
           inFlightRef.current = false
           setPending(false)

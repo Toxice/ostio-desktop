@@ -55,7 +55,7 @@ describe('NewSession dialog', () => {
 })
 
 describe('ShareTerminalBar', () => {
-  it('writes Share this session in Actum as <name> only after the user clicks the button', async () => {
+  it('writes Share this session in Ostio as <name> only after the user clicks the button', async () => {
     const onShare = vi.fn(async () => {})
     render(<ShareTerminalBar name="auth_fix" onShare={onShare} />)
 
@@ -64,6 +64,6 @@ describe('ShareTerminalBar', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Share with other agents' }))
     })
     expect(onShare).toHaveBeenCalledTimes(1)
-    expect(onShare).toHaveBeenCalledWith('Share this session in Actum as auth_fix\r')
+    expect(onShare).toHaveBeenCalledWith('Share this session in Ostio as auth_fix\r')
   })
 })

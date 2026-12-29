@@ -9,7 +9,7 @@ import { startFakeEngine } from '../../../test/fake-engine'
 const tempDirs: string[] = []
 
 function makeTempDir(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'actum-find-'))
+  const dir = mkdtempSync(join(tmpdir(), 'ostio-find-'))
   tempDirs.push(dir)
   return dir
 }
@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe('lock and findEngine', () => {
   it('returns null when the folder does not exist', () => {
-    const missing = join(tmpdir(), `actum-missing-${Date.now()}-${Math.random()}`)
+    const missing = join(tmpdir(), `ostio-missing-${Date.now()}-${Math.random()}`)
     expect(findEngine(missing)).toBeNull()
   })
 
@@ -97,10 +97,10 @@ describe('cleanEnv and startEngine', () => {
     }
   })
 
-  it('rejects with EngineError(engine_missing) when actum binary is missing', async () => {
+  it('rejects with EngineError(engine_missing) when ostio binary is missing', async () => {
     const dir = makeTempDir()
     await expect(
-      startEngine(dir, { binary: 'definitely-nonexistent-actum-bin-xyz', timeoutMs: 500 })
+      startEngine(dir, { binary: 'definitely-nonexistent-ostio-bin-xyz', timeoutMs: 500 })
     ).rejects.toSatisfy((err: unknown) => {
       return err instanceof EngineError && err.code === 'engine_missing' && err.fix.length > 0
     })
@@ -115,10 +115,10 @@ describe('startFakeEngine', () => {
 
       const unauth = await fetch(`http://127.0.0.1:${fake.port}/api/state`)
       expect(unauth.status).toBe(401)
-      expect(unauth.headers.get('actum-hub')).toBe('1')
+      expect(unauth.headers.get('ostio-hub')).toBe('1')
 
       const ok = await fetch(`http://127.0.0.1:${fake.port}/api/state`, {
-        headers: { 'X-Actum-Hub': fake.key }
+        headers: { 'X-Ostio-Hub': fake.key }
       })
       expect(ok.status).toBe(200)
       const body = (await ok.json()) as { sessions: unknown[] }

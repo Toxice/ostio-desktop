@@ -220,27 +220,27 @@ export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
 export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   const handlers = createBridgeHandlers(deps)
 
-  ipcMain.handle('actum:restartEngine', () => handlers.restartEngine())
-  ipcMain.handle('actum:allow', (_e, talk: string, seen: string[]) => handlers.allow(talk, seen))
-  ipcMain.handle('actum:allowEach', (_e, talk: string, seen: string[]) =>
+  ipcMain.handle('ostio:restartEngine', () => handlers.restartEngine())
+  ipcMain.handle('ostio:allow', (_e, talk: string, seen: string[]) => handlers.allow(talk, seen))
+  ipcMain.handle('ostio:allowEach', (_e, talk: string, seen: string[]) =>
     handlers.allowEach(talk, seen)
   )
-  ipcMain.handle('actum:refuse', (_e, talk: string) => handlers.refuse(talk))
-  ipcMain.handle('actum:pause', (_e, talk: string) => handlers.pause(talk))
-  ipcMain.handle('actum:goOn', (_e, talk: string) => handlers.goOn(talk))
-  ipcMain.handle('actum:setAfterTurn', (_e, talk: string, on: boolean) =>
+  ipcMain.handle('ostio:refuse', (_e, talk: string) => handlers.refuse(talk))
+  ipcMain.handle('ostio:pause', (_e, talk: string) => handlers.pause(talk))
+  ipcMain.handle('ostio:goOn', (_e, talk: string) => handlers.goOn(talk))
+  ipcMain.handle('ostio:setAfterTurn', (_e, talk: string, on: boolean) =>
     handlers.setAfterTurn(talk, on)
   )
-  ipcMain.handle('actum:write', (_e, talk: string, text: string) => handlers.write(talk, text))
-  ipcMain.handle('actum:chooseFiles', (_e, id: string, choice: SendChoice) =>
+  ipcMain.handle('ostio:write', (_e, talk: string, text: string) => handlers.write(talk, text))
+  ipcMain.handle('ostio:chooseFiles', (_e, id: string, choice: SendChoice) =>
     handlers.chooseFiles(id, choice)
   )
-  ipcMain.handle('actum:confirmRequest', (_e, id: string, form: ConfirmRequestForm) =>
+  ipcMain.handle('ostio:confirmRequest', (_e, id: string, form: ConfirmRequestForm) =>
     handlers.confirmRequest(id, form)
   )
-  ipcMain.handle('actum:refuseRequest', (_e, id: string) => handlers.refuseRequest(id))
+  ipcMain.handle('ostio:refuseRequest', (_e, id: string) => handlers.refuseRequest(id))
 
-  ipcMain.handle('actum:getSettings', () => {
+  ipcMain.handle('ostio:getSettings', () => {
     if (!deps.getSettings) {
       return {
         theme: 'system',
@@ -257,7 +257,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     return deps.getSettings()
   })
 
-  ipcMain.handle('actum:saveSettings', (_e, patch: Partial<DesktopSettings>) => {
+  ipcMain.handle('ostio:saveSettings', (_e, patch: Partial<DesktopSettings>) => {
     if (!deps.saveSettings) {
       return {
         theme: 'system',
@@ -274,10 +274,10 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     return deps.saveSettings(patch && typeof patch === 'object' ? patch : {})
   })
 
-  ipcMain.handle('actum:availableAgents', (): AgentOption[] => detectAvailableAgents())
+  ipcMain.handle('ostio:availableAgents', (): AgentOption[] => detectAvailableAgents())
 
   ipcMain.handle(
-    'actum:startTerminal',
+    'ostio:startTerminal',
     async (
       _e,
       req: StartTerminalRequest
@@ -312,7 +312,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     }
   )
 
-  ipcMain.handle('actum:writeTerminal', (_e, id: string, data: string): ActionResult => {
+  ipcMain.handle('ostio:writeTerminal', (_e, id: string, data: string): ActionResult => {
     if (!deps.writeTerminal || !isSafeId(id) || typeof data !== 'string') {
       return invalidArg('Invalid terminal write request.')
     }
@@ -325,7 +325,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   })
 
   ipcMain.handle(
-    'actum:resizeTerminal',
+    'ostio:resizeTerminal',
     (_e, id: string, cols: number, rows: number): ActionResult => {
       if (
         !deps.resizeTerminal ||
@@ -342,7 +342,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     }
   )
 
-  ipcMain.handle('actum:stopTerminal', async (_e, id: string): Promise<ActionResult> => {
+  ipcMain.handle('ostio:stopTerminal', async (_e, id: string): Promise<ActionResult> => {
     if (!deps.stopTerminal || !isSafeId(id)) {
       return invalidArg('Invalid terminal identifier.')
     }
@@ -354,19 +354,19 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     }
   })
 
-  ipcMain.handle('actum:getTerminalBuffer', (_e, id: string): string => {
+  ipcMain.handle('ostio:getTerminalBuffer', (_e, id: string): string => {
     if (!deps.getTerminalBuffer || !isSafeId(id)) return ''
     return deps.getTerminalBuffer(id)
   })
 
-  ipcMain.handle('actum:pickFolder', async (): Promise<string | null> => {
+  ipcMain.handle('ostio:pickFolder', async (): Promise<string | null> => {
     const result = await dialog.showOpenDialog({
       properties: ['openDirectory', 'createDirectory']
     })
     return result.canceled ? null : result.filePaths[0] ?? null
   })
 
-  ipcMain.handle('actum:openExternalTerminal', (_e, folder: string): ActionResult => {
+  ipcMain.handle('ostio:openExternalTerminal', (_e, folder: string): ActionResult => {
     if (typeof folder !== 'string' || !folder.trim() || !existsSync(folder)) {
       return { ok: false, message: 'Folder does not exist.', fix: '' }
     }
@@ -399,7 +399,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     }
   })
 
-  ipcMain.handle('actum:openExternalUrl', async (_e, rawUrl: string): Promise<ActionResult> => {
+  ipcMain.handle('ostio:openExternalUrl', async (_e, rawUrl: string): Promise<ActionResult> => {
     if (typeof rawUrl !== 'string') return invalidArg('Invalid URL.')
     try {
       const parsed = new URL(rawUrl)
@@ -414,7 +414,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   })
 
   ipcMain.handle(
-    'actum:gitChanges',
+    'ostio:gitChanges',
     async (_e, folder: string): Promise<GitChangesResult> => {
       if (typeof folder !== 'string' || !folder.trim()) {
         return { kind: 'missing' }
@@ -427,7 +427,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   )
 
   ipcMain.handle(
-    'actum:gitFileDiff',
+    'ostio:gitFileDiff',
     async (_e, folder: string, filePath: string): Promise<string> => {
       if (typeof folder !== 'string' || typeof filePath !== 'string' || !folder.trim()) {
         return ''
@@ -440,7 +440,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   )
 
   ipcMain.handle(
-    'actum:showSessionMenu',
+    'ostio:showSessionMenu',
     async (
       event,
       opts: { id: string; pinned: boolean; folder: string }

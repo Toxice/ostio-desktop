@@ -27,8 +27,8 @@ export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk }: TalkBa
     setError(null)
     try {
       const res = paused
-        ? await window.actum?.goOn(activeTalk.id)
-        : await window.actum?.pause(activeTalk.id)
+        ? await window.ostio?.goOn(activeTalk.id)
+        : await window.ostio?.pause(activeTalk.id)
       if (res && !res.ok) {
         setError({ message: res.message, fix: res.fix })
       }
@@ -42,7 +42,7 @@ export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk }: TalkBa
     setBusy(true)
     setError(null)
     try {
-      const res = await window.actum?.setAfterTurn(activeTalk.id, !afterTurn)
+      const res = await window.ostio?.setAfterTurn(activeTalk.id, !afterTurn)
       if (res && !res.ok) {
         setError({ message: res.message, fix: res.fix })
       }

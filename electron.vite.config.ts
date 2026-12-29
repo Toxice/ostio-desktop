@@ -11,7 +11,7 @@ const DEV_CSP =
 function cspPlugin(): Plugin {
   let isBuild = false
   return {
-    name: 'actum-csp',
+    name: 'ostio-csp',
     configResolved(config) {
       isBuild = config.command === 'build'
     },

@@ -93,7 +93,7 @@ export function App() {
 
   useEffect(() => {
     const disconnect = connectStoreToBridge()
-    void window.actum?.getSettings().then((loaded) => {
+    void window.ostio?.getSettings().then((loaded) => {
       setSettings(loaded)
       setSidebarWidth(loaded.sidebarWidth)
       setSidebarCollapsed(loaded.sidebarCollapsed)
@@ -194,13 +194,13 @@ export function App() {
   const handleToggleSidebar = useCallback(() => {
     const next = !useStore.getState().sidebarCollapsed
     setSidebarCollapsed(next)
-    void window.actum?.saveSettings({ sidebarCollapsed: next })
+    void window.ostio?.saveSettings({ sidebarCollapsed: next })
   }, [setSidebarCollapsed])
 
   const handleResize = useCallback(
     (nextWidth: number) => {
       setSidebarWidth(nextWidth)
-      void window.actum?.saveSettings({ sidebarWidth: nextWidth })
+      void window.ostio?.saveSettings({ sidebarWidth: nextWidth })
     },
     [setSidebarWidth]
   )
@@ -245,7 +245,7 @@ export function App() {
   )
 
   useEffect(() => {
-    return window.actum?.onOpenWaiting((waitingId) => {
+    return window.ostio?.onOpenWaiting((waitingId) => {
       const found = waiting.find((w) => w.id === waitingId)
       if (found) handleSelectWaiting(found, true)
     })
@@ -262,13 +262,13 @@ export function App() {
     (talkId: string, messageId: string) => {
       if (useStore.getState().readPositions[talkId] === messageId) return
       setReadPosition(talkId, messageId)
-      void window.actum?.saveSettings({ readPositions: { [talkId]: messageId } })
+      void window.ostio?.saveSettings({ readPositions: { [talkId]: messageId } })
     },
     [setReadPosition]
   )
 
   const handleNewSession = useCallback(() => {
-    void window.actum?.availableAgents().then((list) => {
+    void window.ostio?.availableAgents().then((list) => {
       if (list.length > 0) setAvailableAgents(list)
     })
     setNewSessionOpen(true)
@@ -276,7 +276,7 @@ export function App() {
 
   const handleCreateSession = useCallback(
     async (req: StartTerminalRequest) => {
-      const res = await window.actum?.startTerminal(req)
+      const res = await window.ostio?.startTerminal(req)
       if (!res) {
         return { ok: false as const, message: 'Bridge unavailable.', fix: '' }
       }
@@ -342,7 +342,7 @@ export function App() {
     (patch: Partial<DesktopSettings>) => {
       setSettings((prev) => ({ ...prev, ...patch }))
       if (patch.pins) setPins(patch.pins)
-      void window.actum?.saveSettings(patch).then((saved) => {
+      void window.ostio?.saveSettings(patch).then((saved) => {
         setSettings(saved)
       })
     },
@@ -363,7 +363,7 @@ export function App() {
   const handleRowContextMenu = useCallback(
     (row: { id: string; folder: string }) => {
       const pinned = useStore.getState().pins.includes(row.id)
-      void window.actum
+      void window.ostio
         ?.showSessionMenu({ id: row.id, pinned, folder: row.folder })
         .then((choice) => {
           if (!choice) return
@@ -379,7 +379,7 @@ export function App() {
             handleSelectSession(row.id)
             setTab('diff')
           } else if (choice === 'open-folder-terminal' && row.folder) {
-            void window.actum?.openExternalTerminal(row.folder)
+            void window.ostio?.openExternalTerminal(row.folder)
           }
         })
     },
@@ -480,13 +480,13 @@ export function App() {
 
   const loadGitChanges = useCallback(
     (folder: string) =>
-      window.actum?.gitChanges(folder) ?? Promise.resolve({ kind: 'missing' as const }),
+      window.ostio?.gitChanges(folder) ?? Promise.resolve({ kind: 'missing' as const }),
     []
   )
 
   const loadGitFileDiff = useCallback(
     (folder: string, path: string) =>
-      window.actum?.gitFileDiff(folder, path) ?? Promise.resolve(''),
+      window.ostio?.gitFileDiff(folder, path) ?? Promise.resolve(''),
     []
   )
 
@@ -502,7 +502,7 @@ export function App() {
     setRestarting(true)
     setRestartError(null)
     try {
-      const res = await window.actum?.restartEngine()
+      const res = await window.ostio?.restartEngine()
       if (res && !res.ok) {
         setRestartError({ message: res.message, fix: res.fix })
       }
@@ -564,7 +564,7 @@ export function App() {
             </Button>
             <p className="empty-state-text">
               To share an agent you already started elsewhere, ask it:{' '}
-              <span className="empty-state-code">Share this session in Actum</span>
+              <span className="empty-state-code">Share this session in Ostio</span>
             </p>
           </div>
         </>
@@ -594,7 +594,7 @@ export function App() {
           <ShareTerminalBar
             name={currentRow.name}
             onShare={async (cmd) => {
-              await window.actum?.writeTerminal(currentRow.terminalId!, cmd)
+              await window.ostio?.writeTerminal(currentRow.terminalId!, cmd)
             }}
           />
         ) : null}
@@ -610,7 +610,7 @@ export function App() {
             windowFocused={windowFocused}
             onMarkRead={handleMarkRead}
             onSendTerminal={async (termId, text) => {
-              const res = await window.actum?.writeTerminal(termId, `${text}\r`)
+              const res = await window.ostio?.writeTerminal(termId, `${text}\r`)
               return res ?? { ok: false, message: 'Bridge unavailable.', fix: '' }
             }}
           />
@@ -677,7 +677,7 @@ export function App() {
         open={newSessionOpen}
         agents={availableAgents}
         onCreate={handleCreateSession}
-        onPickFolder={() => window.actum?.pickFolder() ?? Promise.resolve(null)}
+        onPickFolder={() => window.ostio?.pickFolder() ?? Promise.resolve(null)}
         onClose={() => setNewSessionOpen(false)}
       />
     </div>

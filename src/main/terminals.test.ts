@@ -13,7 +13,7 @@ import type { Session, TerminalInfo } from '../shared/types'
 const tempDirs: string[] = []
 const managers: Array<ReturnType<typeof createTerminalManager>> = []
 
-function makeTempDir(prefix = 'actum-term-'): string {
+function makeTempDir(prefix = 'ostio-term-'): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   tempDirs.push(dir)
   return dir
@@ -32,7 +32,7 @@ afterEach(async () => {
 
 describe('detectAvailableAgents', () => {
   it('offers only agents found on PATH plus Plain terminal', () => {
-    const binDir = makeTempDir('actum-bin-')
+    const binDir = makeTempDir('ostio-bin-')
     const ext = process.platform === 'win32' ? '.cmd' : ''
     const claudeBin = join(binDir, `claude${ext}`)
     const agyBin = join(binDir, `agy${ext}`)

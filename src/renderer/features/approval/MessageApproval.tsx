@@ -134,8 +134,8 @@ export function MessageApproval({
       try {
         const res =
           action === 'allow'
-            ? await window.actum?.allow(talk.id, outcome.seen)
-            : await window.actum?.allowEach(talk.id, outcome.seen)
+            ? await window.ostio?.allow(talk.id, outcome.seen)
+            : await window.ostio?.allowEach(talk.id, outcome.seen)
         if (res && !res.ok) {
           inFlightRef.current = false
           setPendingAction(false)
@@ -167,7 +167,7 @@ export function MessageApproval({
     setPendingAction(true)
     setError(null)
     try {
-      const res = await window.actum?.refuse(talk.id)
+      const res = await window.ostio?.refuse(talk.id)
       if (res && !res.ok) {
         inFlightRef.current = false
         setPendingAction(false)

@@ -1,12 +1,12 @@
-# Actum Desktop
+# Ostio
 
-Actum Desktop is a desktop companion for the [`actum`](https://github.com/Toxice/actum) Go CLI. It lets you watch coding agent sessions, review and approve held messages, file sends, and connection requests, run built-in agent terminals, and inspect Git diffs.
+Ostio is a desktop companion for the [`ostio`](https://github.com/Toxice/actum) Go CLI. It lets you watch coding agent sessions, review and approve held messages, file sends, and connection requests, run built-in agent terminals, and inspect Git diffs.
 
-You can use the `actum` CLI alone, Actum Desktop alone, or both side by side. Both talk to the same local hub in `~/.actum/hub` (or `ACTUM_HUB_DIR`).
+You can use the `ostio` CLI alone, Ostio alone, or both side by side. Both talk to the same local hub in `~/.ostio/hub` (or `OSTIO_HUB_DIR`).
 
 ## Installation
 
-Actum Desktop requires Git and the `actum` CLI installed on your `PATH`.
+Ostio requires Git and the `ostio` CLI installed on your `PATH`.
 
 v0.1 releases on [GitHub Releases](https://github.com/Toxice/actum-desktop/releases) ship as unsigned manual installers:
 
@@ -18,7 +18,7 @@ No auto-updater is included yet.
 
 ## Session list and window
 
-A 40px custom title bar holds the sidebar toggle, a one-color Actum mark, a clickable `N need you` badge (hidden when 0), the active session name and folder, and the Settings button.
+A 40px custom title bar holds the sidebar toggle, a one-color Ostio mark, a clickable `N need you` badge (hidden when 0), the active session name and folder, and the Settings button.
 
 The sidebar groups sessions into three sections:
 
@@ -38,7 +38,7 @@ Message approvals require scrolling to the end of the held text and waiting 1 se
 
 Available message actions are `Allow`, `Allow, ask each time` / `Allow, stop asking` (both send the exact `seen` message IDs), and `Refuse` with a 24-hour confirmation step. A single-flight lock stops duplicate requests on double-click and keeps buttons disabled until fresh state arrives.
 
-Actum Desktop checks held text against 8 right-to-left scripts (Hebrew, Arabic, Syriac, Thaana, Nko, Mandaic, Samaritan, and Adlam). Non-English text is replaced with a notice pointing to the web UI, Allow is disabled, and Refuse stays enabled.
+Ostio checks held text against 8 right-to-left scripts (Hebrew, Arabic, Syriac, Thaana, Nko, Mandaic, Samaritan, and Adlam). Non-English text is replaced with a notice pointing to the web UI, Allow is disabled, and Refuse stays enabled.
 
 File-send approvals list each file name, size, and warning above the buttons. Actions are `Send directly` (disabled when `can_native` is false), saved storage profiles (`github` or `s3`), and `Cancel`.
 
@@ -52,7 +52,7 @@ The conversation bar switches between talks when a session has several, toggles 
 
 The composer grows from 1 to 5 lines as you type (`Enter` sends, `Shift+Enter` adds a newline). Per-session drafts survive disconnects and session switches. External sessions without talks replace Send with `Copy`.
 
-Unread counts clear only when the window is focused, the talk is open, and the list is scrolled to the bottom. Read positions persist in `~/.actum/desktop-state.json`.
+Unread counts clear only when the window is focused, the talk is open, and the list is scrolled to the bottom. Read positions persist in `~/.ostio/desktop-state.json`.
 
 ## Built-in terminals and new sessions
 
@@ -72,7 +72,7 @@ The diff loader displays a `Shared by ...` banner when multiple sessions share a
 
 ## Jump palette and keyboard shortcuts
 
-Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS outside the terminal) to open the Jump palette and search sessions or commands. Actum Desktop has no single-letter shortcuts.
+Press `Ctrl+Shift+P` (`Cmd+Shift+P` on macOS outside the terminal) to open the Jump palette and search sessions or commands. Ostio has no single-letter shortcuts.
 
 On macOS, `Cmd` replaces `Ctrl` outside the terminal. Inside a focused terminal, those always-active shortcuts use `Ctrl`.
 
@@ -91,13 +91,13 @@ On macOS, `Cmd` replaces `Ctrl` outside the terminal. Inside a focused terminal,
 
 ## System tray, notifications, and settings
 
-The system tray icon displays the waiting count in its tooltip and menu (`Show Actum`, `Quit Actum`).
+The system tray icon displays the waiting count in its tooltip and menu (`Show Ostio`, `Quit Ostio`).
 
 Desktop notifications fire only for new waiting items while the window is blurred. They name who is asking without showing message content or an Allow button, and clicking a notification opens that item.
 
-Closing the window while built-in terminals are running hides it to the tray, or prompts before quitting if the tray is unavailable on Linux or you chose to quit. Quitting Actum Desktop never stops the local `actum` engine.
+Closing the window while built-in terminals are running hides it to the tray, or prompts before quitting if the tray is unavailable on Linux or you chose to quit. Quitting Ostio never stops the local `ostio` engine.
 
-Settings are stored in `~/.actum/desktop-state.json`, with automatic backup if the file is damaged:
+Settings are stored in `~/.ostio/desktop-state.json`, with automatic backup if the file is damaged:
 
 - Theme: `System`, `Light`, or `Dark`, synced live to the UI, title bar buttons, and terminal
 - Notifications toggle
@@ -107,24 +107,24 @@ Settings are stored in `~/.actum/desktop-state.json`, with automatic backup if t
 
 ## Engine discovery and security model
 
-Actum Desktop resolves `ACTUM_HUB_DIR` or `~/.actum/hub` and verifies that `hub.lock` is actively locked via native OS calls (`koffi` Win32 `LockFileEx` on Windows, `flock` on macOS and Linux) before reading `control.json`. It re-checks the lock before every HTTP request so a stale file cannot leak `X-Actum-Hub` to another process on the same port.
+Ostio resolves `OSTIO_HUB_DIR` or `~/.ostio/hub` and verifies that `hub.lock` is actively locked via native OS calls (`koffi` Win32 `LockFileEx` on Windows, `flock` on macOS and Linux) before reading `control.json`. It re-checks the lock before every HTTP request so a stale file cannot leak `X-Ostio-Hub` to another process on the same port.
 
-If no hub is running, the app auto-starts `actum hub --no-browser` detached with 13 agent session environment variables stripped. It polls `GET /api/state` every 500ms while focused or waiting, and every 2500ms when blurred and clear, with structural diffing so unchanged state slices keep identity. It also checks `actum version` and hides file approvals and delivery-timing controls on engine 0.5.1 and older (they are enabled on newer releases and `dev` builds).
+If no hub is running, the app auto-starts `ostio hub --no-browser` detached with 13 agent session environment variables stripped. It polls `GET /api/state` every 500ms while focused or waiting, and every 2500ms when blurred and clear, with structural diffing so unchanged state slices keep identity. It also checks `ostio version` and hides file approvals and delivery-timing controls on engine 0.5.1 and older (they are enabled on newer releases and `dev` builds).
 
 Process and IPC isolation:
 
 - Renderer windows run with `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, a strict production Content Security Policy (`default-src 'none'`, `connect-src 'none'`), and blocked popups and external navigation.
-- `X-Actum-Hub` never leaves the Electron main process.
+- `X-Ostio-Hub` never leaves the Electron main process.
 - Named IPC methods validate IDs, types, URL protocols (`http:` and `https:` only), and known session folders in the main process.
 - Packaged apps enable Electron security fuses: `RunAsNode: false`, `EnableNodeOptionsEnvironmentVariable: false`, `EnableNodeCliInspectArguments: false`, `OnlyLoadAppFromAsar: true`, `EnableEmbeddedAsarIntegrityValidation: true`, and `EnableCookieEncryption: true`.
 
 ## Accessibility
 
-Actum Desktop is verified against WCAG 2.2 AA with `@axe-core/playwright` (0 violations across dark and light themes). It uses polite `aria-live` announcements without moving focus, respects `prefers-reduced-motion`, and checks design token contrast in automated tests.
+Ostio is verified against WCAG 2.2 AA with `@axe-core/playwright` (0 violations across dark and light themes). It uses polite `aria-live` announcements without moving focus, respects `prefers-reduced-motion`, and checks design token contrast in automated tests.
 
 ## Development and packaging
 
-Building from source requires Node.js 22+, Git, and the `actum` CLI on `PATH`.
+Building from source requires Node.js 22+, Git, and the `ostio` CLI on `PATH`.
 
 ```bash
 npm install

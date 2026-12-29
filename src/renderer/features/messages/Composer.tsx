@@ -113,7 +113,7 @@ export function Composer({ draftKey, target, onSendTerminal }: ComposerProps) {
     setError(null)
     try {
       if (target.kind === 'talk') {
-        const res = await window.actum?.write(target.talk.id, trimmed)
+        const res = await window.ostio?.write(target.talk.id, trimmed)
         if (res && !res.ok) {
           setError({ message: res.message, fix: res.fix })
           return

@@ -16,10 +16,10 @@ const bridge: Bridge = {
     const listener = (_event: Electron.IpcRendererEvent, state: EngineState) => {
       cb(state)
     }
-    ipcRenderer.on('actum:state', listener)
-    ipcRenderer.send('actum:subscribe')
+    ipcRenderer.on('ostio:state', listener)
+    ipcRenderer.send('ostio:subscribe')
     return () => {
-      ipcRenderer.removeListener('actum:state', listener)
+      ipcRenderer.removeListener('ostio:state', listener)
     }
   },
 
@@ -34,69 +34,69 @@ const bridge: Bridge = {
     ) => {
       cb(info)
     }
-    ipcRenderer.on('actum:connection', listener)
-    ipcRenderer.send('actum:subscribe')
+    ipcRenderer.on('ostio:connection', listener)
+    ipcRenderer.send('ostio:subscribe')
     return () => {
-      ipcRenderer.removeListener('actum:connection', listener)
+      ipcRenderer.removeListener('ostio:connection', listener)
     }
   },
 
-  restartEngine: () => ipcRenderer.invoke('actum:restartEngine'),
-  allow: (talk: string, seen: string[]) => ipcRenderer.invoke('actum:allow', talk, seen),
-  allowEach: (talk: string, seen: string[]) => ipcRenderer.invoke('actum:allowEach', talk, seen),
-  refuse: (talk: string) => ipcRenderer.invoke('actum:refuse', talk),
-  pause: (talk: string) => ipcRenderer.invoke('actum:pause', talk),
-  goOn: (talk: string) => ipcRenderer.invoke('actum:goOn', talk),
-  setAfterTurn: (talk: string, on: boolean) => ipcRenderer.invoke('actum:setAfterTurn', talk, on),
-  write: (talk: string, text: string) => ipcRenderer.invoke('actum:write', talk, text),
-  chooseFiles: (id: string, choice: SendChoice) => ipcRenderer.invoke('actum:chooseFiles', id, choice),
+  restartEngine: () => ipcRenderer.invoke('ostio:restartEngine'),
+  allow: (talk: string, seen: string[]) => ipcRenderer.invoke('ostio:allow', talk, seen),
+  allowEach: (talk: string, seen: string[]) => ipcRenderer.invoke('ostio:allowEach', talk, seen),
+  refuse: (talk: string) => ipcRenderer.invoke('ostio:refuse', talk),
+  pause: (talk: string) => ipcRenderer.invoke('ostio:pause', talk),
+  goOn: (talk: string) => ipcRenderer.invoke('ostio:goOn', talk),
+  setAfterTurn: (talk: string, on: boolean) => ipcRenderer.invoke('ostio:setAfterTurn', talk, on),
+  write: (talk: string, text: string) => ipcRenderer.invoke('ostio:write', talk, text),
+  chooseFiles: (id: string, choice: SendChoice) => ipcRenderer.invoke('ostio:chooseFiles', id, choice),
   confirmRequest: (id: string, form: ConfirmRequestForm) =>
-    ipcRenderer.invoke('actum:confirmRequest', id, form),
-  refuseRequest: (id: string) => ipcRenderer.invoke('actum:refuseRequest', id),
-  getSettings: () => ipcRenderer.invoke('actum:getSettings'),
-  saveSettings: (patch: Partial<DesktopSettings>) => ipcRenderer.invoke('actum:saveSettings', patch),
-  availableAgents: () => ipcRenderer.invoke('actum:availableAgents'),
-  startTerminal: (req: StartTerminalRequest) => ipcRenderer.invoke('actum:startTerminal', req),
-  writeTerminal: (id: string, data: string) => ipcRenderer.invoke('actum:writeTerminal', id, data),
+    ipcRenderer.invoke('ostio:confirmRequest', id, form),
+  refuseRequest: (id: string) => ipcRenderer.invoke('ostio:refuseRequest', id),
+  getSettings: () => ipcRenderer.invoke('ostio:getSettings'),
+  saveSettings: (patch: Partial<DesktopSettings>) => ipcRenderer.invoke('ostio:saveSettings', patch),
+  availableAgents: () => ipcRenderer.invoke('ostio:availableAgents'),
+  startTerminal: (req: StartTerminalRequest) => ipcRenderer.invoke('ostio:startTerminal', req),
+  writeTerminal: (id: string, data: string) => ipcRenderer.invoke('ostio:writeTerminal', id, data),
   resizeTerminal: (id: string, cols: number, rows: number) =>
-    ipcRenderer.invoke('actum:resizeTerminal', id, cols, rows),
-  stopTerminal: (id: string) => ipcRenderer.invoke('actum:stopTerminal', id),
-  getTerminalBuffer: (id: string) => ipcRenderer.invoke('actum:getTerminalBuffer', id),
+    ipcRenderer.invoke('ostio:resizeTerminal', id, cols, rows),
+  stopTerminal: (id: string) => ipcRenderer.invoke('ostio:stopTerminal', id),
+  getTerminalBuffer: (id: string) => ipcRenderer.invoke('ostio:getTerminalBuffer', id),
   onTerminals(cb) {
     const listener = (_event: Electron.IpcRendererEvent, terminals: TerminalInfo[]) => {
       cb(terminals)
     }
-    ipcRenderer.on('actum:terminals', listener)
-    ipcRenderer.send('actum:subscribe')
+    ipcRenderer.on('ostio:terminals', listener)
+    ipcRenderer.send('ostio:subscribe')
     return () => {
-      ipcRenderer.removeListener('actum:terminals', listener)
+      ipcRenderer.removeListener('ostio:terminals', listener)
     }
   },
   onTerminalData(cb) {
     const listener = (_event: Electron.IpcRendererEvent, id: string, data: string) => {
       cb(id, data)
     }
-    ipcRenderer.on('actum:terminal-data', listener)
+    ipcRenderer.on('ostio:terminal-data', listener)
     return () => {
-      ipcRenderer.removeListener('actum:terminal-data', listener)
+      ipcRenderer.removeListener('ostio:terminal-data', listener)
     }
   },
-  pickFolder: () => ipcRenderer.invoke('actum:pickFolder'),
-  openExternalTerminal: (folder: string) => ipcRenderer.invoke('actum:openExternalTerminal', folder),
-  openExternalUrl: (url: string) => ipcRenderer.invoke('actum:openExternalUrl', url),
+  pickFolder: () => ipcRenderer.invoke('ostio:pickFolder'),
+  openExternalTerminal: (folder: string) => ipcRenderer.invoke('ostio:openExternalTerminal', folder),
+  openExternalUrl: (url: string) => ipcRenderer.invoke('ostio:openExternalUrl', url),
   onOpenWaiting(cb) {
     const listener = (_event: Electron.IpcRendererEvent, waitingId: string) => {
       cb(waitingId)
     }
-    ipcRenderer.on('actum:open-waiting', listener)
+    ipcRenderer.on('ostio:open-waiting', listener)
     return () => {
-      ipcRenderer.removeListener('actum:open-waiting', listener)
+      ipcRenderer.removeListener('ostio:open-waiting', listener)
     }
   },
-  gitChanges: (folder: string) => ipcRenderer.invoke('actum:gitChanges', folder),
-  gitFileDiff: (folder: string, path: string) => ipcRenderer.invoke('actum:gitFileDiff', folder, path),
+  gitChanges: (folder: string) => ipcRenderer.invoke('ostio:gitChanges', folder),
+  gitFileDiff: (folder: string, path: string) => ipcRenderer.invoke('ostio:gitFileDiff', folder, path),
   showSessionMenu: (opts: { id: string; pinned: boolean; folder: string }) =>
-    ipcRenderer.invoke('actum:showSessionMenu', opts)
+    ipcRenderer.invoke('ostio:showSessionMenu', opts)
 }
 
-contextBridge.exposeInMainWorld('actum', bridge)
+contextBridge.exposeInMainWorld('ostio', bridge)

@@ -7,7 +7,7 @@ import { clampBoundsToDisplays, DEFAULT_SETTINGS, loadSettings, saveSettings } f
 const tempDirs: string[] = []
 
 function makeFile(): string {
-  const dir = mkdtempSync(join(tmpdir(), 'actum-store-'))
+  const dir = mkdtempSync(join(tmpdir(), 'ostio-store-'))
   tempDirs.push(dir)
   return join(dir, 'desktop-state.json')
 }

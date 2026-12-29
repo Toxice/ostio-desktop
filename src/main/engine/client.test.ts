@@ -24,23 +24,23 @@ afterEach(async () => {
 describe('engineCan', () => {
   it('returns false for 0.5.1 and older versions', () => {
     expect(engineCan('0.5.1')).toEqual({ files: false, delivery: false })
-    expect(engineCan('actum 0.5.1\n')).toEqual({ files: false, delivery: false })
-    expect(engineCan('actum 0.5.0')).toEqual({ files: false, delivery: false })
+    expect(engineCan('ostio 0.5.1\n')).toEqual({ files: false, delivery: false })
+    expect(engineCan('ostio 0.5.0')).toEqual({ files: false, delivery: false })
     expect(engineCan('0.4.9')).toEqual({ files: false, delivery: false })
     expect(engineCan('')).toEqual({ files: false, delivery: false })
   })
 
   it('returns true for newer versions and development builds', () => {
     expect(engineCan('0.5.2')).toEqual({ files: true, delivery: true })
-    expect(engineCan('actum 0.6.0')).toEqual({ files: true, delivery: true })
-    expect(engineCan('actum 1.0.0')).toEqual({ files: true, delivery: true })
-    expect(engineCan('actum dev')).toEqual({ files: true, delivery: true })
-    expect(engineCan('actum 0.5.1-dev')).toEqual({ files: true, delivery: true })
+    expect(engineCan('ostio 0.6.0')).toEqual({ files: true, delivery: true })
+    expect(engineCan('ostio 1.0.0')).toEqual({ files: true, delivery: true })
+    expect(engineCan('ostio dev')).toEqual({ files: true, delivery: true })
+    expect(engineCan('ostio 0.5.1-dev')).toEqual({ files: true, delivery: true })
   })
 })
 
 describe('engine client', () => {
-  it('calls GET /api/state and POST routes with X-Actum-Hub and parses engine errors', async () => {
+  it('calls GET /api/state and POST routes with X-Ostio-Hub and parses engine errors', async () => {
     const fake = await startFakeEngine({
       initialState: emptyState({ door: 'closed' }),
       onCall: (call) => {
@@ -64,7 +64,7 @@ describe('engine client', () => {
     const client = createClient(fake.dir)
     const state = await client.call<{ door: string }>('GET', '/api/state')
     expect(state.door).toBe('closed')
-    expect(fake.calls[0].headers['x-actum-hub']).toBe(fake.key)
+    expect(fake.calls[0].headers['x-ostio-hub']).toBe(fake.key)
 
     await expect(client.call('POST', '/api/talks/t1/write', { text: 'hello' })).rejects.toSatisfy(
       (err: unknown) =>
@@ -75,8 +75,8 @@ describe('engine client', () => {
     )
   })
 
-  it('never sends X-Actum-Hub to a different server taking over the old port after engine stops', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'actum-takeover-'))
+  it('never sends X-Ostio-Hub to a different server taking over the old port after engine stops', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ostio-takeover-'))
     tempDirs.push(dir)
 
     const fake = await startFakeEngine({ dir })
@@ -117,7 +117,7 @@ describe('engine client', () => {
     const fake = await startFakeEngine({
       onCall: () => ({
         status: 401,
-        body: { error: { code: 'unauthorized', message: 'Bad key', fix: 'Restart Actum.' } }
+        body: { error: { code: 'unauthorized', message: 'Bad key', fix: 'Restart Ostio.' } }
       })
     })
     engines.push(fake)

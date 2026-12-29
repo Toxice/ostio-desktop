@@ -18,6 +18,8 @@ extraResources:
     to: resources
     filter:
       - '**/*'
+  - from: bin/${os}-${arch}
+    to: bin
 
 asarUnpack:
   - node_modules/node-pty/**

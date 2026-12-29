@@ -188,7 +188,6 @@ export interface EngineState {
   reach: Reachable[]
   events: HubEvent[]
   problems: Problem[]
-  icon: boolean
   sessions: Session[]
   talks: Talk[]
   remote: RemotePerson[]

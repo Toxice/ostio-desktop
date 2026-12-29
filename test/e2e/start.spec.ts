@@ -1,13 +1,21 @@
 import { test, expect, _electron as electron } from '@playwright/test'
-import { resolve } from 'node:path'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 const appEntry = resolve(__dirname, '../../out/main/index.js')
 
 test.describe('app window startup and security', () => {
   test('opens a secure window with title Ostio, min size 900x600, no require, and blocks external navigation', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'ostio-e2e-start-'))
     const app = await electron.launch({
       args: [appEntry],
-      env: { ...process.env, ACTUM_NO_AUTOSTART: '1' }
+      env: {
+        ...process.env,
+        OSTIO_HUB_DIR: join(home, 'hub'),
+        OSTIO_DESKTOP_STATE: join(home, 'desktop-state.json'),
+        OSTIO_NO_AUTOSTART: '1'
+      }
     })
 
     try {
@@ -60,6 +68,7 @@ test.describe('app window startup and security', () => {
       expect(page.url()).toBe(initialUrl)
     } finally {
       await app.close()
+      rmSync(home, { recursive: true, force: true })
     }
   })
 })

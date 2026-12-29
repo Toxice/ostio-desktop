@@ -8,8 +8,8 @@ const appEntry = resolve(__dirname, '../../out/main/index.js')
 
 test.describe('terminal tab end-to-end', () => {
   test('echoes typed text, preserves output across tabs, routes Ctrl+N/Escape to terminal and Ctrl+Shift+U/M to app', async () => {
-    const workDir = mkdtempSync(join(tmpdir(), 'actum-e2e-term-work-'))
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-term-state-'))
+    const workDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-term-work-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-term-state-'))
     const stateFile = join(stateDir, 'desktop-state.json')
 
     const fake = await startFakeEngine({
@@ -32,9 +32,9 @@ test.describe('terminal tab end-to-end', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 
@@ -57,15 +57,15 @@ test.describe('terminal tab end-to-end', () => {
       await termHost.click()
 
       // Type a command and verify output comes back
-      await page.keyboard.type('echo ACTUM_TERM_ECHO_42')
+      await page.keyboard.type('echo OSTIO_TERM_ECHO_42')
       await page.keyboard.press('Enter')
 
-      await expect(termHost).toContainText('ACTUM_TERM_ECHO_42', { timeout: 10_000 })
+      await expect(termHost).toContainText('OSTIO_TERM_ECHO_42', { timeout: 10_000 })
 
       // Switch tab to Messages and back to Terminal: output is preserved
       await page.getByRole('tab', { name: 'Messages' }).click()
       await page.getByRole('tab', { name: 'Terminal' }).click()
-      await expect(termHost).toContainText('ACTUM_TERM_ECHO_42', { timeout: 5_000 })
+      await expect(termHost).toContainText('OSTIO_TERM_ECHO_42', { timeout: 5_000 })
 
       // Focus terminal: Ctrl+N and Escape must NOT open New session dialog
       await termHost.click()

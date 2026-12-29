@@ -5,6 +5,7 @@ import { delimiter, join, normalize, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import * as pty from 'node-pty'
 import { AGENTS, computeWorktreePath, findAgentDefinition, type AgentDefinition } from '../shared/agents'
+import { withBundledCli } from './engine/bundled'
 import { cleanEnv } from './engine/find'
 import type { Session, StartTerminalRequest, TerminalInfo } from '../shared/types'
 
@@ -241,7 +242,7 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
       }
 
       const envRecord: Record<string, string> = {}
-      for (const [k, v] of Object.entries(cleanEnv())) {
+      for (const [k, v] of Object.entries(withBundledCli(cleanEnv()))) {
         if (typeof v === 'string') envRecord[k] = v
       }
       envRecord['TERM'] = envRecord['TERM'] || 'xterm-256color'

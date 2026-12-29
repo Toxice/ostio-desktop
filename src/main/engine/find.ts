@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { oldHubRuns } from '../old'
+import { engineBinary } from './bundled'
 import { isLocked } from './lock'
 
 export class EngineError extends Error {
@@ -46,11 +48,11 @@ export function cleanEnv(baseEnv: NodeJS.ProcessEnv = process.env): NodeJS.Proce
 }
 
 export function defaultHubDir(): string {
-  const override = process.env['ACTUM_HUB_DIR']
+  const override = process.env['OSTIO_HUB_DIR']
   if (override && override.trim().length > 0) {
     return resolve(override)
   }
-  return join(homedir(), '.actum', 'hub')
+  return join(homedir(), '.ostio', 'hub')
 }
 
 export function findEngine(dir: string): EngineEndpoint | null {
@@ -109,16 +111,23 @@ export async function startEngine(
 ): Promise<EngineEndpoint> {
   const existing = findEngine(dir)
   if (existing) return existing
+  if (oldHubRuns(dir)) {
+    throw new EngineError(
+      'old_hub_running',
+      'The hub of the old version is still running.',
+      'Stop it, then select Start again. Your conversations and connections move over by themselves.'
+    )
+  }
 
-  const binary = options.binary ?? 'actum'
+  const binary = options.binary ?? engineBinary()
   const timeoutMs = options.timeoutMs ?? 9000
   const pollIntervalMs = options.pollIntervalMs ?? 200
 
   const env = cleanEnv()
-  env['ACTUM_HUB_DIR'] = dir
+  env['OSTIO_HUB_DIR'] = dir
 
   const spawnState: { error: NodeJS.ErrnoException | null } = { error: null }
-  const child = spawn(binary, ['hub', '--no-browser'], {
+  const child = spawn(binary, ['hub'], {
     detached: true,
     windowsHide: true,
     stdio: 'ignore',
@@ -141,7 +150,7 @@ export async function startEngine(
     return new EngineError(
       'engine_start_failed',
       `Could not start the Ostio hub: ${err.message}`,
-      'Check that the actum command works in your terminal and try again.'
+      'Check that the ostio command works in your terminal and try again.'
     )
   }
 
@@ -164,6 +173,6 @@ export async function startEngine(
   throw new EngineError(
     'engine_start_timeout',
     'The Ostio hub did not finish starting in time.',
-    'Try starting it again, or run "actum hub" in a terminal to see details.'
+    'Try starting it again, or run "ostio hub" in a terminal to see details.'
   )
 }

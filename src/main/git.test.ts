@@ -7,7 +7,7 @@ import { changes, fileDiff, MAX_DIFF_BYTES } from './git'
 
 const tempDirs: string[] = []
 
-function makeDir(prefix = 'actum-git-'): string {
+function makeDir(prefix = 'ostio-git-'): string {
   const dir = mkdtempSync(join(tmpdir(), prefix))
   tempDirs.push(dir)
   return dir
@@ -30,15 +30,15 @@ afterEach(() => {
 
 describe('git changes and fileDiff', () => {
   it('returns missing for a deleted folder and not-git for a plain folder', async () => {
-    const missing = join(tmpdir(), `actum-missing-dir-${Date.now()}`)
+    const missing = join(tmpdir(), `ostio-missing-dir-${Date.now()}`)
     expect(await changes(missing)).toEqual({ kind: 'missing' })
 
-    const plain = makeDir('actum-plain-')
+    const plain = makeDir('ostio-plain-')
     expect(await changes(plain)).toEqual({ kind: 'not-git' })
   })
 
   it('handles repositories with no commits yet', async () => {
-    const repo = makeDir('actum-unborn-')
+    const repo = makeDir('ostio-unborn-')
     git(repo, ['init'])
     writeFileSync(join(repo, 'first.txt'), 'hello world\n', 'utf8')
 
@@ -55,7 +55,7 @@ describe('git changes and fileDiff', () => {
   })
 
   it('handles spaces, non-English letters, renamed, deleted, new, binary, and >2MB files', async () => {
-    const repo = makeDir('actum-repo-')
+    const repo = makeDir('ostio-repo-')
     git(repo, ['init'])
 
     writeFileSync(join(repo, 'keep me.txt'), 'line 1\nline 2\n', 'utf8')

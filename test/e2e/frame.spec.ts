@@ -8,7 +8,7 @@ const appEntry = resolve(__dirname, '../../out/main/index.js')
 
 test.describe('window frame responsive layout', () => {
   test('hides shortcut hints below 1100px and keeps long names on one line with ellipsis and tooltip', async () => {
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-state-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-state-'))
     const stateFile = join(stateDir, 'desktop-state.json')
     const longName = 'very_long_session_name_that_should_truncate_cleanly_in_the_session_rail'
 
@@ -33,9 +33,9 @@ test.describe('window frame responsive layout', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 

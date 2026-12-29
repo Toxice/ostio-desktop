@@ -170,7 +170,7 @@ describe('createPoller', () => {
     expect(connections[connections.length - 1]).toBe('stopped')
 
     // Connection refused also keeps stopped
-    failWith = new EngineError('engine_stopped', 'Actum is not running.', '')
+    failWith = new EngineError('engine_stopped', 'Ostio is not running.', '')
     await poller.triggerNow()
     expect(connections[connections.length - 1]).toBe('stopped')
 

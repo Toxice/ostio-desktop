@@ -24,8 +24,8 @@ function initGitRepoWithChange(dir: string): void {
 
 test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
   test('passes axe with zero violations across screens in dark and light themes', async () => {
-    const repoDir = mkdtempSync(join(tmpdir(), 'actum-e2e-axe-repo-'))
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-axe-state-'))
+    const repoDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-axe-repo-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-axe-state-'))
     const stateFile = join(stateDir, 'desktop-state.json')
     initGitRepoWithChange(repoDir)
 
@@ -77,9 +77,9 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 
@@ -132,8 +132,8 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
   })
 
   test('completes full keyboard-only path and announces new waiting items without moving focus', async () => {
-    const repoDir = mkdtempSync(join(tmpdir(), 'actum-e2e-kbd-repo-'))
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-kbd-state-'))
+    const repoDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-kbd-repo-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-kbd-state-'))
     const stateFile = join(stateDir, 'desktop-state.json')
     initGitRepoWithChange(repoDir)
 
@@ -198,9 +198,9 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 

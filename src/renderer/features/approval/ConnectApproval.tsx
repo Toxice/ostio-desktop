@@ -38,7 +38,7 @@ export function ConnectApproval({ request, sessions, headingRef }: ConnectApprov
     setPending(true)
     setError(null)
     try {
-      const res = await window.actum?.confirmRequest(request.id, {
+      const res = await window.ostio?.confirmRequest(request.id, {
         allowed: [],
         sessions: selectedIds,
         per_hour: DEFAULT_PER_HOUR,
@@ -65,7 +65,7 @@ export function ConnectApproval({ request, sessions, headingRef }: ConnectApprov
     setPending(true)
     setError(null)
     try {
-      const res = await window.actum?.refuseRequest(request.id)
+      const res = await window.ostio?.refuseRequest(request.id)
       if (res && !res.ok) {
         inFlightRef.current = false
         setPending(false)

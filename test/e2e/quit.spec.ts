@@ -8,7 +8,7 @@ const appEntry = resolve(__dirname, '../../out/main/index.js')
 
 test.describe('tray hide and safe quit behavior', () => {
   test('closing with no running terminals quits the app cleanly without stopping the engine', async () => {
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-quit1-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-quit1-'))
     const stateFile = join(stateDir, 'desktop-state.json')
     const fake = await startFakeEngine({ initialState: emptyState() })
 
@@ -16,9 +16,9 @@ test.describe('tray hide and safe quit behavior', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 
@@ -38,7 +38,7 @@ test.describe('tray hide and safe quit behavior', () => {
 
       // Fake engine is still alive (quitting never stops the engine)
       const res = await fetch(`http://127.0.0.1:${fake.port}/api/state`, {
-        headers: { 'X-Actum-Hub': fake.key }
+        headers: { 'X-Ostio-Hub': fake.key }
       })
       expect(res.status).toBe(200)
     } finally {
@@ -48,8 +48,8 @@ test.describe('tray hide and safe quit behavior', () => {
   })
 
   test('closing with a running terminal hides to tray and keeps the terminal alive', async () => {
-    const workDir = mkdtempSync(join(tmpdir(), 'actum-e2e-quit2-work-'))
-    const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-quit2-state-'))
+    const workDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-quit2-work-'))
+    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-quit2-state-'))
     const stateFile = join(stateDir, 'desktop-state.json')
     const fake = await startFakeEngine({ initialState: emptyState() })
 
@@ -57,9 +57,9 @@ test.describe('tray hide and safe quit behavior', () => {
       args: [appEntry],
       env: {
         ...process.env,
-        ACTUM_HUB_DIR: fake.dir,
-        ACTUM_DESKTOP_STATE: stateFile,
-        ACTUM_NO_AUTOSTART: '1'
+        OSTIO_HUB_DIR: fake.dir,
+        OSTIO_DESKTOP_STATE: stateFile,
+        OSTIO_NO_AUTOSTART: '1'
       }
     })
 

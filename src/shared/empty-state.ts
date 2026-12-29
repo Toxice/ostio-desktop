@@ -11,7 +11,6 @@ export function emptyState(overrides: Partial<EngineState> = {}): EngineState {
     reach: [],
     events: [],
     problems: [],
-    icon: false,
     sessions: [],
     talks: [],
     remote: [],

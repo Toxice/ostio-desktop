@@ -4,7 +4,7 @@ export interface AgentDefinition {
   command: string
 }
 
-// Command names taken from actum-live/internal/bridge SetupSpec.Program, plus plain terminal.
+// Command names taken from the CLI repository/internal/bridge SetupSpec.Program, plus plain terminal.
 export const AGENTS: readonly AgentDefinition[] = [
   { id: 'claude', name: 'Claude Code', command: 'claude' },
   { id: 'codex', name: 'Codex CLI', command: 'codex' },

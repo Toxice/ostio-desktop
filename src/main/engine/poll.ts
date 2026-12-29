@@ -123,7 +123,6 @@ export function mergeState(prev: EngineState | null, next: EngineState): EngineS
   const unchanged =
     prev.door === next.door &&
     prev.door_checked === next.door_checked &&
-    prev.icon === next.icon &&
     sessions === prev.sessions &&
     talks === prev.talks &&
     requests === prev.requests &&
@@ -142,7 +141,6 @@ export function mergeState(prev: EngineState | null, next: EngineState): EngineS
   return {
     door: next.door,
     door_checked: next.door_checked,
-    icon: next.icon,
     sessions,
     talks,
     requests,

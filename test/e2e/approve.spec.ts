@@ -20,7 +20,7 @@ test.describe('approval card end-to-end flow', () => {
     }
   ]) {
     test(`${name}: stays visible across tabs, enforces 1s wait, and sends exact seen IDs on Allow`, async () => {
-      const stateDir = mkdtempSync(join(tmpdir(), 'actum-e2e-approve-'))
+      const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-approve-'))
       const stateFile = join(stateDir, 'desktop-state.json')
 
       const initialState = emptyState({
@@ -89,9 +89,9 @@ test.describe('approval card end-to-end flow', () => {
         args: [appEntry],
         env: {
           ...process.env,
-          ACTUM_HUB_DIR: fake.dir,
-          ACTUM_DESKTOP_STATE: stateFile,
-          ACTUM_NO_AUTOSTART: '1'
+          OSTIO_HUB_DIR: fake.dir,
+          OSTIO_DESKTOP_STATE: stateFile,
+          OSTIO_NO_AUTOSTART: '1'
         }
       })
 

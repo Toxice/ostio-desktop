@@ -71,7 +71,7 @@ export function TerminalTab({
       try {
         const parsed = new URL(uri)
         if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-          void window.actum?.openExternalUrl(parsed.toString())
+          void window.ostio?.openExternalUrl(parsed.toString())
         }
       } catch {
         // Ignore malformed URLs
@@ -103,7 +103,7 @@ export function TerminalTab({
     const fitAndResize = () => {
       try {
         fitAddon.fit()
-        void window.actum?.resizeTerminal(terminalId, term.cols, term.rows)
+        void window.ostio?.resizeTerminal(terminalId, term.cols, term.rows)
       } catch {
         // Ignore fit when container is hidden/zero-size
       }
@@ -112,7 +112,7 @@ export function TerminalTab({
     term.focus()
 
     const onDataDisposable = term.onData((data) => {
-      void window.actum?.writeTerminal(terminalId, data)
+      void window.ostio?.writeTerminal(terminalId, data)
     })
 
     // Batch incoming PTY output into one write per animation frame, outside React state
@@ -136,13 +136,13 @@ export function TerminalTab({
       }
     }
 
-    const unsubscribeData = window.actum?.onTerminalData((id, data) => {
+    const unsubscribeData = window.ostio?.onTerminalData((id, data) => {
       if (id === terminalId) {
         enqueue(data)
       }
     })
 
-    void window.actum?.getTerminalBuffer(terminalId).then((existing) => {
+    void window.ostio?.getTerminalBuffer(terminalId).then((existing) => {
       if (!disposed && existing.length > 0) {
         term.write(existing)
       }
@@ -174,7 +174,7 @@ export function TerminalTab({
             icon="square-terminal"
             onClick={async () => {
               setOpenError(null)
-              const res = await window.actum?.openExternalTerminal(folder)
+              const res = await window.ostio?.openExternalTerminal(folder)
               if (res && !res.ok) setOpenError(res.message)
             }}
           >
