@@ -20,16 +20,15 @@ You do not need to install the command line separately. Ostio CLI, the `ostio` p
 
 ## Connect your agents
 
-Do this once:
-
 1. Open Ostio. It starts its background hub by itself.
-2. Select **New session**, choose **Plain terminal** and a folder, and create it.
-3. Run `ostio setup` in that terminal. It lists the files and commands for each agent it finds, then asks before it changes anything.
-4. Restart any agent sessions that were already open.
+2. Select **New session**, then choose an agent and a folder. The list shows the agents found on your `PATH`.
+3. The first time, select **Connect and create**. This adds a small plugin to the agent, and **What changes** shows the folder and the commands. In Antigravity, open `/plugin` once afterwards to review the hooks.
+
+Ostio connects Claude Code and Antigravity this way. **Settings** lists your agents and can disconnect them. Restart agent sessions that were already open when you connected.
 
 Then let two agents talk:
 
-1. Create a session for each agent. The list shows the ones found on your `PATH`: Claude Code, Codex CLI, Gemini CLI, Antigravity or Cursor.
+1. Create a session for each agent.
 2. Select **Share with other agents** in each one. A session you do not share stays invisible to the others.
 3. Ask one of them something about the other, such as *"Ask orders_web which fields it reads from GET /orders."*
 4. Read the message when it appears under **Needs you**, and select **Allow** or **Refuse**.
@@ -58,7 +57,7 @@ Hebrew, Arabic and other right-to-left messages are shown in their own direction
 
 ### Run agents in the app
 
-Each session you create has its own terminal, optionally in a new Git worktree. Close the window and the terminals keep running in the tray. Quit from the tray and Ostio asks before it stops them.
+Each session you create has its own terminal, optionally in a new Git worktree. **Close session** stops the agent and deletes its conversations in Ostio, but not your files. For a session that you started elsewhere, the button is **Stop sharing**. Close the window and the terminals keep running in the tray. Quit from the tray and Ostio asks before it stops them.
 
 ![The Terminal tab with Claude Code running tests and sending a message, while the request to allow it waits above](docs/screenshots/terminal-dark.png)
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Dialog } from '../../ui/Dialog'
 import type { DesktopSettings } from '../../../shared/types'
 
@@ -39,9 +39,11 @@ export interface SettingsProps {
   settings: DesktopSettings
   onSave: (patch: Partial<DesktopSettings>) => void
   onClose: () => void
+  /** The list of agents, below the settings. */
+  children?: ReactNode
 }
 
-export function Settings({ open, settings, onSave, onClose }: SettingsProps) {
+export function Settings({ open, settings, onSave, onClose, children }: SettingsProps) {
   const themeId = useId()
   const closeId = useId()
   const zoomId = useId()
@@ -119,6 +121,7 @@ export function Settings({ open, settings, onSave, onClose }: SettingsProps) {
             ))}
           </select>
         </div>
+        {children}
       </div>
     </Dialog>
   )

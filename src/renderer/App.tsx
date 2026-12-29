@@ -14,6 +14,7 @@ import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
 import { TerminalTab } from './features/terminal/TerminalTab'
 import { DiffTab } from './features/diff/DiffTab'
 import { Settings, useResolvedTheme } from './features/settings/Settings'
+import { Agents } from './features/settings/Agents'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
 import type {
@@ -36,6 +37,8 @@ const INITIAL_SETTINGS: DesktopSettings = {
   pins: [],
   readPositions: {}
 }
+
+const NO_SETUP: SetupResult = { ok: false, message: 'Bridge unavailable.', fix: '', output: '' }
 
 function waitingMatchesSession(item: Waiting, sessionName: string): boolean {
   if (item.kind === 'message') {
@@ -285,14 +288,13 @@ export function App() {
     setNewSessionOpen(true)
   }, [])
 
+  const loadAgentLinks = useCallback(async () => (await window.ostio?.agentLinks()) ?? [], [])
   const handleConnectAgent = useCallback(
-    async (id: string): Promise<SetupResult> =>
-      (await window.ostio?.connectAgent(id)) ?? {
-        ok: false,
-        message: 'Bridge unavailable.',
-        fix: '',
-        output: ''
-      },
+    async (id: string) => (await window.ostio?.connectAgent(id)) ?? NO_SETUP,
+    []
+  )
+  const handleDisconnectAgent = useCallback(
+    async (id: string) => (await window.ostio?.disconnectAgent(id)) ?? NO_SETUP,
     []
   )
 
@@ -751,7 +753,13 @@ export function App() {
         settings={settings}
         onSave={handleSaveSettings}
         onClose={() => setSettingsOpen(false)}
-      />
+      >
+        <Agents
+          load={loadAgentLinks}
+          onConnect={handleConnectAgent}
+          onDisconnect={handleDisconnectAgent}
+        />
+      </Settings>
       <CloseSession
         row={closingRow}
         terminals={terminals}
