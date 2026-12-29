@@ -33,6 +33,10 @@ test.describe('tray hide and safe quit behavior', () => {
       await app.evaluate(({ BrowserWindow }) => {
         BrowserWindow.getAllWindows()[0].close()
       })
+      if (process.platform === 'darwin') {
+        // On a Mac an app stays open without windows, until the user quits it.
+        await app.evaluate(({ app }) => app.quit())
+      }
 
       await exited
 

@@ -117,7 +117,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
         await page.keyboard.press('Escape')
 
         // Jump dialog
-        await page.keyboard.press('Control+Shift+P')
+        await page.keyboard.press('ControlOrMeta+Shift+P')
         await expect(page.getByRole('dialog', { name: 'Jump' })).toBeVisible()
         const jumpAudit = await runAxe()
         expect(jumpAudit.violations, `${theme} Jump`).toEqual([])
@@ -210,7 +210,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       await expect(heading).toBeVisible()
 
       // 1. Ctrl+Shift+U focuses heading (never Allow)
-      await page.keyboard.press('Control+Shift+U')
+      await page.keyboard.press('ControlOrMeta+Shift+U')
       await expect(heading).toBeFocused()
 
       // 2. Wait 1s for reading guard, Tab to Allow, press Enter
@@ -221,7 +221,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       await expect(heading).toBeHidden({ timeout: 3000 })
 
       // 3. Ctrl+Shift+M focuses composer, type and press Enter to write
-      await page.keyboard.press('Control+Shift+M')
+      await page.keyboard.press('ControlOrMeta+Shift+M')
       const composer = page.getByPlaceholder('Message both agents')
       await expect(composer).toBeFocused()
       await page.keyboard.type('Looks good from keyboard')

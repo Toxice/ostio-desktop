@@ -111,7 +111,7 @@ test.describe('approval card end-to-end flow', () => {
         await page.getByRole('tab', { name: 'Messages' }).click()
 
         // Ctrl+Shift+U focuses the card heading, never the Allow button
-        await page.keyboard.press('Control+Shift+U')
+        await page.keyboard.press('ControlOrMeta+Shift+U')
         await expect(heading).toBeFocused()
 
         // Allow button starts disabled, becomes enabled after 1s reading wait
