@@ -1,0 +1,116 @@
+import { create } from 'zustand'
+import type {
+  Connection,
+  EngineCapabilities,
+  EngineState,
+  TerminalInfo
+} from '../../shared/types'
+
+export type TabId = 'messages' | 'terminal' | 'diff'
+
+export interface ConnectionError {
+  code: string
+  message: string
+  fix: string
+}
+
+export interface DesktopStore {
+  can: EngineCapabilities
+  state: EngineState | null
+  connection: Connection
+  connectionError: ConnectionError | null
+  openSession: string | null
+  tab: TabId
+  terminals: TerminalInfo[]
+  drafts: Record<string, string>
+  pins: string[]
+  readPositions: Record<string, string>
+  sidebarWidth: number
+  sidebarCollapsed: boolean
+  activeTalkBySession: Record<string, string>
+
+  setState: (state: EngineState) => void
+  setConnection: (
+    connection: Connection,
+    can?: EngineCapabilities,
+    error?: ConnectionError | null
+  ) => void
+  setOpenSession: (id: string | null) => void
+  setTab: (tab: TabId) => void
+  setDraft: (key: string, text: string) => void
+  clearDraft: (key: string) => void
+  setPins: (pins: string[]) => void
+  setReadPosition: (talkId: string, messageId: string) => void
+  setReadPositions: (positions: Record<string, string>) => void
+  setSidebarWidth: (width: number) => void
+  setSidebarCollapsed: (collapsed: boolean) => void
+  setActiveTalk: (sessionId: string, talkId: string) => void
+}
+
+export const useStore = create<DesktopStore>((set) => ({
+  can: { files: false, delivery: false },
+  state: null,
+  connection: 'starting',
+  connectionError: null,
+  openSession: null,
+  tab: 'messages',
+  terminals: [],
+  drafts: {},
+  pins: [],
+  readPositions: {},
+  sidebarWidth: 260,
+  sidebarCollapsed: false,
+  activeTalkBySession: {},
+
+  setState: (state) => set({ state }),
+  setConnection: (connection, can, error = null) =>
+    set((prev) => ({
+      connection,
+      can: can ?? prev.can,
+      connectionError: error ?? null
+    })),
+  setOpenSession: (openSession) => set({ openSession }),
+  setTab: (tab) => set({ tab }),
+  setDraft: (key, text) =>
+    set((prev) => ({
+      drafts: { ...prev.drafts, [key]: text }
+    })),
+  clearDraft: (key) =>
+    set((prev) => {
+      if (!(key in prev.drafts)) return prev
+      const next = { ...prev.drafts }
+      delete next[key]
+      return { drafts: next }
+    }),
+  setPins: (pins) => set({ pins }),
+  setReadPosition: (talkId, messageId) =>
+    set((prev) => {
+      if (prev.readPositions[talkId] === messageId) return prev
+      return { readPositions: { ...prev.readPositions, [talkId]: messageId } }
+    }),
+  setReadPositions: (readPositions) => set({ readPositions }),
+  setSidebarWidth: (sidebarWidth) => set({ sidebarWidth }),
+  setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+  setActiveTalk: (sessionId, talkId) =>
+    set((prev) => ({
+      activeTalkBySession: { ...prev.activeTalkBySession, [sessionId]: talkId }
+    }))
+}))
+
+export function connectStoreToBridge(): () => void {
+  const bridge = window.actum
+  if (!bridge) return () => {}
+
+  const offState = bridge.onState((state) => {
+    useStore.getState().setState(state)
+  })
+
+  const offConn = bridge.onConnection((info) => {
+    useStore.getState().setConnection(info.connection, info.can, info.error ?? null)
+  })
+
+  return () => {
+    offState()
+    offConn()
+  }
+}

@@ -1,0 +1,247 @@
+import { ipcMain } from 'electron'
+import { EngineError } from './engine/find'
+import type { ActionResult, ConfirmRequestForm, DesktopSettings, SendChoice } from '../shared/types'
+
+export const BRIDGE_METHODS = [
+  'restartEngine',
+  'allow',
+  'allowEach',
+  'refuse',
+  'pause',
+  'goOn',
+  'setAfterTurn',
+  'write',
+  'chooseFiles',
+  'confirmRequest',
+  'refuseRequest',
+  'getSettings',
+  'saveSettings'
+] as const
+
+const SAFE_ID_RE = /^[A-Za-z0-9._:@-]+$/
+const VALID_FILE_MODES = new Set(['native', 'github', 's3', 'cancel'])
+
+function isSafeId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 256 &&
+    SAFE_ID_RE.test(value) &&
+    !value.includes('..')
+  )
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string' && item.length > 0)
+}
+
+function invalidArg(message: string): ActionResult {
+  return { ok: false, message, fix: 'Refresh and try again.' }
+}
+
+function toActionError(err: unknown): ActionResult {
+  if (err instanceof EngineError) {
+    return { ok: false, message: err.message, fix: err.fix }
+  }
+  return {
+    ok: false,
+    message: err instanceof Error ? err.message : 'Action failed.',
+    fix: 'Check that Actum is running and try again.'
+  }
+}
+
+export interface BridgeDeps {
+  call: <T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown) => Promise<T>
+  triggerNow: () => Promise<void>
+  restart: () => Promise<void>
+  getSettings?: () => DesktopSettings
+  saveSettings?: (patch: Partial<DesktopSettings>) => DesktopSettings
+}
+
+export interface BridgeHandlers {
+  restartEngine: () => Promise<ActionResult>
+  allow: (talk: string, seen: string[]) => Promise<ActionResult>
+  allowEach: (talk: string, seen: string[]) => Promise<ActionResult>
+  refuse: (talk: string) => Promise<ActionResult>
+  pause: (talk: string) => Promise<ActionResult>
+  goOn: (talk: string) => Promise<ActionResult>
+  setAfterTurn: (talk: string, on: boolean) => Promise<ActionResult>
+  write: (talk: string, text: string) => Promise<ActionResult>
+  chooseFiles: (id: string, choice: SendChoice) => Promise<ActionResult>
+  confirmRequest: (id: string, form: ConfirmRequestForm) => Promise<ActionResult>
+  refuseRequest: (id: string) => Promise<ActionResult>
+}
+
+export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
+  const runPost = async (path: string, body?: unknown): Promise<ActionResult> => {
+    try {
+      await deps.call('POST', path, body)
+      await deps.triggerNow()
+      return { ok: true }
+    } catch (err) {
+      return toActionError(err)
+    }
+  }
+
+  return {
+    async restartEngine(): Promise<ActionResult> {
+      try {
+        await deps.restart()
+        return { ok: true }
+      } catch (err) {
+        return toActionError(err)
+      }
+    },
+
+    async allow(talk: string, seen: string[]): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      if (!isStringArray(seen) || seen.length === 0) {
+        return invalidArg('Select at least one message to allow.')
+      }
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/allow`, { seen })
+    },
+
+    async allowEach(talk: string, seen: string[]): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      if (!isStringArray(seen) || seen.length === 0) {
+        return invalidArg('Select at least one message to allow.')
+      }
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/each`, { seen })
+    },
+
+    async refuse(talk: string): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/refuse`, {})
+    },
+
+    async pause(talk: string): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/pause`, {})
+    },
+
+    async goOn(talk: string): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/go_on`, {})
+    },
+
+    async setAfterTurn(talk: string, on: boolean): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      if (typeof on !== 'boolean') return invalidArg('Invalid delivery setting.')
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/delivery`, {
+        after_turn_only: on
+      })
+    },
+
+    async write(talk: string, text: string): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      if (typeof text !== 'string' || text.trim().length === 0) {
+        return invalidArg('Enter a message before sending.')
+      }
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/write`, { text })
+    },
+
+    async chooseFiles(id: string, choice: SendChoice): Promise<ActionResult> {
+      if (!isSafeId(id)) return invalidArg('Invalid file request identifier.')
+      if (!choice || typeof choice !== 'object' || !VALID_FILE_MODES.has(choice.mode)) {
+        return invalidArg('Invalid file transfer choice.')
+      }
+      const payload: SendChoice = { mode: choice.mode }
+      if (typeof choice.profile === 'string' && choice.profile.length > 0) {
+        payload.profile = choice.profile
+      }
+      if (typeof choice.remember === 'boolean') {
+        payload.remember = choice.remember
+      }
+      return runPost(`/api/files/pending/${encodeURIComponent(id)}/choose`, payload)
+    },
+
+    async confirmRequest(id: string, form: ConfirmRequestForm): Promise<ActionResult> {
+      if (!isSafeId(id)) return invalidArg('Invalid connection request identifier.')
+      if (
+        !form ||
+        typeof form !== 'object' ||
+        !Array.isArray(form.allowed) ||
+        !form.allowed.every((a) => typeof a === 'string') ||
+        !Array.isArray(form.sessions) ||
+        !form.sessions.every((s) => typeof s === 'string') ||
+        typeof form.per_hour !== 'number' ||
+        !Number.isFinite(form.per_hour) ||
+        form.per_hour < 0 ||
+        typeof form.back !== 'boolean'
+      ) {
+        return invalidArg('Invalid connection confirmation form.')
+      }
+      return runPost(`/api/requests/${encodeURIComponent(id)}/confirm`, {
+        allowed: form.allowed,
+        sessions: form.sessions,
+        per_hour: Math.floor(form.per_hour),
+        back: form.back
+      })
+    },
+
+    async refuseRequest(id: string): Promise<ActionResult> {
+      if (!isSafeId(id)) return invalidArg('Invalid connection request identifier.')
+      return runPost(`/api/requests/${encodeURIComponent(id)}/refuse`)
+    }
+  }
+}
+
+export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
+  const handlers = createBridgeHandlers(deps)
+
+  ipcMain.handle('actum:restartEngine', () => handlers.restartEngine())
+  ipcMain.handle('actum:allow', (_e, talk: string, seen: string[]) => handlers.allow(talk, seen))
+  ipcMain.handle('actum:allowEach', (_e, talk: string, seen: string[]) =>
+    handlers.allowEach(talk, seen)
+  )
+  ipcMain.handle('actum:refuse', (_e, talk: string) => handlers.refuse(talk))
+  ipcMain.handle('actum:pause', (_e, talk: string) => handlers.pause(talk))
+  ipcMain.handle('actum:goOn', (_e, talk: string) => handlers.goOn(talk))
+  ipcMain.handle('actum:setAfterTurn', (_e, talk: string, on: boolean) =>
+    handlers.setAfterTurn(talk, on)
+  )
+  ipcMain.handle('actum:write', (_e, talk: string, text: string) => handlers.write(talk, text))
+  ipcMain.handle('actum:chooseFiles', (_e, id: string, choice: SendChoice) =>
+    handlers.chooseFiles(id, choice)
+  )
+  ipcMain.handle('actum:confirmRequest', (_e, id: string, form: ConfirmRequestForm) =>
+    handlers.confirmRequest(id, form)
+  )
+  ipcMain.handle('actum:refuseRequest', (_e, id: string) => handlers.refuseRequest(id))
+
+  ipcMain.handle('actum:getSettings', () => {
+    if (!deps.getSettings) {
+      return {
+        theme: 'system',
+        notifications: true,
+        terminalAlwaysDark: false,
+        closeTo: 'tray',
+        zoom: 1,
+        sidebarWidth: 260,
+        sidebarCollapsed: false,
+        pins: [],
+        readPositions: {}
+      } satisfies DesktopSettings
+    }
+    return deps.getSettings()
+  })
+
+  ipcMain.handle('actum:saveSettings', (_e, patch: Partial<DesktopSettings>) => {
+    if (!deps.saveSettings) {
+      return {
+        theme: 'system',
+        notifications: true,
+        terminalAlwaysDark: false,
+        closeTo: 'tray',
+        zoom: 1,
+        sidebarWidth: 260,
+        sidebarCollapsed: false,
+        pins: [],
+        readPositions: {}
+      } satisfies DesktopSettings
+    }
+    return deps.saveSettings(patch && typeof patch === 'object' ? patch : {})
+  })
+
+  return handlers
+}
