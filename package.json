@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:e2e": "electron-vite build && playwright test",
     "build:cli": "node scripts/build-cli.mjs",
+    "test:packaged": "playwright test -c playwright.packaged.config.ts",
     "dist": "npm run build:cli && electron-vite build && electron-builder --publish never",
     "dist:win": "npm run build:cli && electron-vite build && electron-builder --win --publish never"
   },

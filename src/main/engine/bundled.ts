@@ -14,6 +14,12 @@ export function engineBinary(
   return env['OSTIO_CLI'] || bundledCli(resourcesPath) || 'ostio'
 }
 
+/** Another program may hold the default port 7717. */
+export function hubArgs(env: NodeJS.ProcessEnv = process.env): string[] {
+  const port = env['OSTIO_HUB_PORT']
+  return port ? ['hub', '--port', port] : ['hub']
+}
+
 /** Agents in the app's own terminals run `ostio` by name, also when only the app is installed. */
 export function withBundledCli(
   env: NodeJS.ProcessEnv,

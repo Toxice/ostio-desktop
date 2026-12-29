@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
-import { engineBinary, withBundledCli } from './bundled'
+import { engineBinary, hubArgs, withBundledCli } from './bundled'
 
 let dir = ''
 const exe = process.platform === 'win32' ? 'ostio.exe' : 'ostio'
@@ -22,6 +22,11 @@ describe('which Ostio CLI the app runs', () => {
     rmSync(join(res, 'bin', exe))
     expect(engineBinary({}, res)).toBe('ostio')
     expect(engineBinary({}, undefined)).toBe('ostio')
+  })
+
+  it('starts the hub on another port when asked to', () => {
+    expect(hubArgs({})).toEqual(['hub'])
+    expect(hubArgs({ OSTIO_HUB_PORT: '17717' })).toEqual(['hub', '--port', '17717'])
   })
 
   it('puts the bundled one first on PATH, whatever the case of its name', () => {

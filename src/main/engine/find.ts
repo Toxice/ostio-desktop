@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { oldHubRuns } from '../old'
-import { engineBinary } from './bundled'
+import { engineBinary, hubArgs } from './bundled'
 import { isLocked } from './lock'
 
 export class EngineError extends Error {
@@ -127,7 +127,7 @@ export async function startEngine(
   env['OSTIO_HUB_DIR'] = dir
 
   const spawnState: { error: NodeJS.ErrnoException | null } = { error: null }
-  const child = spawn(binary, ['hub'], {
+  const child = spawn(binary, hubArgs(), {
     detached: true,
     windowsHide: true,
     stdio: 'ignore',
