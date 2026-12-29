@@ -57,6 +57,7 @@ function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
     onOpenWaiting: () => () => {},
     gitChanges: vi.fn(async () => ({ kind: 'ok' as const, files: [] })),
     gitFileDiff: vi.fn(async () => ''),
+    showSessionMenu: vi.fn(async () => null),
     ...overrides
   }
 }

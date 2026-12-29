@@ -1141,3 +1141,10 @@
   overflow: hidden;
   cursor: pointer;
 }
+
+/* Settings dialog */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

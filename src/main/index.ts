@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { join } from 'node:path'
-import { createWindow } from './window'
+import { applyWindowAppearance, createWindow } from './window'
 import { defaultHubDir, EngineError, findEngine, startEngine } from './engine/find'
 import { createClient, detectEngineCapabilities } from './engine/client'
 import { createPoller } from './engine/poll'
@@ -215,7 +215,13 @@ app.whenReady().then(() => {
       await poller.triggerNow()
     },
     getSettings: () => loadSettings(),
-    saveSettings: (patch) => saveSettings(patch),
+    saveSettings: (patch) => {
+      const saved = saveSettings(patch)
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        applyWindowAppearance(mainWindow, saved)
+      }
+      return saved
+    },
     startTerminal: (req) => terminalManager.startTerminal(req),
     writeTerminal: (id, data) => terminalManager.writeTerminal(id, data),
     resizeTerminal: (id, cols, rows) => terminalManager.resizeTerminal(id, cols, rows),

@@ -319,4 +319,5 @@ export interface Bridge {
   onOpenWaiting(cb: (waitingId: string) => void): () => void
   gitChanges(folder: string): Promise<GitChangesResult>
   gitFileDiff(folder: string, path: string): Promise<string>
+  showSessionMenu(opts: { id: string; pinned: boolean; folder: string }): Promise<string | null>
 }

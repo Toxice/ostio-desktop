@@ -7,6 +7,7 @@ export interface TitleBarProps {
   sidebarCollapsed: boolean
   onToggleSidebar: () => void
   onJumpWaiting: () => void
+  onOpenSettings?: () => void
 }
 
 function ActumLogo() {
@@ -36,7 +37,8 @@ export function TitleBar({
   sessionDetail,
   sidebarCollapsed,
   onToggleSidebar,
-  onJumpWaiting
+  onJumpWaiting,
+  onOpenSettings
 }: TitleBarProps) {
   const badgeLabel = waitingCount === 1 ? '1 needs you' : `${waitingCount} need you`
 
@@ -82,6 +84,18 @@ export function TitleBar({
           </>
         ) : null}
       </div>
+
+      {onOpenSettings ? (
+        <Button
+          kind="plain"
+          icon="settings"
+          iconOnly
+          aria-label="Settings"
+          title="Settings"
+          onClick={onOpenSettings}
+          className="no-drag"
+        />
+      ) : null}
     </header>
   )
 }

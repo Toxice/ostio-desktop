@@ -6,6 +6,7 @@ export interface SessionRowProps {
   row: Row
   selected: boolean
   onSelect: (id: string) => void
+  onContextMenu?: (row: Row) => void
 }
 
 function stateWord(state: Row['state']): string {
@@ -15,7 +16,12 @@ function stateWord(state: Row['state']): string {
   return 'Broken'
 }
 
-export const SessionRow = memo(function SessionRow({ row, selected, onSelect }: SessionRowProps) {
+export const SessionRow = memo(function SessionRow({
+  row,
+  selected,
+  onSelect,
+  onContextMenu
+}: SessionRowProps) {
   const folderLabel = folderBasename(row.folder)
   const srSummary = `${row.name}, ${row.agent}, ${row.needsYou ? 'Needs you' : stateWord(row.state)}${
     row.unread > 0 ? `, ${row.unread} unread` : ''
@@ -31,6 +37,11 @@ export const SessionRow = memo(function SessionRow({ row, selected, onSelect }: 
         aria-current={selected ? 'true' : undefined}
         aria-label={srSummary}
         onClick={() => onSelect(row.id)}
+        onContextMenu={(event) => {
+          if (!onContextMenu) return
+          event.preventDefault()
+          onContextMenu(row)
+        }}
       >
         <span className="session-row-top">
           <span className="session-row-name-wrap">

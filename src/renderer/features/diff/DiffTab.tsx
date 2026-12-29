@@ -421,14 +421,14 @@ export function DiffTab({
             <div className="empty-state">
               <p className="empty-state-text mono">{selectedFile.path}</p>
               <p className="empty-state-text">
-                Binary file — {formatBytes(selectedFile.size)}
+                Binary file ({formatBytes(selectedFile.size)})
               </p>
             </div>
           ) : selectedFile && selectedFile.size > MAX_DIFF_BYTES ? (
             <div className="empty-state">
               <p className="empty-state-text mono">{selectedFile.path}</p>
               <p className="empty-state-text">
-                File is larger than 2 MB — {formatBytes(selectedFile.size)}
+                File is larger than 2 MB ({formatBytes(selectedFile.size)})
               </p>
             </div>
           ) : rowCount === 0 ? (

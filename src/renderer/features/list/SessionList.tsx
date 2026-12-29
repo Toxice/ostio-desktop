@@ -20,6 +20,7 @@ export interface SessionListProps {
   onSelectWaiting: (item: Waiting) => void
   onResize: (width: number) => void
   onNewSession: () => void
+  onRowContextMenu?: (row: Row) => void
 }
 
 function clampWidth(width: number): number {
@@ -36,7 +37,8 @@ export const SessionList = memo(function SessionList({
   onSelectSession,
   onSelectWaiting,
   onResize,
-  onNewSession
+  onNewSession,
+  onRowContextMenu
 }: SessionListProps) {
   const dragStartRef = useRef<{ x: number; startWidth: number } | null>(null)
 
@@ -106,6 +108,7 @@ export const SessionList = memo(function SessionList({
                   row={row}
                   selected={row.id === openSession}
                   onSelect={onSelectSession}
+                  onContextMenu={onRowContextMenu}
                 />
               ))}
             </ul>
@@ -122,6 +125,7 @@ export const SessionList = memo(function SessionList({
                   row={row}
                   selected={row.id === openSession}
                   onSelect={onSelectSession}
+                  onContextMenu={onRowContextMenu}
                 />
               ))}
             </ul>

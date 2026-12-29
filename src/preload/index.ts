@@ -94,7 +94,9 @@ const bridge: Bridge = {
     }
   },
   gitChanges: (folder: string) => ipcRenderer.invoke('actum:gitChanges', folder),
-  gitFileDiff: (folder: string, path: string) => ipcRenderer.invoke('actum:gitFileDiff', folder, path)
+  gitFileDiff: (folder: string, path: string) => ipcRenderer.invoke('actum:gitFileDiff', folder, path),
+  showSessionMenu: (opts: { id: string; pinned: boolean; folder: string }) =>
+    ipcRenderer.invoke('actum:showSessionMenu', opts)
 }
 
 contextBridge.exposeInMainWorld('actum', bridge)

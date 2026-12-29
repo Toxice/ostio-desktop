@@ -1,4 +1,4 @@
-import { dialog, ipcMain, shell } from 'electron'
+import { BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { EngineError } from './engine/find'
@@ -39,7 +39,8 @@ export const BRIDGE_METHODS = [
   'openExternalTerminal',
   'openExternalUrl',
   'gitChanges',
-  'gitFileDiff'
+  'gitFileDiff',
+  'showSessionMenu'
 ] as const
 
 const SAFE_ID_RE = /^[A-Za-z0-9._:@-]+$/
@@ -435,6 +436,41 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
         return ''
       }
       return gitFileDiff(folder, filePath)
+    }
+  )
+
+  ipcMain.handle(
+    'actum:showSessionMenu',
+    async (
+      event,
+      opts: { id: string; pinned: boolean; folder: string }
+    ): Promise<string | null> => {
+      if (!opts || typeof opts !== 'object' || typeof opts.id !== 'string') return null
+      const win = BrowserWindow.fromWebContents(event.sender)
+      if (!win) return null
+
+      return new Promise<string | null>((resolveChoice) => {
+        let settled = false
+        const pick = (action: string | null) => {
+          if (settled) return
+          settled = true
+          resolveChoice(action)
+        }
+        const menu = Menu.buildFromTemplate([
+          { label: opts.pinned ? 'Unpin session' : 'Pin to top', click: () => pick('toggle-pin') },
+          { type: 'separator' },
+          { label: 'Messages', click: () => pick('tab-messages') },
+          { label: 'Terminal', click: () => pick('tab-terminal') },
+          { label: 'Diff', click: () => pick('tab-diff') },
+          ...(opts.folder
+            ? [
+                { type: 'separator' as const },
+                { label: 'Open terminal in folder', click: () => pick('open-folder-terminal') }
+              ]
+            : [])
+        ])
+        menu.popup({ window: win, callback: () => pick(null) })
+      })
     }
   )
 

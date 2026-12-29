@@ -12,9 +12,22 @@ import { Jump, type JumpEntry } from './features/jump/Jump'
 import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
 import { TerminalTab } from './features/terminal/TerminalTab'
 import { DiffTab } from './features/diff/DiffTab'
+import { Settings, useResolvedTheme } from './features/settings/Settings'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
-import type { AgentOption, StartTerminalRequest } from '../shared/types'
+import type { AgentOption, DesktopSettings, StartTerminalRequest } from '../shared/types'
+
+const INITIAL_SETTINGS: DesktopSettings = {
+  theme: 'system',
+  notifications: true,
+  terminalAlwaysDark: false,
+  closeTo: 'tray',
+  zoom: 1,
+  sidebarWidth: 260,
+  sidebarCollapsed: false,
+  pins: [],
+  readPositions: {}
+}
 
 function waitingMatchesSession(item: Waiting, sessionName: string): boolean {
   if (item.kind === 'message') {
@@ -51,6 +64,8 @@ export function App() {
 
   const [selectedWaitingId, setSelectedWaitingId] = useState<string | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [diffJump, setDiffJump] = useState<{ dir: 'next' | 'prev'; seq: number } | undefined>(
     undefined
@@ -70,16 +85,34 @@ export function App() {
   const initializedWaitingRef = useRef(false)
   const focusHeadingPendingRef = useRef(false)
 
+  const resolvedTheme = useResolvedTheme(settings.theme)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme
+  }, [resolvedTheme])
+
   useEffect(() => {
     const disconnect = connectStoreToBridge()
-    void window.actum?.getSettings().then((settings) => {
-      setSidebarWidth(settings.sidebarWidth)
-      setSidebarCollapsed(settings.sidebarCollapsed)
-      setPins(settings.pins)
-      setReadPositions(settings.readPositions)
+    void window.actum?.getSettings().then((loaded) => {
+      setSettings(loaded)
+      setSidebarWidth(loaded.sidebarWidth)
+      setSidebarCollapsed(loaded.sidebarCollapsed)
+      setPins(loaded.pins)
+      setReadPositions(loaded.readPositions)
     })
     return disconnect
   }, [setPins, setReadPositions, setSidebarCollapsed, setSidebarWidth])
+
+  // At high zoom, auto-collapse list before the main area would be cut off (Design 2.6)
+  useEffect(() => {
+    const checkViewport = () => {
+      if (window.innerWidth < 760 && !useStore.getState().sidebarCollapsed) {
+        setSidebarCollapsed(true)
+      }
+    }
+    window.addEventListener('resize', checkViewport)
+    return () => window.removeEventListener('resize', checkViewport)
+  }, [setSidebarCollapsed])
 
   useEffect(() => {
     const onFocus = () => setWindowFocused(true)
@@ -305,6 +338,54 @@ export function App() {
     tab
   ])
 
+  const handleSaveSettings = useCallback(
+    (patch: Partial<DesktopSettings>) => {
+      setSettings((prev) => ({ ...prev, ...patch }))
+      if (patch.pins) setPins(patch.pins)
+      void window.actum?.saveSettings(patch).then((saved) => {
+        setSettings(saved)
+      })
+    },
+    [setPins]
+  )
+
+  const handleTogglePin = useCallback(
+    (sessionId: string) => {
+      const current = useStore.getState().pins
+      const next = current.includes(sessionId)
+        ? current.filter((p) => p !== sessionId)
+        : [sessionId, ...current]
+      handleSaveSettings({ pins: next })
+    },
+    [handleSaveSettings]
+  )
+
+  const handleRowContextMenu = useCallback(
+    (row: { id: string; folder: string }) => {
+      const pinned = useStore.getState().pins.includes(row.id)
+      void window.actum
+        ?.showSessionMenu({ id: row.id, pinned, folder: row.folder })
+        .then((choice) => {
+          if (!choice) return
+          if (choice === 'toggle-pin') {
+            handleTogglePin(row.id)
+          } else if (choice === 'tab-messages') {
+            handleSelectSession(row.id)
+            setTab('messages')
+          } else if (choice === 'tab-terminal') {
+            handleSelectSession(row.id)
+            setTab('terminal')
+          } else if (choice === 'tab-diff') {
+            handleSelectSession(row.id)
+            setTab('diff')
+          } else if (choice === 'open-folder-terminal' && row.folder) {
+            void window.actum?.openExternalTerminal(row.folder)
+          }
+        })
+    },
+    [handleSelectSession, handleTogglePin, setTab]
+  )
+
   const jumpEntries = useMemo<JumpEntry[]>(() => {
     const entries: JumpEntry[] = rows.map((row) => ({
       id: `session:${row.id}`,
@@ -357,14 +438,32 @@ export function App() {
         label: 'New session',
         detail: 'Ctrl+N',
         onSelect: handleNewSession
+      },
+      {
+        id: 'cmd:settings',
+        kind: 'command',
+        label: 'Settings',
+        onSelect: () => setSettingsOpen(true)
       }
     )
+    if (currentRow) {
+      const isPinned = pins.includes(currentRow.id)
+      entries.push({
+        id: 'cmd:toggle-pin',
+        kind: 'command',
+        label: isPinned ? `Unpin ${currentRow.name}` : `Pin ${currentRow.name} to top`,
+        onSelect: () => handleTogglePin(currentRow.id)
+      })
+    }
     return entries
   }, [
+    currentRow,
     handleJumpWaiting,
     handleNewSession,
     handleSelectSession,
+    handleTogglePin,
     handleToggleSidebar,
+    pins,
     rows,
     setTab,
     sidebarCollapsed,
@@ -519,7 +618,8 @@ export function App() {
           <TerminalTab
             terminalId={currentRow.terminalId}
             folder={currentRow.folder}
-            theme={document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}
+            theme={resolvedTheme}
+            terminalAlwaysDark={settings.terminalAlwaysDark}
           />
         ) : (
           <DiffTab
@@ -548,6 +648,7 @@ export function App() {
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={handleToggleSidebar}
         onJumpWaiting={handleJumpWaiting}
+        onOpenSettings={() => setSettingsOpen(true)}
       />
       <div className="app-body">
         <SessionList
@@ -561,10 +662,17 @@ export function App() {
           onSelectWaiting={handleSelectWaitingFocus}
           onResize={handleResize}
           onNewSession={handleNewSession}
+          onRowContextMenu={handleRowContextMenu}
         />
         <main className="main-area">{renderMainContent()}</main>
       </div>
       <Jump open={jumpOpen} entries={jumpEntries} onClose={() => setJumpOpen(false)} />
+      <Settings
+        open={settingsOpen}
+        settings={settings}
+        onSave={handleSaveSettings}
+        onClose={() => setSettingsOpen(false)}
+      />
       <NewSession
         open={newSessionOpen}
         agents={availableAgents}
