@@ -101,7 +101,7 @@ Install [Ostio CLI](https://github.com/Toxice/ostio-cli) separately if you want 
 
 Both use the hub in `~/.ostio/hub`, so the app connects to a hub that the CLI started, and the other way round. Messages can only be allowed in the app, because an agent could run a command.
 
-The CLI's public release, 0.5.1, is from before the rename to Ostio and does not work with this app. Build the CLI from source until the next release.
+The app needs Ostio CLI 0.6.0 or newer. Older versions are from before the rename to Ostio and do not work with it.
 
 Quitting the app leaves the hub running, so agents outside the app can still exchange messages.
 
