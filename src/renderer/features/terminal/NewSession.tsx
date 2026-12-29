@@ -199,7 +199,7 @@ export function ShareTerminalBar({ name, onShare }: ShareTerminalBarProps) {
   return (
     <div className="share-bar">
       <span className="share-bar-text">
-        This terminal is local to Actum Desktop and not yet shared with other agents.
+        This terminal is local to Ostio and not yet shared with other agents.
       </span>
       <Button kind="plain" icon="link" onClick={() => void handleClick()}>
         {sent ? 'Share command sent' : 'Share with other agents'}

@@ -1,9 +1,9 @@
 {
-  "name": "actum-desktop",
+  "name": "ostio",
   "version": "0.1.0",
   "private": true,
-  "author": "Actum",
-  "description": "Desktop app for Actum coding agent sessions",
+  "author": "Ostio",
+  "description": "Desktop app for watching coding agent sessions and approving their messages",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

@@ -55,7 +55,7 @@ export function TitleBar({
         />
         <span className="titlebar-brand">
           <OstioLogo />
-          <span className="titlebar-wordmark">Actum</span>
+          <span className="titlebar-wordmark">Ostio</span>
         </span>
         {waitingCount > 0 ? (
           <button

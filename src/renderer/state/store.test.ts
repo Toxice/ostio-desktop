@@ -8,7 +8,7 @@ describe('useStore', () => {
 
     useStore.getState().setConnection('stopped', undefined, {
       code: 'engine_stopped',
-      message: 'Actum is not running.',
+      message: 'The Ostio hub is not running.',
       fix: 'Select Start again.'
     })
     expect(useStore.getState().drafts['talk-1']).toBe('Keep this draft while engine restarts')

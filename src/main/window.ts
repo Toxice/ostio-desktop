@@ -60,7 +60,7 @@ export function createWindow(resourcesDir: string): BrowserWindow {
     : { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT }
 
   const options: BrowserWindowConstructorOptions = {
-    title: 'Actum',
+    title: 'Ostio',
     icon: appIconPath(resourcesDir, process.platform),
     width: initialBounds.width,
     height: initialBounds.height,

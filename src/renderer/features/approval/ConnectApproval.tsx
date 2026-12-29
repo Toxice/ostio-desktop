@@ -53,7 +53,7 @@ export function ConnectApproval({ request, sessions, headingRef }: ConnectApprov
       setPending(false)
       setError({
         message: err instanceof Error ? err.message : 'Could not confirm connection.',
-        fix: 'Check that Actum is running and try again.'
+        fix: 'Check that the Ostio hub is running and try again.'
       })
     }
   }, [back, pending, request.back_invite, request.id, selectedIds])
@@ -75,7 +75,7 @@ export function ConnectApproval({ request, sessions, headingRef }: ConnectApprov
       setPending(false)
       setError({
         message: err instanceof Error ? err.message : 'Could not refuse connection.',
-        fix: 'Check that Actum is running and try again.'
+        fix: 'Check that the Ostio hub is running and try again.'
       })
     }
   }, [pending, request.id])

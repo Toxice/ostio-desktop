@@ -133,7 +133,7 @@ export function Composer({ draftKey, target, onSendTerminal }: ComposerProps) {
     } catch (err) {
       setError({
         message: err instanceof Error ? err.message : 'Could not send message.',
-        fix: 'Check that Actum is running and try again.'
+        fix: 'Check that the Ostio hub is running and try again.'
       })
     } finally {
       setSending(false)

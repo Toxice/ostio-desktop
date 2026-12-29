@@ -64,8 +64,8 @@ export function createClient(dir: string): EngineClient {
       if (!endpoint) {
         throw new EngineError(
           'engine_stopped',
-          'Actum is not running.',
-          'Select Start again to launch Actum.'
+          'The Ostio hub is not running.',
+          'Select Start again to start it.'
         )
       }
 
@@ -92,16 +92,16 @@ export function createClient(dir: string): EngineClient {
       } catch {
         throw new EngineError(
           'engine_stopped',
-          'Actum is not running.',
-          'Select Start again to launch Actum.'
+          'The Ostio hub is not running.',
+          'Select Start again to start it.'
         )
       }
 
       if (response.headers.get('actum-hub') !== '1') {
         throw new EngineError(
           'engine_stopped',
-          'Actum is not running.',
-          'Another program is using the port. Stop it or restart Actum.'
+          'The Ostio hub is not running.',
+          'Another program is using the port. Stop it or restart Ostio.'
         )
       }
 
@@ -113,8 +113,8 @@ export function createClient(dir: string): EngineClient {
         } catch {
           throw new EngineError(
             'invalid_response',
-            'Actum returned an unreadable response.',
-            'Restart Actum and try again.'
+            'The Ostio hub returned an unreadable response.',
+            'Restart Ostio and try again.'
           )
         }
       }
@@ -132,7 +132,7 @@ export function createClient(dir: string): EngineClient {
           typeof errObj?.message === 'string' && errObj.message
             ? errObj.message
             : response.status === 401
-              ? 'Actum rejected the session key.'
+              ? 'The Ostio hub rejected the session key.'
               : `Request failed (${response.status}).`
         const fix =
           typeof errObj?.fix === 'string'

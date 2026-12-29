@@ -71,7 +71,7 @@ function toActionError(err: unknown): ActionResult {
   return {
     ok: false,
     message: err instanceof Error ? err.message : 'Action failed.',
-    fix: 'Check that Actum is running and try again.'
+    fix: 'Check that the Ostio hub is running and try again.'
   }
 }
 

@@ -62,12 +62,12 @@ app.whenReady().then(() => {
     if (runningCount > 0) {
       const boxOptions: Electron.MessageBoxOptions = {
         type: 'question',
-        title: 'Quit Actum',
-        message: 'Quit Actum?',
+        title: 'Quit Ostio',
+        message: 'Quit Ostio?',
         detail:
           runningCount === 1
-            ? 'Quitting will stop 1 running terminal started in Actum Desktop. External shared sessions will keep running.'
-            : `Quitting will stop ${runningCount} running terminals started in Actum Desktop. External shared sessions will keep running.`,
+            ? 'Quitting will stop 1 running terminal started in Ostio. External shared sessions will keep running.'
+            : `Quitting will stop ${runningCount} running terminals started in Ostio. External shared sessions will keep running.`,
         buttons: ['Cancel', 'Quit'],
         defaultId: 0,
         cancelId: 0
@@ -173,8 +173,8 @@ app.whenReady().then(() => {
       if (!findEngine(hubDir)) {
         poller.setConnection('stopped', {
           code: 'engine_stopped',
-          message: 'Actum is not running.',
-          fix: 'Select Start again to launch Actum.'
+          message: 'The Ostio hub is not running.',
+          fix: 'Select Start again to start it.'
         })
       }
       poller.start()
@@ -196,8 +196,8 @@ app.whenReady().then(() => {
       } else {
         poller.setConnection('stopped', {
           code: 'engine_start_failed',
-          message: 'Actum is not running.',
-          fix: 'Select Start again to launch Actum.'
+          message: 'The Ostio hub is not running.',
+          fix: 'Select Start again to start it.'
         })
       }
     }

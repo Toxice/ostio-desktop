@@ -57,7 +57,7 @@ jobs:
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: actum-desktop-${{ matrix.platform }}
+          name: ostio-${{ matrix.platform }}
           path: |
             dist/*.exe
             dist/*.dmg

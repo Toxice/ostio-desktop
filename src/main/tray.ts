@@ -56,14 +56,14 @@ export function createAppTray(options: AppTrayOptions): AppTray {
     if (!tray || tray.isDestroyed()) return
     const statusLabel =
       count === 0 ? 'All clear' : count === 1 ? '1 needs you' : `${count} need you`
-    tray.setToolTip(count === 0 ? 'Actum' : `Actum: ${statusLabel}`)
+    tray.setToolTip(count === 0 ? 'Ostio' : `Ostio: ${statusLabel}`)
     tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: statusLabel, enabled: false },
         { type: 'separator' },
-        { label: 'Show Actum', click: () => options.onShow() },
+        { label: 'Show Ostio', click: () => options.onShow() },
         { type: 'separator' },
-        { label: 'Quit Actum', click: () => options.onQuit() }
+        { label: 'Quit Ostio', click: () => options.onQuit() }
       ])
     )
   }

@@ -515,9 +515,9 @@ export function App() {
     if (connection === 'starting') {
       return (
         <div className="empty-state" role="status">
-          <h1 className="empty-state-title">Starting Actum...</h1>
+          <h1 className="empty-state-title">Starting Ostio...</h1>
           <p className="empty-state-text">
-            Looking for the local Actum engine on this computer.
+            Looking for the local Ostio hub on this computer.
           </p>
         </div>
       )
@@ -527,10 +527,10 @@ export function App() {
       const detail = restartError ?? connectionError
       return (
         <div className="empty-state" role="alert">
-          <h1 className="empty-state-title">Actum is not running.</h1>
+          <h1 className="empty-state-title">The Ostio hub is not running.</h1>
           {detail?.fix ? <p className="empty-state-text">{detail.fix}</p> : null}
           <Button kind="main" disabled={restarting} onClick={() => void handleRestart()}>
-            {restarting ? 'Starting Actum...' : 'Start again'}
+            {restarting ? 'Starting Ostio...' : 'Start again'}
           </Button>
           {detail ? (
             <details className="empty-state-details">
@@ -557,7 +557,7 @@ export function App() {
             <h1 className="empty-state-title">No sessions yet</h1>
             <p className="empty-state-text">
               A session is a coding agent running in a folder that can exchange messages with other
-              agents through Actum.
+              agents through Ostio.
             </p>
             <Button kind="main" icon="plus" onClick={handleNewSession}>
               New session

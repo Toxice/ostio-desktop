@@ -240,8 +240,8 @@ export function createPoller(options: PollerOptions): Poller {
         } else {
           updateConnection('stopped', {
             code: 'engine_stopped',
-            message: 'Actum is not running.',
-            fix: 'Select Start again to launch Actum.'
+            message: 'The Ostio hub is not running.',
+            fix: 'Select Start again to start it.'
           })
         }
       } finally {

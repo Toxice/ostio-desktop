@@ -1,6 +1,6 @@
 # Third-Party Licenses
 
-Actum Desktop bundles the following open-source runtime packages:
+Ostio bundles the following open-source runtime packages:
 
 | Package | Version | License | Homepage |
 | :--- | :--- | :--- | :--- |

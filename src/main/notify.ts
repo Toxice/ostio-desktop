@@ -57,7 +57,7 @@ export function createNotifier(options: NotifierOptions) {
       if (!options.isEnabled() || options.isFocused()) return
 
       for (const item of added) {
-        show('Actum', notificationText(item), item)
+        show('Ostio', notificationText(item), item)
       }
     }
   }

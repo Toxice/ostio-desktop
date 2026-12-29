@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 const appEntry = resolve(__dirname, '../../out/main/index.js')
 
 test.describe('app window startup and security', () => {
-  test('opens a secure window with title Actum, min size 900x600, no require, and blocks external navigation', async () => {
+  test('opens a secure window with title Ostio, min size 900x600, no require, and blocks external navigation', async () => {
     const app = await electron.launch({
       args: [appEntry],
       env: { ...process.env, ACTUM_NO_AUTOSTART: '1' }
@@ -14,9 +14,9 @@ test.describe('app window startup and security', () => {
       const page = await app.firstWindow()
       await page.waitForLoadState('domcontentloaded')
 
-      // Window title is Actum
+      // Window title is Ostio
       const title = await page.title()
-      expect(title).toBe('Actum')
+      expect(title).toBe('Ostio')
 
       // Inside the window, typeof require is "undefined"
       const requireType = await page.evaluate(() => typeof (globalThis as Record<string, unknown>).require)

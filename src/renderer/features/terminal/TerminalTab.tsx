@@ -167,7 +167,7 @@ export function TerminalTab({
   if (!terminalId) {
     return (
       <div className="empty-state">
-        <p className="empty-state-text">This session was started outside Actum Desktop.</p>
+        <p className="empty-state-text">This session was started outside Ostio.</p>
         {folder ? (
           <Button
             kind="plain"

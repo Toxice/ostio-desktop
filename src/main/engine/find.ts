@@ -134,13 +134,13 @@ export async function startEngine(
     if (err.code === 'ENOENT') {
       return new EngineError(
         'engine_missing',
-        'Actum is not installed.',
-        'Install the Actum CLI (https://github.com/actum-dev/actum#install) and restart Actum Desktop.'
+        'Ostio CLI is not installed.',
+        'Install Ostio CLI (https://github.com/Toxice/actum#install) and restart Ostio.'
       )
     }
     return new EngineError(
       'engine_start_failed',
-      `Could not start Actum: ${err.message}`,
+      `Could not start the Ostio hub: ${err.message}`,
       'Check that the actum command works in your terminal and try again.'
     )
   }
@@ -163,7 +163,7 @@ export async function startEngine(
 
   throw new EngineError(
     'engine_start_timeout',
-    'Actum did not finish starting in time.',
-    'Try starting Actum again, or run "actum hub" in a terminal to see details.'
+    'The Ostio hub did not finish starting in time.',
+    'Try starting it again, or run "actum hub" in a terminal to see details.'
   )
 }

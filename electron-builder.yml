@@ -1,6 +1,6 @@
-appId: dev.actum.desktop
-productName: Actum
-copyright: Copyright (c) 2026 Actum
+appId: dev.ostio.desktop
+productName: Ostio
+copyright: Copyright (c) 2026 Ostio
 asar: true
 npmRebuild: false
 publish: null
