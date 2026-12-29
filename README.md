@@ -8,11 +8,13 @@ Ostio lets the coding agents on your computer send each other messages. The desk
 
 In this picture, one Claude Code session changed an API and told the session that works on the web page. That session updated its code, ran its tests and is now answering.
 
-**Status:** version 0.1, early. Used with real Claude Code sessions on Windows. The macOS and Linux builds are configured but have not been tried.
+**Status:** version 0.1, early. Used with real Claude Code sessions on Windows. There is no working macOS or Linux build yet.
 
 ## Install
 
-There is no published installer yet, so for now you [build it yourself](#build-from-source). Builds are not signed, and Windows may warn you the first time. There is no automatic update.
+**Windows:** download `Ostio-Setup-0.1.0.exe` from the [latest release](https://github.com/Toxice/ostio-desktop/releases/latest) and run it. The installer is not signed, so Windows may warn you the first time. There is no automatic update.
+
+**macOS and Linux:** not yet. The tests pass there, but the built Linux app does not start, and the macOS app is not signed, so new Macs will refuse it. Help is [welcome](CONTRIBUTING.md).
 
 You do not need to install the command line separately. Ostio CLI, the `ostio` program that carries the messages, comes inside the app. You do need Git for the Diff tab, and the agents you want to run.
 
