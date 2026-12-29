@@ -51,6 +51,7 @@ mac:
         - arm64
 
 linux:
+  maintainer: Ostio <38692012+Toxice@users.noreply.github.com>
   icon: resources/icon.png
   category: Development
   target:

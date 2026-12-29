@@ -6,6 +6,7 @@
   "description": "Desktop app for watching coding agent sessions and approving their messages",
   "main": "./out/main/index.js",
   "scripts": {
+    "postinstall": "node scripts/fix-spawn-helper.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "preview": "electron-vite preview",
