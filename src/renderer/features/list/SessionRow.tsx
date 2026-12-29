@@ -1,0 +1,67 @@
+import { memo } from 'react'
+import { StatusShape } from '../../ui/StatusShape'
+import { folderBasename, type Row } from '../../state/rows'
+
+export interface SessionRowProps {
+  row: Row
+  selected: boolean
+  onSelect: (id: string) => void
+}
+
+function stateWord(state: Row['state']): string {
+  if (state === 'working') return 'Working'
+  if (state === 'idle') return 'Idle'
+  if (state === 'away') return 'Away'
+  return 'Broken'
+}
+
+export const SessionRow = memo(function SessionRow({ row, selected, onSelect }: SessionRowProps) {
+  const folderLabel = folderBasename(row.folder)
+  const srSummary = `${row.name}, ${row.agent}, ${row.needsYou ? 'Needs you' : stateWord(row.state)}${
+    row.unread > 0 ? `, ${row.unread} unread` : ''
+  }`
+
+  return (
+    <li>
+      <button
+        type="button"
+        className="session-row"
+        data-selected={selected ? 'true' : undefined}
+        data-unread={row.unread > 0 ? 'true' : undefined}
+        aria-current={selected ? 'true' : undefined}
+        aria-label={srSummary}
+        onClick={() => onSelect(row.id)}
+      >
+        <span className="session-row-top">
+          <span className="session-row-name-wrap">
+            <StatusShape state={row.state} />
+            <span className="session-row-name" title={row.name}>
+              {row.name}
+            </span>
+          </span>
+          <span className="session-row-meta">
+            <span className="session-row-agent" title={row.agent}>
+              {row.agent}
+            </span>
+            {row.unread > 0 ? (
+              <span className="session-row-unread tabular-nums">{row.unread}</span>
+            ) : null}
+          </span>
+        </span>
+        {folderLabel ? (
+          <span className="session-row-folder" title={row.folder}>
+            {folderLabel}
+          </span>
+        ) : null}
+        <span
+          className="session-row-line"
+          data-needs={row.needsYou ? 'true' : undefined}
+          data-broken={!row.needsYou && row.state === 'broken' ? 'true' : undefined}
+          title={row.line}
+        >
+          {row.line}
+        </span>
+      </button>
+    </li>
+  )
+})

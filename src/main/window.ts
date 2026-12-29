@@ -1,5 +1,6 @@
-import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
+import { BrowserWindow, screen, type BrowserWindowConstructorOptions } from 'electron'
 import { join } from 'node:path'
+import { clampBoundsToDisplays, loadSettings, saveSettings } from './store'
 
 const MIN_WIDTH = 900
 const MIN_HEIGHT = 600
@@ -19,11 +20,19 @@ function isAllowedNavigation(targetUrl: string): boolean {
 
 export function createWindow(): BrowserWindow {
   const isMac = process.platform === 'darwin'
+  const settings = loadSettings()
+  const displays = screen.getAllDisplays().map((d) => d.workArea)
+  const initialBounds = settings.windowBounds
+    ? clampBoundsToDisplays(settings.windowBounds, displays)
+    : { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT }
 
   const options: BrowserWindowConstructorOptions = {
     title: 'Actum',
-    width: DEFAULT_WIDTH,
-    height: DEFAULT_HEIGHT,
+    width: initialBounds.width,
+    height: initialBounds.height,
+    ...(typeof initialBounds.x === 'number' && typeof initialBounds.y === 'number'
+      ? { x: initialBounds.x, y: initialBounds.y }
+      : {}),
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
@@ -40,6 +49,25 @@ export function createWindow(): BrowserWindow {
   }
 
   const win = new BrowserWindow(options)
+
+  let saveTimer: ReturnType<typeof setTimeout> | null = null
+  const scheduleBoundsSave = () => {
+    if (win.isDestroyed() || win.isMinimized() || win.isMaximized()) return
+    if (saveTimer !== null) clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => {
+      if (win.isDestroyed() || win.isMinimized() || win.isMaximized()) return
+      const b = win.getBounds()
+      saveSettings({
+        windowBounds: { x: b.x, y: b.y, width: b.width, height: b.height }
+      })
+    }, 250)
+  }
+
+  win.on('resize', scheduleBoundsSave)
+  win.on('move', scheduleBoundsSave)
+  win.on('closed', () => {
+    if (saveTimer !== null) clearTimeout(saveTimer)
+  })
 
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 

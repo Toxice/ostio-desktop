@@ -4,28 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { holdLock } from '../src/main/engine/lock'
+import { emptyState } from '../src/shared/empty-state'
 import type { EngineState } from '../src/shared/types'
 
-export function emptyState(overrides: Partial<EngineState> = {}): EngineState {
-  return {
-    door: '',
-    door_checked: false,
-    agents: [],
-    connections: [],
-    requests: [],
-    pending: [],
-    reach: [],
-    events: [],
-    problems: [],
-    icon: false,
-    sessions: [],
-    talks: [],
-    remote: [],
-    pending_sends: [],
-    storage: [],
-    ...overrides
-  }
-}
+export { emptyState }
 
 export interface FakeEngineCall {
   method: string

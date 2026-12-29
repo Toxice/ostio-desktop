@@ -4,6 +4,7 @@ import { defaultHubDir, EngineError, findEngine, startEngine } from './engine/fi
 import { createClient, detectEngineCapabilities } from './engine/client'
 import { createPoller } from './engine/poll'
 import { registerIpcHandlers } from './ipc'
+import { loadSettings, saveSettings } from './store'
 import type { Connection, EngineCapabilities, EngineState } from '../shared/types'
 
 app.on('web-contents-created', (_event, contents) => {
@@ -94,7 +95,9 @@ app.whenReady().then(() => {
       await startEngine(hubDir)
       poller.start()
       await poller.triggerNow()
-    }
+    },
+    getSettings: () => loadSettings(),
+    saveSettings: (patch) => saveSettings(patch)
   })
 
   ipcMain.on('actum:subscribe', (event) => {
