@@ -302,4 +302,5 @@ export interface Bridge {
   pickFolder(): Promise<string | null>
   openExternalTerminal(folder: string): Promise<ActionResult>
   openExternalUrl(url: string): Promise<ActionResult>
+  onOpenWaiting(cb: (waitingId: string) => void): () => void
 }

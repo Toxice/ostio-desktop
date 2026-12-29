@@ -207,6 +207,13 @@ export function App() {
     [handleSelectWaiting]
   )
 
+  useEffect(() => {
+    return window.actum?.onOpenWaiting((waitingId) => {
+      const found = waiting.find((w) => w.id === waitingId)
+      if (found) handleSelectWaiting(found, true)
+    })
+  }, [handleSelectWaiting, waiting])
+
   const handleJumpWaiting = useCallback(() => {
     if (waiting.length === 0) return
     const idx = waiting.findIndex((w) => w.id === activeWaiting?.id)

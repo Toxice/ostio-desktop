@@ -58,6 +58,7 @@ function makeBridge(overrides: Partial<Bridge> = {}): Bridge {
     pickFolder: vi.fn(async () => null),
     openExternalTerminal: vi.fn(async () => ({ ok: true as const })),
     openExternalUrl: vi.fn(async () => ({ ok: true as const })),
+    onOpenWaiting: () => () => {},
     ...overrides
   }
 }

@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { join } from 'node:path'
 import { createWindow } from './window'
 import { defaultHubDir, EngineError, findEngine, startEngine } from './engine/find'
 import { createClient, detectEngineCapabilities } from './engine/client'
@@ -6,6 +7,9 @@ import { createPoller } from './engine/poll'
 import { registerIpcHandlers } from './ipc'
 import { loadSettings, saveSettings } from './store'
 import { createTerminalManager } from './terminals'
+import { createNotifier, decideWindowCloseAction } from './notify'
+import { createAppTray } from './tray'
+import { waitingItems } from '../shared/waiting'
 import type { Connection, EngineCapabilities, EngineState, TerminalInfo } from '../shared/types'
 
 app.on('web-contents-created', (_event, contents) => {
@@ -21,6 +25,21 @@ app.whenReady().then(() => {
   let mainWindow: BrowserWindow | null = null
   let capabilities: EngineCapabilities = { files: false, delivery: false }
   let lastError: { code: string; message: string; fix: string } | undefined
+  let isQuitting = false
+
+  const resourcesDir = app.isPackaged
+    ? join(process.resourcesPath, 'resources')
+    : join(__dirname, '../../resources')
+
+  const showMainWindow = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) {
+      attachWindow(createWindow())
+      return
+    }
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  }
 
   const broadcastTerminals = (terminals: TerminalInfo[]) => {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -37,8 +56,59 @@ app.whenReady().then(() => {
     onChange: broadcastTerminals
   })
 
+  const confirmAndQuit = async () => {
+    if (isQuitting) return
+    const runningCount = terminalManager.listTerminals().filter((t) => t.state === 'running').length
+    if (runningCount > 0) {
+      const boxOptions: Electron.MessageBoxOptions = {
+        type: 'question',
+        title: 'Quit Actum',
+        message: 'Quit Actum?',
+        detail:
+          runningCount === 1
+            ? 'Quitting will stop 1 running terminal started in Actum Desktop. External shared sessions will keep running.'
+            : `Quitting will stop ${runningCount} running terminals started in Actum Desktop. External shared sessions will keep running.`,
+        buttons: ['Cancel', 'Quit'],
+        defaultId: 0,
+        cancelId: 0
+      }
+      const choice =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showMessageBox(mainWindow, boxOptions)
+          : await dialog.showMessageBox(boxOptions)
+      if (choice.response !== 1) return
+    }
+    isQuitting = true
+    poller.stop()
+    await terminalManager.stopAll()
+    tray.destroy()
+    app.quit()
+  }
+
+  const tray = createAppTray({
+    resourcesDir,
+    onShow: showMainWindow,
+    onQuit: () => {
+      void confirmAndQuit()
+    }
+  })
+
+  const notifier = createNotifier({
+    isFocused: () => Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()),
+    isEnabled: () => loadSettings().notifications,
+    onClick: (item) => {
+      showMainWindow()
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('actum:open-waiting', item.id)
+      }
+    }
+  })
+
   const broadcastState = (state: EngineState) => {
     terminalManager.updateSessions(state.sessions)
+    const waiting = waitingItems(state, capabilities)
+    tray.updateWaitingCount(waiting.length)
+    notifier.update(waiting)
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('actum:state', state)
     }
@@ -64,6 +134,37 @@ app.whenReady().then(() => {
     onState: broadcastState,
     onConnection: broadcastConnection
   })
+
+  const attachWindow = (win: BrowserWindow) => {
+    mainWindow = win
+    win.on('focus', () => {
+      void poller.triggerNow()
+    })
+    win.on('blur', () => {
+      poller.reschedule()
+    })
+    win.on('close', (event) => {
+      if (isQuitting) return
+      const settings = loadSettings()
+      const action = decideWindowCloseAction({
+        hasRunningTerminals: terminalManager.hasRunning(),
+        trayAvailable: tray.isAvailable(),
+        closeTo: settings.closeTo
+      })
+      if (action === 'hide') {
+        event.preventDefault()
+        win.hide()
+        return
+      }
+      if (action === 'confirm-quit') {
+        event.preventDefault()
+        void confirmAndQuit()
+      }
+    })
+    win.on('closed', () => {
+      if (mainWindow === win) mainWindow = null
+    })
+  }
 
   const bootEngine = async () => {
     poller.setConnection('starting')
@@ -141,33 +242,17 @@ app.whenReady().then(() => {
     }
   })
 
-  mainWindow = createWindow()
-  mainWindow.on('focus', () => {
-    void poller.triggerNow()
-  })
-  mainWindow.on('blur', () => {
-    poller.reschedule()
-  })
-  mainWindow.on('closed', () => {
-    mainWindow = null
-  })
-
+  attachWindow(createWindow())
   void bootEngine()
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      mainWindow = createWindow()
-      mainWindow.on('focus', () => {
-        void poller.triggerNow()
-      })
-      mainWindow.on('closed', () => {
-        mainWindow = null
-      })
-    }
+    showMainWindow()
   })
 
   app.on('before-quit', () => {
+    isQuitting = true
     poller.stop()
+    tray.destroy()
     void terminalManager.stopAll()
   })
 })

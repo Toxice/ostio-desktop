@@ -83,7 +83,16 @@ const bridge: Bridge = {
   },
   pickFolder: () => ipcRenderer.invoke('actum:pickFolder'),
   openExternalTerminal: (folder: string) => ipcRenderer.invoke('actum:openExternalTerminal', folder),
-  openExternalUrl: (url: string) => ipcRenderer.invoke('actum:openExternalUrl', url)
+  openExternalUrl: (url: string) => ipcRenderer.invoke('actum:openExternalUrl', url),
+  onOpenWaiting(cb) {
+    const listener = (_event: Electron.IpcRendererEvent, waitingId: string) => {
+      cb(waitingId)
+    }
+    ipcRenderer.on('actum:open-waiting', listener)
+    return () => {
+      ipcRenderer.removeListener('actum:open-waiting', listener)
+    }
+  }
 }
 
 contextBridge.exposeInMainWorld('actum', bridge)
