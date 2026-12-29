@@ -1,6 +1,17 @@
-import { ipcMain } from 'electron'
+import { dialog, ipcMain } from 'electron'
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { EngineError } from './engine/find'
-import type { ActionResult, ConfirmRequestForm, DesktopSettings, SendChoice } from '../shared/types'
+import { detectAvailableAgents } from './terminals'
+import type {
+  ActionResult,
+  AgentOption,
+  ConfirmRequestForm,
+  DesktopSettings,
+  SendChoice,
+  StartTerminalRequest,
+  TerminalInfo
+} from '../shared/types'
 
 export const BRIDGE_METHODS = [
   'restartEngine',
@@ -15,7 +26,15 @@ export const BRIDGE_METHODS = [
   'confirmRequest',
   'refuseRequest',
   'getSettings',
-  'saveSettings'
+  'saveSettings',
+  'availableAgents',
+  'startTerminal',
+  'writeTerminal',
+  'resizeTerminal',
+  'stopTerminal',
+  'getTerminalBuffer',
+  'pickFolder',
+  'openExternalTerminal'
 ] as const
 
 const SAFE_ID_RE = /^[A-Za-z0-9._:@-]+$/
@@ -56,6 +75,12 @@ export interface BridgeDeps {
   restart: () => Promise<void>
   getSettings?: () => DesktopSettings
   saveSettings?: (patch: Partial<DesktopSettings>) => DesktopSettings
+  startTerminal?: (req: StartTerminalRequest) => Promise<TerminalInfo>
+  writeTerminal?: (id: string, data: string) => void
+  resizeTerminal?: (id: string, cols: number, rows: number) => void
+  stopTerminal?: (id: string) => Promise<void>
+  getTerminalBuffer?: (id: string) => string
+  isKnownFolder?: (folder: string) => boolean
 }
 
 export interface BridgeHandlers {
@@ -241,6 +266,131 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
       } satisfies DesktopSettings
     }
     return deps.saveSettings(patch && typeof patch === 'object' ? patch : {})
+  })
+
+  ipcMain.handle('actum:availableAgents', (): AgentOption[] => detectAvailableAgents())
+
+  ipcMain.handle(
+    'actum:startTerminal',
+    async (
+      _e,
+      req: StartTerminalRequest
+    ): Promise<{ ok: true; terminal: TerminalInfo } | { ok: false; message: string; fix: string }> => {
+      if (
+        !deps.startTerminal ||
+        !req ||
+        typeof req !== 'object' ||
+        typeof req.name !== 'string' ||
+        typeof req.agentId !== 'string' ||
+        typeof req.folder !== 'string'
+      ) {
+        return { ok: false, message: 'Invalid session request.', fix: 'Fill in agent, folder, and name.' }
+      }
+      try {
+        const terminal = await deps.startTerminal({
+          name: req.name,
+          agentId: req.agentId,
+          folder: req.folder,
+          ...(req.worktree && typeof req.worktree.branch === 'string'
+            ? { worktree: { branch: req.worktree.branch } }
+            : {})
+        })
+        return { ok: true, terminal }
+      } catch (err) {
+        return {
+          ok: false,
+          message: err instanceof Error ? err.message : 'Could not start session.',
+          fix: 'Check that the folder exists and the agent command is installed.'
+        }
+      }
+    }
+  )
+
+  ipcMain.handle('actum:writeTerminal', (_e, id: string, data: string): ActionResult => {
+    if (!deps.writeTerminal || !isSafeId(id) || typeof data !== 'string') {
+      return invalidArg('Invalid terminal write request.')
+    }
+    try {
+      deps.writeTerminal(id, data)
+      return { ok: true }
+    } catch (err) {
+      return toActionError(err)
+    }
+  })
+
+  ipcMain.handle(
+    'actum:resizeTerminal',
+    (_e, id: string, cols: number, rows: number): ActionResult => {
+      if (
+        !deps.resizeTerminal ||
+        !isSafeId(id) ||
+        typeof cols !== 'number' ||
+        typeof rows !== 'number' ||
+        !Number.isFinite(cols) ||
+        !Number.isFinite(rows)
+      ) {
+        return invalidArg('Invalid terminal resize request.')
+      }
+      deps.resizeTerminal(id, cols, rows)
+      return { ok: true }
+    }
+  )
+
+  ipcMain.handle('actum:stopTerminal', async (_e, id: string): Promise<ActionResult> => {
+    if (!deps.stopTerminal || !isSafeId(id)) {
+      return invalidArg('Invalid terminal identifier.')
+    }
+    try {
+      await deps.stopTerminal(id)
+      return { ok: true }
+    } catch (err) {
+      return toActionError(err)
+    }
+  })
+
+  ipcMain.handle('actum:getTerminalBuffer', (_e, id: string): string => {
+    if (!deps.getTerminalBuffer || !isSafeId(id)) return ''
+    return deps.getTerminalBuffer(id)
+  })
+
+  ipcMain.handle('actum:pickFolder', async (): Promise<string | null> => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory', 'createDirectory']
+    })
+    return result.canceled ? null : result.filePaths[0] ?? null
+  })
+
+  ipcMain.handle('actum:openExternalTerminal', (_e, folder: string): ActionResult => {
+    if (typeof folder !== 'string' || !folder.trim() || !existsSync(folder)) {
+      return { ok: false, message: 'Folder does not exist.', fix: '' }
+    }
+    if (deps.isKnownFolder && !deps.isKnownFolder(folder)) {
+      return { ok: false, message: 'Unknown session folder.', fix: '' }
+    }
+    try {
+      if (process.platform === 'win32') {
+        const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell.exe', '-NoExit'], {
+          cwd: folder,
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true
+        })
+        child.unref()
+      } else if (process.platform === 'darwin') {
+        const child = spawn('open', ['-a', 'Terminal', folder], { detached: true, stdio: 'ignore' })
+        child.unref()
+      } else {
+        const child = spawn('x-terminal-emulator', [], {
+          cwd: folder,
+          detached: true,
+          stdio: 'ignore'
+        })
+        child.unref()
+      }
+      return { ok: true }
+    } catch (err) {
+      return toActionError(err)
+    }
   })
 
   return handlers

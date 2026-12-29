@@ -9,8 +9,10 @@ import { ApprovalCard } from './features/approval/ApprovalCard'
 import { Messages } from './features/messages/Messages'
 import { focusActiveComposer } from './features/messages/Composer'
 import { Jump, type JumpEntry } from './features/jump/Jump'
+import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
+import type { AgentOption, StartTerminalRequest } from '../shared/types'
 
 function waitingMatchesSession(item: Waiting, sessionName: string): boolean {
   if (item.kind === 'message') {
@@ -47,6 +49,10 @@ export function App() {
 
   const [selectedWaitingId, setSelectedWaitingId] = useState<string | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
+  const [newSessionOpen, setNewSessionOpen] = useState(false)
+  const [availableAgents, setAvailableAgents] = useState<AgentOption[]>([
+    { id: 'terminal', name: 'Plain terminal', command: '' }
+  ])
   const [windowFocused, setWindowFocused] = useState(
     () => typeof document === 'undefined' || document.hasFocus()
   )
@@ -217,8 +223,25 @@ export function App() {
   )
 
   const handleNewSession = useCallback(() => {
-    // Wired to NewSession dialog in Stage 3 (Task 9)
+    void window.actum?.availableAgents().then((list) => {
+      if (list.length > 0) setAvailableAgents(list)
+    })
+    setNewSessionOpen(true)
   }, [])
+
+  const handleCreateSession = useCallback(
+    async (req: StartTerminalRequest) => {
+      const res = await window.actum?.startTerminal(req)
+      if (!res) {
+        return { ok: false as const, message: 'Bridge unavailable.', fix: '' }
+      }
+      if (!res.ok) return res
+      setOpenSession(`term:${res.terminal.id}`)
+      setTab('terminal')
+      return { ok: true as const }
+    },
+    [setOpenSession, setTab]
+  )
 
   useEffect(() => {
     return registerKeys({
@@ -417,6 +440,14 @@ export function App() {
             headingRef={approvalHeadingRef}
           />
         ) : null}
+        {currentRow.terminalId && currentRow.id.startsWith('term:') ? (
+          <ShareTerminalBar
+            name={currentRow.name}
+            onShare={async (cmd) => {
+              await window.actum?.writeTerminal(currentRow.terminalId!, cmd)
+            }}
+          />
+        ) : null}
         {tab === 'messages' ? (
           <Messages
             sessionId={currentRow.id}
@@ -428,6 +459,10 @@ export function App() {
             canDelivery={can.delivery}
             windowFocused={windowFocused}
             onMarkRead={handleMarkRead}
+            onSendTerminal={async (termId, text) => {
+              const res = await window.actum?.writeTerminal(termId, `${text}\r`)
+              return res ?? { ok: false, message: 'Bridge unavailable.', fix: '' }
+            }}
           />
         ) : (
           <div className="empty-state">
@@ -471,6 +506,13 @@ export function App() {
         <main className="main-area">{renderMainContent()}</main>
       </div>
       <Jump open={jumpOpen} entries={jumpEntries} onClose={() => setJumpOpen(false)} />
+      <NewSession
+        open={newSessionOpen}
+        agents={availableAgents}
+        onCreate={handleCreateSession}
+        onPickFolder={() => window.actum?.pickFolder() ?? Promise.resolve(null)}
+        onClose={() => setNewSessionOpen(false)}
+      />
     </div>
   )
 }

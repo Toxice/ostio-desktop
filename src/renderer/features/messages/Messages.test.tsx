@@ -47,6 +47,16 @@ function makeBridge(overrides: Partial<Bridge> = {}): Bridge {
       pins: [],
       readPositions: {}
     })),
+    availableAgents: vi.fn(async () => []),
+    startTerminal: vi.fn(async () => ({ ok: false as const, message: '', fix: '' })),
+    writeTerminal: vi.fn(async () => ({ ok: true as const })),
+    resizeTerminal: vi.fn(async () => ({ ok: true as const })),
+    stopTerminal: vi.fn(async () => ({ ok: true as const })),
+    getTerminalBuffer: vi.fn(async () => ''),
+    onTerminals: () => () => {},
+    onTerminalData: () => () => {},
+    pickFolder: vi.fn(async () => null),
+    openExternalTerminal: vi.fn(async () => ({ ok: true as const })),
     ...overrides
   }
 }

@@ -5,7 +5,8 @@ import { createClient, detectEngineCapabilities } from './engine/client'
 import { createPoller } from './engine/poll'
 import { registerIpcHandlers } from './ipc'
 import { loadSettings, saveSettings } from './store'
-import type { Connection, EngineCapabilities, EngineState } from '../shared/types'
+import { createTerminalManager } from './terminals'
+import type { Connection, EngineCapabilities, EngineState, TerminalInfo } from '../shared/types'
 
 app.on('web-contents-created', (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -21,7 +22,23 @@ app.whenReady().then(() => {
   let capabilities: EngineCapabilities = { files: false, delivery: false }
   let lastError: { code: string; message: string; fix: string } | undefined
 
+  const broadcastTerminals = (terminals: TerminalInfo[]) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('actum:terminals', terminals)
+    }
+  }
+
+  const terminalManager = createTerminalManager({
+    onData: (id, data) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('actum:terminal-data', id, data)
+      }
+    },
+    onChange: broadcastTerminals
+  })
+
   const broadcastState = (state: EngineState) => {
+    terminalManager.updateSessions(state.sessions)
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('actum:state', state)
     }
@@ -97,7 +114,18 @@ app.whenReady().then(() => {
       await poller.triggerNow()
     },
     getSettings: () => loadSettings(),
-    saveSettings: (patch) => saveSettings(patch)
+    saveSettings: (patch) => saveSettings(patch),
+    startTerminal: (req) => terminalManager.startTerminal(req),
+    writeTerminal: (id, data) => terminalManager.writeTerminal(id, data),
+    resizeTerminal: (id, cols, rows) => terminalManager.resizeTerminal(id, cols, rows),
+    stopTerminal: (id) => terminalManager.stopTerminal(id),
+    getTerminalBuffer: (id) => terminalManager.getBuffer(id),
+    isKnownFolder: (folder) => {
+      const target = folder.toLowerCase()
+      const state = poller.getLastState()
+      if (state?.sessions.some((s) => s.folder.toLowerCase() === target)) return true
+      return terminalManager.listTerminals().some((t) => t.folder.toLowerCase() === target)
+    }
   })
 
   ipcMain.on('actum:subscribe', (event) => {
@@ -106,6 +134,7 @@ app.whenReady().then(() => {
       can: capabilities,
       error: lastError
     })
+    event.sender.send('actum:terminals', terminalManager.listTerminals())
     const state = poller.getLastState()
     if (state) {
       event.sender.send('actum:state', state)
@@ -139,6 +168,7 @@ app.whenReady().then(() => {
 
   app.on('before-quit', () => {
     poller.stop()
+    void terminalManager.stopAll()
   })
 })
 

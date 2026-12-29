@@ -231,6 +231,20 @@ export interface TerminalInfo {
   state: 'running' | 'exited'
   exitCode?: number
   sessionId?: string
+  startedAt?: number
+}
+
+export interface StartTerminalRequest {
+  name: string
+  agentId: string
+  folder: string
+  worktree?: { branch: string }
+}
+
+export interface AgentOption {
+  id: string
+  name: string
+  command: string
 }
 
 export interface WindowBounds {
@@ -275,4 +289,16 @@ export interface Bridge {
   refuseRequest(id: string): Promise<ActionResult>
   getSettings(): Promise<DesktopSettings>
   saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>
+  availableAgents(): Promise<AgentOption[]>
+  startTerminal(
+    req: StartTerminalRequest
+  ): Promise<{ ok: true; terminal: TerminalInfo } | { ok: false; message: string; fix: string }>
+  writeTerminal(id: string, data: string): Promise<ActionResult>
+  resizeTerminal(id: string, cols: number, rows: number): Promise<ActionResult>
+  stopTerminal(id: string): Promise<ActionResult>
+  getTerminalBuffer(id: string): Promise<string>
+  onTerminals(cb: (terminals: TerminalInfo[]) => void): () => void
+  onTerminalData(cb: (id: string, data: string) => void): () => void
+  pickFolder(): Promise<string | null>
+  openExternalTerminal(folder: string): Promise<ActionResult>
 }

@@ -30,6 +30,7 @@ export interface DesktopStore {
   activeTalkBySession: Record<string, string>
 
   setState: (state: EngineState) => void
+  setTerminals: (terminals: TerminalInfo[]) => void
   setConnection: (
     connection: Connection,
     can?: EngineCapabilities,
@@ -63,6 +64,7 @@ export const useStore = create<DesktopStore>((set) => ({
   activeTalkBySession: {},
 
   setState: (state) => set({ state }),
+  setTerminals: (terminals) => set({ terminals }),
   setConnection: (connection, can, error = null) =>
     set((prev) => ({
       connection,
@@ -109,8 +111,13 @@ export function connectStoreToBridge(): () => void {
     useStore.getState().setConnection(info.connection, info.can, info.error ?? null)
   })
 
+  const offTerms = bridge.onTerminals((terminals) => {
+    useStore.getState().setTerminals(terminals)
+  })
+
   return () => {
     offState()
     offConn()
+    offTerms()
   }
 }

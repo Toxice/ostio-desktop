@@ -846,3 +846,59 @@
   color: var(--text-muted);
   text-align: center;
 }
+
+/* New session dialog and local terminal share bar */
+.new-session-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.new-session-folder-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.new-session-folder-field {
+  flex: 1;
+}
+
+.new-session-worktree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+}
+
+.new-session-preview {
+  margin: 0;
+  font-size: var(--type-detail-size);
+  line-height: var(--type-detail-line);
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.new-session-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.share-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-line);
+  background: var(--surface-rail);
+  flex-shrink: 0;
+}
+
+.share-bar-text {
+  font-size: var(--type-detail-size);
+  line-height: var(--type-detail-line);
+  color: var(--text-secondary);
+}

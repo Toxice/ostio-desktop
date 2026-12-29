@@ -17,6 +17,10 @@ export interface MessagesProps {
   canDelivery: boolean
   windowFocused: boolean
   onMarkRead: (talkId: string, messageId: string) => void
+  onSendTerminal?: (
+    terminalId: string,
+    text: string
+  ) => Promise<{ ok: boolean; message?: string; fix?: string }>
 }
 
 export function Messages({
@@ -28,7 +32,8 @@ export function Messages({
   onSelectTalk,
   canDelivery,
   windowFocused,
-  onMarkRead
+  onMarkRead,
+  onSendTerminal
 }: MessagesProps) {
   const activeTalk = useMemo(
     () => talks.find((t) => t.id === activeTalkId) ?? talks[0] ?? null,
@@ -103,7 +108,7 @@ export function Messages({
         )}
       </div>
 
-      <Composer draftKey={draftKey} target={target} />
+      <Composer draftKey={draftKey} target={target} onSendTerminal={onSendTerminal} />
     </div>
   )
 }

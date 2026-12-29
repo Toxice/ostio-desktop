@@ -16,7 +16,15 @@ describe('IPC bridge handlers and argument validation', () => {
       'confirmRequest',
       'refuseRequest',
       'getSettings',
-      'saveSettings'
+      'saveSettings',
+      'availableAgents',
+      'startTerminal',
+      'writeTerminal',
+      'resizeTerminal',
+      'stopTerminal',
+      'getTerminalBuffer',
+      'pickFolder',
+      'openExternalTerminal'
     ]
     expect([...BRIDGE_METHODS].sort()).toEqual([...allowed].sort())
   })

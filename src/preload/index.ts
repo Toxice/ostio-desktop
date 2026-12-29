@@ -6,7 +6,9 @@ import type {
   DesktopSettings,
   EngineCapabilities,
   EngineState,
-  SendChoice
+  SendChoice,
+  StartTerminalRequest,
+  TerminalInfo
 } from '../shared/types'
 
 const bridge: Bridge = {
@@ -52,7 +54,35 @@ const bridge: Bridge = {
     ipcRenderer.invoke('actum:confirmRequest', id, form),
   refuseRequest: (id: string) => ipcRenderer.invoke('actum:refuseRequest', id),
   getSettings: () => ipcRenderer.invoke('actum:getSettings'),
-  saveSettings: (patch: Partial<DesktopSettings>) => ipcRenderer.invoke('actum:saveSettings', patch)
+  saveSettings: (patch: Partial<DesktopSettings>) => ipcRenderer.invoke('actum:saveSettings', patch),
+  availableAgents: () => ipcRenderer.invoke('actum:availableAgents'),
+  startTerminal: (req: StartTerminalRequest) => ipcRenderer.invoke('actum:startTerminal', req),
+  writeTerminal: (id: string, data: string) => ipcRenderer.invoke('actum:writeTerminal', id, data),
+  resizeTerminal: (id: string, cols: number, rows: number) =>
+    ipcRenderer.invoke('actum:resizeTerminal', id, cols, rows),
+  stopTerminal: (id: string) => ipcRenderer.invoke('actum:stopTerminal', id),
+  getTerminalBuffer: (id: string) => ipcRenderer.invoke('actum:getTerminalBuffer', id),
+  onTerminals(cb) {
+    const listener = (_event: Electron.IpcRendererEvent, terminals: TerminalInfo[]) => {
+      cb(terminals)
+    }
+    ipcRenderer.on('actum:terminals', listener)
+    ipcRenderer.send('actum:subscribe')
+    return () => {
+      ipcRenderer.removeListener('actum:terminals', listener)
+    }
+  },
+  onTerminalData(cb) {
+    const listener = (_event: Electron.IpcRendererEvent, id: string, data: string) => {
+      cb(id, data)
+    }
+    ipcRenderer.on('actum:terminal-data', listener)
+    return () => {
+      ipcRenderer.removeListener('actum:terminal-data', listener)
+    }
+  },
+  pickFolder: () => ipcRenderer.invoke('actum:pickFolder'),
+  openExternalTerminal: (folder: string) => ipcRenderer.invoke('actum:openExternalTerminal', folder)
 }
 
 contextBridge.exposeInMainWorld('actum', bridge)
