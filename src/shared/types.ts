@@ -240,6 +240,12 @@ export interface StartTerminalRequest {
   worktree?: { branch: string }
 }
 
+/** The terminal is stopped and leaves the list; the session is not shared any more. */
+export interface CloseTarget {
+  terminalId?: string
+  sessionId?: string
+}
+
 export interface AgentOption {
   id: string
   name: string
@@ -308,7 +314,7 @@ export interface Bridge {
   ): Promise<{ ok: true; terminal: TerminalInfo } | { ok: false; message: string; fix: string }>
   writeTerminal(id: string, data: string): Promise<ActionResult>
   resizeTerminal(id: string, cols: number, rows: number): Promise<ActionResult>
-  stopTerminal(id: string): Promise<ActionResult>
+  closeSession(target: CloseTarget): Promise<ActionResult>
   getTerminalBuffer(id: string): Promise<string>
   onTerminals(cb: (terminals: TerminalInfo[]) => void): () => void
   onTerminalData(cb: (id: string, data: string) => void): () => void

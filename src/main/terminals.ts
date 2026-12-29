@@ -280,6 +280,7 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
       })
 
       child.onExit(({ exitCode }) => {
+        if (entries.get(id) !== managed) return // closed meanwhile
         managed.info = {
           ...managed.info,
           state: 'exited',
@@ -322,6 +323,15 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
         entry.info = { ...entry.info, state: 'exited' }
         notifyChange()
       }
+    },
+
+    /** Stops it when it runs, and takes it off the list. */
+    async closeTerminal(id: string): Promise<void> {
+      const entry = entries.get(id)
+      if (!entry) return
+      if (entry.info.state === 'running') await this.stopTerminal(id)
+      entries.delete(id)
+      notifyChange()
     },
 
     async stopAll(): Promise<void> {

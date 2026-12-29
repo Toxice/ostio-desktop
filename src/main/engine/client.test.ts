@@ -127,4 +127,12 @@ describe('engine client', () => {
       (err: unknown) => err instanceof EngineError && err.code === 'unauthorized'
     )
   })
+
+  it('sends DELETE without a body', async () => {
+    const fake = await startFakeEngine()
+    engines.push(fake)
+    await createClient(fake.dir).call('DELETE', '/api/sessions/x')
+    expect(fake.calls).toHaveLength(1)
+    expect(fake.calls[0]).toMatchObject({ method: 'DELETE', path: '/api/sessions/x', body: undefined })
+  })
 })

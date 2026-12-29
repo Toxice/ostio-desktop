@@ -115,6 +115,14 @@ export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<
       return
     }
 
+    if (method === 'DELETE' && path.startsWith('/api/sessions/')) {
+      const id = decodeURIComponent(path.slice('/api/sessions/'.length))
+      state = { ...state, sessions: state.sessions.filter((s) => s.id !== id) }
+      res.statusCode = 200
+      res.end(JSON.stringify({}))
+      return
+    }
+
     if (method === 'POST' && path.startsWith('/api/')) {
       res.statusCode = 200
       res.end(JSON.stringify({}))

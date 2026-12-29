@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
@@ -103,6 +103,14 @@ describe('linkSessions', () => {
   })
 })
 
+// Prints the pid of its child, and both run until they are killed.
+const parentScript = `
+  const { spawn } = require('node:child_process');
+  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  console.log('CHILD_PID=' + child.pid);
+  setInterval(() => {}, 1000);
+`
+
 describe('terminal process lifecycle', () => {
   it('strips agent env vars from child environment and reports non-zero exit as broken', async () => {
     const dir = makeTempDir()
@@ -165,12 +173,6 @@ describe('terminal process lifecycle', () => {
     })
     managers.push(mgr)
 
-    const parentScript = `
-      const { spawn } = require('node:child_process');
-      const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
-      console.log('CHILD_PID=' + child.pid);
-      setInterval(() => {}, 1000);
-    `
 
     const term = await mgr.startTerminal({
       name: 'tree_test',
@@ -194,5 +196,50 @@ describe('terminal process lifecycle', () => {
       alive = false
     }
     expect(alive).toBe(false)
+  }, 15_000)
+
+  it('closes a running terminal with its children and takes it off the list', async () => {
+    let output = ''
+    const lists: TerminalInfo[][] = []
+    const mgr = createTerminalManager({
+      onData: (_id, data) => {
+        output += data
+      },
+      onChange: (list) => lists.push(list)
+    })
+    managers.push(mgr)
+    const term = await mgr.startTerminal({
+      name: 'close_test',
+      agentId: 'terminal',
+      folder: makeTempDir(),
+      commandOverride: process.execPath,
+      argsOverride: ['-e', parentScript]
+    })
+    await vi.waitFor(() => expect(output).toMatch(/CHILD_PID=\d+/), { timeout: 10_000 })
+    const childPid = Number(output.match(/CHILD_PID=(\d+)/)![1])
+
+    await mgr.closeTerminal(term.id)
+    expect(mgr.listTerminals()).toEqual([])
+    await vi.waitFor(() => expect(() => process.kill(childPid, 0)).toThrow(), { timeout: 5_000 })
+    await new Promise((r) => setTimeout(r, 300)) // the exit event comes late
+    expect(lists.at(-1)).toEqual([])
+    expect(mgr.hasRunning()).toBe(false)
+  }, 20_000)
+
+  it('takes an ended terminal off the list and ignores an unknown one', async () => {
+    const mgr = createTerminalManager()
+    managers.push(mgr)
+    const term = await mgr.startTerminal({
+      name: 'ended',
+      agentId: 'terminal',
+      folder: makeTempDir(),
+      commandOverride: process.execPath,
+      argsOverride: ['-e', 'process.exit(0)']
+    })
+    await vi.waitFor(() => expect(mgr.listTerminals()[0].state).toBe('exited'), { timeout: 10_000 })
+    await mgr.closeTerminal('nobody')
+    expect(mgr.listTerminals()).toHaveLength(1)
+    await mgr.closeTerminal(term.id)
+    expect(mgr.listTerminals()).toEqual([])
   }, 15_000)
 })

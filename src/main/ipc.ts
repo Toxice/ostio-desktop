@@ -1,12 +1,14 @@
 import { BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import type { Method } from './engine/client'
 import { EngineError } from './engine/find'
 import { detectAvailableAgents } from './terminals'
 import { changes as gitChanges, fileDiff as gitFileDiff } from './git'
 import type {
   ActionResult,
   AgentOption,
+  CloseTarget,
   ConfirmRequestForm,
   DesktopSettings,
   GitChangesResult,
@@ -33,7 +35,7 @@ export const BRIDGE_METHODS = [
   'startTerminal',
   'writeTerminal',
   'resizeTerminal',
-  'stopTerminal',
+  'closeSession',
   'getTerminalBuffer',
   'pickFolder',
   'openExternalTerminal',
@@ -76,7 +78,7 @@ function toActionError(err: unknown): ActionResult {
 }
 
 export interface BridgeDeps {
-  call: <T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown) => Promise<T>
+  call: <T = unknown>(method: Method, path: string, body?: unknown) => Promise<T>
   triggerNow: () => Promise<void>
   restart: () => Promise<void>
   getSettings?: () => DesktopSettings
@@ -84,7 +86,7 @@ export interface BridgeDeps {
   startTerminal?: (req: StartTerminalRequest) => Promise<TerminalInfo>
   writeTerminal?: (id: string, data: string) => void
   resizeTerminal?: (id: string, cols: number, rows: number) => void
-  stopTerminal?: (id: string) => Promise<void>
+  closeTerminal?: (id: string) => Promise<void>
   getTerminalBuffer?: (id: string) => string
   isKnownFolder?: (folder: string) => boolean
 }
@@ -101,6 +103,7 @@ export interface BridgeHandlers {
   chooseFiles: (id: string, choice: SendChoice) => Promise<ActionResult>
   confirmRequest: (id: string, form: ConfirmRequestForm) => Promise<ActionResult>
   refuseRequest: (id: string) => Promise<ActionResult>
+  closeSession: (target: CloseTarget) => Promise<ActionResult>
 }
 
 export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
@@ -213,6 +216,39 @@ export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
     async refuseRequest(id: string): Promise<ActionResult> {
       if (!isSafeId(id)) return invalidArg('Invalid connection request identifier.')
       return runPost(`/api/requests/${encodeURIComponent(id)}/refuse`)
+    },
+
+    async closeSession(target: CloseTarget): Promise<ActionResult> {
+      const { terminalId, sessionId } = target ?? {}
+      if (
+        (terminalId === undefined && sessionId === undefined) ||
+        (terminalId !== undefined && !isSafeId(terminalId)) ||
+        (sessionId !== undefined && !isSafeId(sessionId))
+      ) {
+        return invalidArg('Invalid session identifier.')
+      }
+      try {
+        // The terminal first: the hooks of a running agent still write to the hub.
+        if (terminalId) await deps.closeTerminal?.(terminalId)
+      } catch (err) {
+        return toActionError(err)
+      }
+      if (!sessionId) return { ok: true }
+      try {
+        await deps.call('DELETE', `/api/sessions/${encodeURIComponent(sessionId)}`)
+      } catch (err) {
+        if (!(err instanceof EngineError && err.code === 'not_shared')) {
+          return terminalId
+            ? {
+                ok: false,
+                message: 'The session is closed, but it is still shared in Ostio.',
+                fix: 'Start the hub again, then select Stop sharing.'
+              }
+            : toActionError(err)
+        }
+      }
+      await deps.triggerNow()
+      return { ok: true }
     }
   }
 }
@@ -342,17 +378,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     }
   )
 
-  ipcMain.handle('ostio:stopTerminal', async (_e, id: string): Promise<ActionResult> => {
-    if (!deps.stopTerminal || !isSafeId(id)) {
-      return invalidArg('Invalid terminal identifier.')
-    }
-    try {
-      await deps.stopTerminal(id)
-      return { ok: true }
-    } catch (err) {
-      return toActionError(err)
-    }
-  })
+  ipcMain.handle('ostio:closeSession', (_e, target: CloseTarget) => handlers.closeSession(target))
 
   ipcMain.handle('ostio:getTerminalBuffer', (_e, id: string): string => {
     if (!deps.getTerminalBuffer || !isSafeId(id)) return ''

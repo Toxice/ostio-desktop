@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   Bridge,
+  CloseTarget,
   ConfirmRequestForm,
   Connection,
   DesktopSettings,
@@ -60,7 +61,7 @@ const bridge: Bridge = {
   writeTerminal: (id: string, data: string) => ipcRenderer.invoke('ostio:writeTerminal', id, data),
   resizeTerminal: (id: string, cols: number, rows: number) =>
     ipcRenderer.invoke('ostio:resizeTerminal', id, cols, rows),
-  stopTerminal: (id: string) => ipcRenderer.invoke('ostio:stopTerminal', id),
+  closeSession: (target: CloseTarget) => ipcRenderer.invoke('ostio:closeSession', target),
   getTerminalBuffer: (id: string) => ipcRenderer.invoke('ostio:getTerminalBuffer', id),
   onTerminals(cb) {
     const listener = (_event: Electron.IpcRendererEvent, terminals: TerminalInfo[]) => {

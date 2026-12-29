@@ -45,8 +45,10 @@ export async function detectEngineCapabilities(binary = engineBinary()): Promise
   }
 }
 
+export type Method = 'GET' | 'POST' | 'DELETE'
+
 export interface EngineClient {
-  call<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T>
+  call<T = unknown>(method: Method, path: string, body?: unknown): Promise<T>
 }
 
 interface RawErrorEnvelope {
@@ -59,7 +61,7 @@ interface RawErrorEnvelope {
 
 export function createClient(dir: string): EngineClient {
   return {
-    async call<T = unknown>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+    async call<T = unknown>(method: Method, path: string, body?: unknown): Promise<T> {
       // Re-verify hub.lock before every request so X-Ostio-Hub is never sent to a port hijacker.
       const endpoint = findEngine(dir)
       if (!endpoint) {
