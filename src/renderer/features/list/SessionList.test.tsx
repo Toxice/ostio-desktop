@@ -38,6 +38,20 @@ const sampleRows: Row[] = [
 ]
 
 describe('SessionList and TitleBar', () => {
+  it('draws the Ostio mark: two nodes joined by a curve, with a bar on top', () => {
+    const { container } = render(
+      <TitleBar
+        waitingCount={0}
+        sidebarCollapsed={false}
+        onToggleSidebar={() => {}}
+        onJumpWaiting={() => {}}
+      />
+    )
+    const logo = container.querySelector('.titlebar-logo')
+    expect(logo?.querySelectorAll('circle')).toHaveLength(2)
+    expect(logo?.querySelectorAll('path')).toHaveLength(2)
+  })
+
   it('hides Needs you section and title-bar count badge when nothing is waiting', () => {
     render(
       <div>

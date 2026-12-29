@@ -33,7 +33,7 @@ app.whenReady().then(() => {
 
   const showMainWindow = () => {
     if (!mainWindow || mainWindow.isDestroyed()) {
-      attachWindow(createWindow())
+      attachWindow(createWindow(resourcesDir))
       return
     }
     if (mainWindow.isMinimized()) mainWindow.restore()
@@ -248,7 +248,7 @@ app.whenReady().then(() => {
     }
   })
 
-  attachWindow(createWindow())
+  attachWindow(createWindow(resourcesDir))
   void bootEngine()
 
   app.on('activate', () => {

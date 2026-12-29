@@ -1,6 +1,7 @@
 import { Menu, Tray, nativeImage } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { appIconPath } from './icons'
 
 export interface AppTrayOptions {
   resourcesDir: string
@@ -17,7 +18,7 @@ export interface AppTray {
 function loadTrayIcon(resourcesDir: string) {
   const candidates = [
     join(resourcesDir, 'trayTemplate.png'),
-    join(resourcesDir, 'icon.png')
+    appIconPath(resourcesDir, process.platform)
   ]
   for (const candidate of candidates) {
     if (existsSync(candidate)) {

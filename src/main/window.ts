@@ -5,6 +5,7 @@ import {
   type BrowserWindowConstructorOptions
 } from 'electron'
 import { join } from 'node:path'
+import { appIconPath } from './icons'
 import { clampBoundsToDisplays, loadSettings, saveSettings } from './store'
 import type { DesktopSettings } from '../shared/types'
 
@@ -47,7 +48,7 @@ function isAllowedNavigation(targetUrl: string): boolean {
   }
 }
 
-export function createWindow(): BrowserWindow {
+export function createWindow(resourcesDir: string): BrowserWindow {
   const isMac = process.platform === 'darwin'
   const settings = loadSettings()
   nativeTheme.themeSource = settings.theme
@@ -60,6 +61,7 @@ export function createWindow(): BrowserWindow {
 
   const options: BrowserWindowConstructorOptions = {
     title: 'Actum',
+    icon: appIconPath(resourcesDir, process.platform),
     width: initialBounds.width,
     height: initialBounds.height,
     ...(typeof initialBounds.x === 'number' && typeof initialBounds.y === 'number'

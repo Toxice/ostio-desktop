@@ -10,7 +10,7 @@ export interface TitleBarProps {
   onOpenSettings?: () => void
 }
 
-function ActumLogo() {
+function OstioLogo() {
   return (
     <svg
       width="16"
@@ -20,13 +20,12 @@ function ActumLogo() {
       aria-hidden="true"
       className="titlebar-logo"
     >
-      <path
-        d="M2 3.5L6 8L2 12.5M14 3.5L10 8L14 12.5"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2 8H3.4C4.6 8 4.7 5.6 6 5.6C7.5 5.6 8.5 10.4 10 10.4C11.3 10.4 11.4 8 12.6 8H14" />
+        <path d="M9.1 3L6.9 13" />
+      </g>
+      <circle cx="2.1" cy="8" r="2" fill="currentColor" />
+      <circle cx="13.9" cy="8" r="2" fill="currentColor" />
     </svg>
   )
 }
@@ -55,7 +54,7 @@ export function TitleBar({
           className="no-drag"
         />
         <span className="titlebar-brand">
-          <ActumLogo />
+          <OstioLogo />
           <span className="titlebar-wordmark">Actum</span>
         </span>
         {waitingCount > 0 ? (
