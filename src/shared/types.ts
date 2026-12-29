@@ -301,4 +301,5 @@ export interface Bridge {
   onTerminalData(cb: (id: string, data: string) => void): () => void
   pickFolder(): Promise<string | null>
   openExternalTerminal(folder: string): Promise<ActionResult>
+  openExternalUrl(url: string): Promise<ActionResult>
 }

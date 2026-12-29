@@ -10,6 +10,7 @@ import { Messages } from './features/messages/Messages'
 import { focusActiveComposer } from './features/messages/Composer'
 import { Jump, type JumpEntry } from './features/jump/Jump'
 import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
+import { TerminalTab } from './features/terminal/TerminalTab'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
 import type { AgentOption, StartTerminalRequest } from '../shared/types'
@@ -464,13 +465,15 @@ export function App() {
               return res ?? { ok: false, message: 'Bridge unavailable.', fix: '' }
             }}
           />
+        ) : tab === 'terminal' ? (
+          <TerminalTab
+            terminalId={currentRow.terminalId}
+            folder={currentRow.folder}
+            theme={document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'}
+          />
         ) : (
           <div className="empty-state">
-            <p className="empty-state-text">
-              {tab === 'terminal'
-                ? 'This session was started outside Actum Desktop.'
-                : 'No changes in this folder.'}
-            </p>
+            <p className="empty-state-text">No changes in this folder.</p>
           </div>
         )}
       </>

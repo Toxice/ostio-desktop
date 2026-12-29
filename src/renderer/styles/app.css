@@ -902,3 +902,17 @@
   line-height: var(--type-detail-line);
   color: var(--text-secondary);
 }
+
+/* Terminal host */
+.terminal-host {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: var(--space-2);
+  overflow: hidden;
+  background: var(--surface-canvas);
+}
+
+.terminal-host .xterm {
+  height: 100%;
+}

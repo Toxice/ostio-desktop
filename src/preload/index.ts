@@ -82,7 +82,8 @@ const bridge: Bridge = {
     }
   },
   pickFolder: () => ipcRenderer.invoke('actum:pickFolder'),
-  openExternalTerminal: (folder: string) => ipcRenderer.invoke('actum:openExternalTerminal', folder)
+  openExternalTerminal: (folder: string) => ipcRenderer.invoke('actum:openExternalTerminal', folder),
+  openExternalUrl: (url: string) => ipcRenderer.invoke('actum:openExternalUrl', url)
 }
 
 contextBridge.exposeInMainWorld('actum', bridge)

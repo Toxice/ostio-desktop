@@ -24,7 +24,8 @@ describe('IPC bridge handlers and argument validation', () => {
       'stopTerminal',
       'getTerminalBuffer',
       'pickFolder',
-      'openExternalTerminal'
+      'openExternalTerminal',
+      'openExternalUrl'
     ]
     expect([...BRIDGE_METHODS].sort()).toEqual([...allowed].sort())
   })

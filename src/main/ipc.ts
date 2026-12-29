@@ -1,4 +1,4 @@
-import { dialog, ipcMain } from 'electron'
+import { dialog, ipcMain, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { EngineError } from './engine/find'
@@ -34,7 +34,8 @@ export const BRIDGE_METHODS = [
   'stopTerminal',
   'getTerminalBuffer',
   'pickFolder',
-  'openExternalTerminal'
+  'openExternalTerminal',
+  'openExternalUrl'
 ] as const
 
 const SAFE_ID_RE = /^[A-Za-z0-9._:@-]+$/
@@ -390,6 +391,20 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
       return { ok: true }
     } catch (err) {
       return toActionError(err)
+    }
+  })
+
+  ipcMain.handle('actum:openExternalUrl', async (_e, rawUrl: string): Promise<ActionResult> => {
+    if (typeof rawUrl !== 'string') return invalidArg('Invalid URL.')
+    try {
+      const parsed = new URL(rawUrl)
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return { ok: false, message: 'Only http and https links can be opened.', fix: '' }
+      }
+      await shell.openExternal(parsed.toString())
+      return { ok: true }
+    } catch {
+      return invalidArg('Invalid URL.')
     }
   })
 
