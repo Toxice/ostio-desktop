@@ -5,6 +5,7 @@ import type { Method } from './engine/client'
 import type { createAgentSetup } from './engine/setup'
 import { EngineError } from './engine/find'
 import { detectAvailableAgents } from './terminals'
+import { refreshPath } from './path'
 import { changes as gitChanges, fileDiff as gitFileDiff } from './git'
 import type {
   ActionResult,
@@ -317,7 +318,10 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     return deps.saveSettings(patch && typeof patch === 'object' ? patch : {})
   })
 
-  ipcMain.handle('ostio:availableAgents', (): AgentOption[] => detectAvailableAgents())
+  ipcMain.handle('ostio:availableAgents', (): AgentOption[] => {
+    refreshPath()
+    return detectAvailableAgents()
+  })
 
   const noSetup: SetupResult = { ok: false, message: 'Unknown agent.', fix: '', output: '' }
   ipcMain.handle('ostio:agentLinks', () => deps.agentSetup?.links() ?? null)

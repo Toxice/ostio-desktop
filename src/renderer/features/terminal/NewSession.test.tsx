@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
@@ -193,10 +194,10 @@ describe('NewSession connects the agent', () => {
     }
     await open([claude, { ...claude, id: 'codex', name: 'Codex CLI', state: 'manual' }])
     fireEvent.change(screen.getByLabelText('Agent'), { target: { value: 'codex' } })
-    expect(screen.getByText('Ostio cannot connect Codex CLI by itself yet.')).toBeInTheDocument()
+    expect(screen.getByText(/^Ostio can start Codex CLI, but cannot connect it by itself yet\./)).toBeInTheDocument()
     expect(buttons()).toContain('Create session')
     fireEvent.change(screen.getByLabelText('Agent'), { target: { value: 'terminal' } })
-    expect(screen.queryByText(/Ostio cannot connect/)).toBeNull()
+    expect(screen.queryByText(/cannot connect it by itself/)).toBeNull()
   })
 
   it('waits for the answer when the user is faster, and then asks', async () => {
@@ -214,6 +215,58 @@ describe('NewSession connects the agent', () => {
     await click('Create session')
     await act(async () => answer([{ ...claude, state: 'on' }]))
     expect(quick.order).toEqual(['create'])
+  })
+})
+
+describe('NewSession without the agent of the user', () => {
+  const codex: AgentDefinition = { id: 'codex', name: 'Codex CLI', command: 'codex' }
+
+  async function look(answer: () => Promise<AgentDefinition[]>) {
+    const Dialog = () => {
+      const [agents, setAgents] = useState(available)
+      return (
+        <NewSession
+          open
+          agents={agents}
+          onLookAgain={async () => {
+            const list = await answer()
+            setAgents(list)
+            return list
+          }}
+          onCreate={async () => ({ ok: true as const })}
+          onClose={() => {}}
+        />
+      )
+    }
+    render(<Dialog />)
+    fireEvent.change(screen.getByLabelText('Session name'), { target: { value: 'kept' } })
+    fireEvent.click(screen.getByRole('button', { name: 'My agent is not here' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Look again' }))
+    })
+  }
+  const row = (name: string) => screen.getByText(name, { selector: '.look-name' }).closest('li')
+
+  it('says which agents it looks for, and finds one that was installed meanwhile', async () => {
+    await look(async () => [available[0], codex, available[1]])
+    expect(row('Claude Code')).toHaveTextContent('claude')
+    expect(row('Claude Code')).toHaveTextContent('Found')
+    expect(row('Gemini CLI')).toHaveTextContent('Not found')
+    expect(screen.queryByText('Plain terminal', { selector: '.look-name' })).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Found Codex CLI. You can choose it now.')
+    expect(screen.getByLabelText('Agent')).toHaveValue('codex')
+    expect(screen.getByLabelText('Session name')).toHaveValue('kept')
+  })
+
+  it('says so when nothing new is there, or when it could not look', async () => {
+    await look(async () => available)
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing new was found.')
+    expect(screen.getByLabelText('Agent')).toHaveValue('claude')
+    cleanup()
+    await look(async () => {
+      throw new Error('no answer')
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Could not look for agents. Try again.')
   })
 })
 

@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'rea
 import { Dialog } from '../../ui/Dialog'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
-import { computeWorktreePath, type AgentDefinition } from '../../../shared/agents'
+import { AGENTS, computeWorktreePath, type AgentDefinition } from '../../../shared/agents'
 import type { AgentLink, SetupResult, StartTerminalRequest } from '../../../shared/types'
 
 export interface NewSessionProps {
@@ -15,6 +15,8 @@ export interface NewSessionProps {
     req: StartTerminalRequest
   ) => Promise<{ ok: true } | { ok: false; message: string; fix: string }>
   onPickFolder?: () => Promise<string | null>
+  /** Looks for agents again, and gives `agents` and `links` anew. */
+  onLookAgain?: () => Promise<AgentDefinition[]>
   onClose: () => void
 }
 
@@ -28,6 +30,7 @@ export function NewSession({
   onConnect,
   onCreate,
   onPickFolder,
+  onLookAgain,
   onClose
 }: NewSessionProps) {
   const agentSelectId = useId()
@@ -178,6 +181,25 @@ export function NewSession({
           </select>
         </div>
 
+        {link?.state === 'manual' ? (
+          <p className="new-session-preview" role="status">
+            {`Ostio can start ${link.name}, but cannot connect it by itself yet. Its sessions cannot exchange messages with other agents until you connect it by hand.`}
+          </p>
+        ) : null}
+
+        {onLookAgain ? (
+          <MissingAgent
+            key={String(open)}
+            found={agents}
+            disabled={submitting}
+            onLookAgain={onLookAgain}
+            onFound={(agent) => {
+              setAgentId(agent.id)
+              setError(null)
+            }}
+          />
+        ) : null}
+
         <div className="new-session-folder-row">
           <Field
             label="Folder"
@@ -240,10 +262,6 @@ export function NewSession({
             </details>
           </div>
         ) : null}
-        {link?.state === 'manual' ? (
-          <p className="new-session-preview">{`Ostio cannot connect ${link.name} by itself yet.`}</p>
-        ) : null}
-
         {error ? (
           <>
             <p className="approval-error" role="alert">
@@ -274,6 +292,84 @@ export function NewSession({
         </div>
       </form>
     </Dialog>
+  )
+}
+
+interface MissingAgentProps {
+  found: AgentDefinition[]
+  disabled: boolean
+  onLookAgain: () => Promise<AgentDefinition[]>
+  onFound: (agent: AgentDefinition) => void
+}
+
+function MissingAgent({ found, disabled, onLookAgain, onFound }: MissingAgentProps) {
+  const [shown, setShown] = useState(false)
+  const [looking, setLooking] = useState(false)
+  const [result, setResult] = useState('')
+  const isFound = (id: string) => found.some((a) => a.id === id)
+
+  if (!shown) {
+    return (
+      <Button
+        kind="plain"
+        className="look-toggle"
+        disabled={disabled}
+        onClick={() => setShown(true)}
+      >
+        My agent is not here
+      </Button>
+    )
+  }
+
+  const look = async () => {
+    setLooking(true)
+    setResult('')
+    try {
+      const added = (await onLookAgain()).filter((a) => !isFound(a.id))
+      setResult(
+        added.length > 0
+          ? `Found ${added.map((a) => a.name).join(' and ')}. You can choose it now.`
+          : 'Nothing new was found.'
+      )
+      if (added.length > 0) onFound(added[0])
+    } catch {
+      setResult('Could not look for agents. Try again.')
+    } finally {
+      setLooking(false)
+    }
+  }
+
+  return (
+    <section className="new-session-connect" aria-labelledby="look-title">
+      <h3 id="look-title" className="ui-field-label look-title">
+        Ostio looks for these agents
+      </h3>
+      <ul className="look-list">
+        {AGENTS.filter((a) => a.command).map((agent) => (
+          <li key={agent.id}>
+            <span className="look-command mono">{agent.command}</span>
+            <span className="look-name">{agent.name}</span>
+            <span className="look-state" data-found={isFound(agent.id) ? 'true' : undefined}>
+              {isFound(agent.id) ? 'Found' : 'Not found'}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="new-session-preview">
+        Is yours not found? Open a terminal, type its command from this list and press Enter. If the
+        terminal does not know the command either, install the agent again and let it add itself to
+        your PATH, the list of folders where your computer looks for programs.
+      </p>
+      <p className="new-session-preview">
+        An agent that is not in this list can still run in a plain terminal.
+      </p>
+      <div className="approval-actions">
+        <Button kind="plain" autoFocus disabled={looking || disabled} onClick={() => void look()}>
+          Look again
+        </Button>
+        <span role="status">{looking ? 'Looking...' : result}</span>
+      </div>
+    </section>
   )
 }
 

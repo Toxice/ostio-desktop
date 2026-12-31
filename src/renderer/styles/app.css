@@ -919,6 +919,47 @@
   margin: 0;
 }
 
+/* An agent that is not in the list */
+.look-toggle {
+  align-self: flex-start;
+}
+
+.look-title {
+  margin: 0;
+}
+
+.look-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.look-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 24px;
+}
+
+.look-command {
+  width: 64px;
+  font-size: var(--type-detail-size);
+  color: var(--text-secondary);
+}
+
+.look-name {
+  flex: 1;
+}
+
+.look-state {
+  color: var(--text-muted);
+}
+
+.look-state[data-found="true"] {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .new-session-actions {
   display: flex;
   justify-content: flex-end;

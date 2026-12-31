@@ -289,13 +289,21 @@ export function App() {
     [setReadPosition]
   )
 
-  const handleNewSession = useCallback(() => {
-    void window.ostio?.availableAgents().then((list) => {
-      if (list.length > 0) setAvailableAgents(list)
-    })
-    setAgentLinks(window.ostio?.agentLinks().then((list) => list ?? []) ?? null)
-    setNewSessionOpen(true)
+  const handleLookForAgents = useCallback(async () => {
+    const bridge = window.ostio
+    if (!bridge) return []
+    // Looking comes first: it may find the folder in which `ostio setup` finds the agent.
+    const found = bridge.availableAgents()
+    setAgentLinks(found.then(() => bridge.agentLinks()).then((links) => links ?? []))
+    const list = await found
+    if (list.length > 0) setAvailableAgents(list)
+    return list
   }, [])
+
+  const handleNewSession = useCallback(() => {
+    void handleLookForAgents().catch(() => {}) // the list from before stays
+    setNewSessionOpen(true)
+  }, [handleLookForAgents])
 
   const loadAgentLinks = useCallback(async () => (await window.ostio?.agentLinks()) ?? null, [])
   const handleConnectAgent = useCallback(
@@ -807,6 +815,7 @@ export function App() {
         links={agentLinks}
         onConnect={handleConnectAgent}
         onCreate={handleCreateSession}
+        onLookAgain={handleLookForAgents}
         onPickFolder={() => window.ostio?.pickFolder() ?? Promise.resolve(null)}
         onClose={() => setNewSessionOpen(false)}
       />
