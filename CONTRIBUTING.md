@@ -31,6 +31,19 @@ npm run test:e2e
 
 Add a test for what you fix or add. The same checks run on Windows, macOS and Linux for every pull request.
 
+### With real agents
+
+These tests start Claude Code and Antigravity in the app, let one write to the other, and press Allow. They run only on your computer, never in the pull request checks, and **use your own accounts and usage**.
+
+```bash
+npm run build:cli
+npm run test:agents
+```
+
+- You need the source of [ostio-cli](https://github.com/Toxice/ostio-cli) in a folder next to this one, and at least one of the two agents, signed in. Antigravity also needs its Ostio plugin.
+- `OSTIO_TEST_AGENTS=claude` uses only that agent. `OSTIO_TEST_CLAUDE_MODEL` picks another model than Haiku.
+- The tests have a hub of their own and say yes only to `ostio` commands such as `share`, `send` and `read`. Any other question from an agent stops the test and shows its screen.
+
 ## A few rules
 
 - **Only the user allows a message.** No setting, shortcut or command may do it for them.
