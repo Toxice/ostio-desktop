@@ -198,6 +198,48 @@ describe('MessageApproval', () => {
     expect(allow).toHaveBeenCalledWith('t2', ['m1'])
   })
 
+  it('starts the wait again, and does not stay disabled, when the receiver begins to act without asking', async () => {
+    const allow = vi.fn(async () => ({ ok: true as const }))
+    window.ostio = makeMockBridge({ allow })
+    const item: Waiting = {
+      kind: 'message',
+      id: 'message:t9',
+      at: '2026-12-29T10:00:00Z',
+      talk: {
+        id: 't9',
+        a: 'auth_fix',
+        b: 'api_work',
+        state: 'asked',
+        each_time: false,
+        stopped: false,
+        hour: 1,
+        messages: []
+      },
+      messages: [
+        { id: 'm1', from: 'auth_fix', text: 'Which header?', at: '2026-12-29T10:00:00Z', state: 'held' }
+      ]
+    }
+    const allowBtn = () => screen.getByRole('button', { name: 'Allow' })
+    const wait = () => act(async () => void vi.advanceTimersByTime(1000))
+
+    const { rerender } = render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
+    await wait()
+    expect(allowBtn()).toBeEnabled()
+
+    const blind = baseSessions.map((s) => (s.name === 'api_work' ? { ...s, blind: true } : s))
+    rerender(<ApprovalCard item={item} sessions={blind} storage={[]} />)
+    expect(allowBtn()).toBeDisabled()
+    await wait()
+    expect(allowBtn()).toBeEnabled()
+
+    // The new risk still needs its second yes
+    await act(async () => void fireEvent.click(allowBtn()))
+    expect(allow).not.toHaveBeenCalled()
+    await wait()
+    await act(async () => void fireEvent.click(allowBtn()))
+    expect(allow).toHaveBeenCalledWith('t9', ['m1'])
+  })
+
   it.each([
     ['Hebrew', 'שלום עולם', 'שלום עולם'],
     ['Arabic', 'مرحبا بالعالم', 'مرحبا بالعالم'],

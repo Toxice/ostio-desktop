@@ -97,7 +97,7 @@ export function MessageApproval({
 
   useEffect(() => {
     checkScrolledToEnd()
-  }, [checkScrolledToEnd, idsKey, talk.id])
+  }, [checkScrolledToEnd, idsKey, risky, talk.id])
 
   // Schedule a single timer to wake exactly when the 1-second reading wait completes
   useEffect(() => {
