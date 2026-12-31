@@ -78,6 +78,10 @@ jobs:
         env:
           OSTIO_CLI_REPO: ${{ github.workspace }}/ostio-cli
 
+      - name: Packaged app with its own hub (Windows)
+        if: matrix.platform == 'win'
+        run: npm run test:packaged
+
       - name: Upload installer artifacts
         uses: actions/upload-artifact@v4
         with:

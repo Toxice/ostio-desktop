@@ -45,11 +45,20 @@ test.describe('app window startup and security', () => {
     expect(popupResult).toBe(true)
     expect(app.windows()).toHaveLength(1)
 
-    // Direct navigation to https://example.com is blocked
+    // Direct navigation to https://example.com is blocked by the app, not by a slow network
+    const navigation = app.evaluate(
+      ({ BrowserWindow }) =>
+        new Promise((done) => {
+          // Added last, so it runs after the listener of the app
+          BrowserWindow.getAllWindows()[0].webContents.once('will-navigate', (event, url) =>
+            done({ url, blocked: event.defaultPrevented })
+          )
+        })
+    )
     await page.evaluate(() => {
       window.location.href = 'https://example.com'
     })
-    await page.waitForTimeout(300)
+    expect(await navigation).toEqual({ url: 'https://example.com/', blocked: true })
     expect(page.url()).toBe(initialUrl)
   })
 })

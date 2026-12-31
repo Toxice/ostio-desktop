@@ -4,8 +4,8 @@ import { test, expect, emptyState } from './fixtures'
 
 const shotsDir = resolve(__dirname, '../../test-results/looks')
 
-test.describe('looks, scaling, and streaming responsiveness', () => {
-  test('captures dark/light layouts at 900x600, 1280x800, and 100%/125%/150% scaling with no wrapped labels', async ({ launch }) => {
+test.describe('looks, scaling, and typing while messages stream in', () => {
+  test('no wrapped tab labels at 900x600 and 1280x800, composer visible at 100%/125%/150%, and typing keeps every letter', async ({ launch }) => {
     mkdirSync(shotsDir, { recursive: true })
 
     const initialMessages = Array.from({ length: 100 }, (_, i) => ({
@@ -91,13 +91,14 @@ test.describe('looks, scaling, and streaming responsiveness', () => {
             Math.round(el.getBoundingClientRect().height)
           )
         )
+        expect(tabHeights).toHaveLength(3)
         for (const th of tabHeights) {
           expect(th).toBeLessThanOrEqual(42)
         }
       }
     }
 
-    // Check 100%, 125%, 150% scaling: composer stays visible and typing stays smooth while messages stream
+    const composer = page.getByPlaceholder('Message both agents')
     for (const zoom of [1, 1.25, 1.5]) {
       await app.evaluate(
         ({ BrowserWindow }, z) => {
@@ -108,6 +109,7 @@ test.describe('looks, scaling, and streaming responsiveness', () => {
         zoom
       )
       await page.waitForTimeout(80)
+      await expect(composer, `composer at ${zoom * 100}%`).toBeInViewport({ ratio: 1 })
       await page.screenshot({ path: join(shotsDir, `scale-${Math.round(zoom * 100)}.png`) })
     }
 
@@ -115,7 +117,6 @@ test.describe('looks, scaling, and streaming responsiveness', () => {
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1)
     })
-    const composer = page.getByPlaceholder('Message both agents')
     await composer.click()
 
     let counter = 101

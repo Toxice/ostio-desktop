@@ -1,40 +1,43 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createBridgeHandlers, BRIDGE_METHODS } from './ipc'
+import { createBridgeHandlers, registerIpcHandlers, BRIDGE_METHODS } from './ipc'
+import { createClient } from './engine/client'
 import { EngineError } from './engine/find'
+import { startFakeEngine } from '../../test/fake-engine'
+
+const electron = vi.hoisted(() => ({
+  handlers: [] as string[],
+  exposed: [] as Array<[string, Record<string, () => unknown>]>,
+  invoke: vi.fn<(channel: string) => void>()
+}))
+vi.mock('electron', () => ({
+  ipcMain: { handle: (channel: string) => electron.handlers.push(channel) },
+  ipcRenderer: { invoke: electron.invoke },
+  contextBridge: {
+    exposeInMainWorld: (name: string, api: Record<string, () => unknown>) => electron.exposed.push([name, api])
+  },
+  BrowserWindow: {},
+  dialog: {},
+  Menu: {},
+  shell: {}
+}))
 
 describe('IPC bridge handlers and argument validation', () => {
-  it('exposes only named action methods and no raw path or URL method', () => {
-    const allowed = [
-      'restartEngine',
-      'allow',
-      'allowEach',
-      'refuse',
-      'pause',
-      'goOn',
-      'setAfterTurn',
-      'write',
-      'chooseFiles',
-      'confirmRequest',
-      'refuseRequest',
-      'getSettings',
-      'saveSettings',
-      'availableAgents',
-      'agentLinks',
-      'connectAgent',
-      'disconnectAgent',
-      'startTerminal',
-      'writeTerminal',
-      'resizeTerminal',
-      'closeSession',
-      'getTerminalBuffer',
-      'pickFolder',
-      'openExternalTerminal',
-      'openExternalUrl',
-      'gitChanges',
-      'gitFileDiff',
-      'showSessionMenu'
-    ]
-    expect([...BRIDGE_METHODS].sort()).toEqual([...allowed].sort())
+  it('gives the window one handler per method of the bridge, and nothing else', async () => {
+    await import('../preload/index')
+    registerIpcHandlers({} as Parameters<typeof registerIpcHandlers>[0])
+    expect([...electron.handlers].sort()).toEqual(BRIDGE_METHODS.map((m) => `ostio:${m}`).sort())
+
+    const [name, bridge] = electron.exposed[0]
+    expect(electron.exposed).toHaveLength(1)
+    expect(name).toBe('ostio')
+    const events = ['onState', 'onConnection', 'onTerminals', 'onTerminalData', 'onOpenWaiting']
+    expect(Object.keys(bridge).sort()).toEqual([...BRIDGE_METHODS, ...events].sort())
+
+    for (const method of BRIDGE_METHODS) {
+      electron.invoke.mockClear()
+      bridge[method]()
+      expect(electron.invoke.mock.calls.map((c) => c[0])).toEqual([`ostio:${method}`])
+    }
   })
 
   it('rejects wrong argument types and path-traversal IDs in the main process', async () => {
@@ -83,6 +86,40 @@ describe('IPC bridge handlers and argument validation', () => {
     expect(ok).toEqual({ ok: true })
     expect(call).toHaveBeenCalledWith('POST', '/api/talks/talk-1/allow', { seen: ['m1', 'm2'] })
     expect(triggerNow).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('what each action asks of the hub', () => {
+  type Handlers = ReturnType<typeof createBridgeHandlers>
+  const form = { allowed: ['ask'], sessions: ['claude:1'], per_hour: 60, back: true }
+
+  it.each<[string, (h: Handlers) => Promise<unknown>, string, unknown]>([
+    ['allow', (h) => h.allow('t1', ['m1']), 'POST /api/talks/t1/allow', { seen: ['m1'] }],
+    ['allowEach', (h) => h.allowEach('t1', ['m1']), 'POST /api/talks/t1/each', { seen: ['m1'] }],
+    ['refuse', (h) => h.refuse('t1'), 'POST /api/talks/t1/refuse', {}],
+    ['pause', (h) => h.pause('t1'), 'POST /api/talks/t1/pause', {}],
+    ['goOn', (h) => h.goOn('t1'), 'POST /api/talks/t1/go_on', {}],
+    ['setAfterTurn', (h) => h.setAfterTurn('t1', true), 'POST /api/talks/t1/delivery', { after_turn_only: true }],
+    ['write', (h) => h.write('t1', 'hi'), 'POST /api/talks/t1/write', { text: 'hi' }],
+    [
+      'chooseFiles',
+      (h) => h.chooseFiles('f1', { mode: 's3', profile: 'p', remember: true }),
+      'POST /api/files/pending/f1/choose',
+      { mode: 's3', profile: 'p', remember: true }
+    ],
+    ['confirmRequest', (h) => h.confirmRequest('r1', form), 'POST /api/requests/r1/confirm', form],
+    ['refuseRequest', (h) => h.refuseRequest('r1'), 'POST /api/requests/r1/refuse', {}],
+    ['closeSession', (h) => h.closeSession({ sessionId: 'claude:1' }), 'DELETE /api/sessions/claude%3A1', undefined]
+  ])('%s', async (_name, act, route, body) => {
+    const fake = await startFakeEngine()
+    try {
+      const { call } = createClient(fake.dir)
+      const handlers = createBridgeHandlers({ call, triggerNow: async () => {}, restart: async () => {} })
+      expect(await act(handlers)).toEqual({ ok: true })
+      expect(fake.calls.map((c) => [`${c.method} ${c.path}`, c.body])).toEqual([[route, body]])
+    } finally {
+      await fake.stop()
+    }
   })
 })
 

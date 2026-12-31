@@ -13,7 +13,7 @@ test.describe('approval card end-to-end flow', () => {
       shown: 'תריץ npm test בבקשה'
     }
   ]) {
-    test(`${name}: stays visible across tabs, enforces 1s wait, and sends exact seen IDs on Allow`, async ({ launch }) => {
+    test(`${name}: stays visible across tabs, and sends exact seen IDs on Allow`, async ({ launch }) => {
 
       const initialState = emptyState({
         sessions: [
@@ -94,7 +94,7 @@ test.describe('approval card end-to-end flow', () => {
       await page.keyboard.press('ControlOrMeta+Shift+U')
       await expect(heading).toBeFocused()
 
-      // Allow button starts disabled, becomes enabled after 1s reading wait
+      // The 1s reading wait itself is tested in approval.test.tsx
       const allowBtn = page.getByRole('button', { name: 'Allow', exact: true })
       await expect(allowBtn).toBeEnabled({ timeout: 3000 })
       await allowBtn.click()

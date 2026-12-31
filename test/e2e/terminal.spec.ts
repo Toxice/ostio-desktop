@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, emptyState } from './fixtures'
 
@@ -6,6 +6,14 @@ test.describe('terminal tab end-to-end', () => {
   test('echoes typed text, preserves output across tabs, routes Ctrl+N/Escape to terminal and Ctrl+Shift+U/M to app', async ({ home, launch }) => {
     const workDir = join(home, 'work')
     mkdirSync(workDir)
+    // Says which keys the terminal gets
+    writeFileSync(
+      join(workDir, 'keys.js'),
+      `process.stdin.setRawMode(true)
+process.stdin.on('data', (keys) => console.log('KEYS ' + [...keys]))
+console.log('KEYS ready')
+`
+    )
 
     const { page } = await launch({
       initialState: emptyState({
@@ -50,15 +58,16 @@ test.describe('terminal tab end-to-end', () => {
     await page.getByRole('tab', { name: 'Terminal' }).click()
     await expect(termHost).toContainText('OSTIO_TERM_ECHO_42', { timeout: 5_000 })
 
-    // Focus terminal: Ctrl+N and Escape must NOT open New session dialog
+    // Focus terminal: Ctrl+N and Escape go to the program in it, and Ctrl+N opens no dialog
     await termHost.click()
+    await page.keyboard.type('node keys.js')
+    await page.keyboard.press('Enter')
+    await expect(termHost).toContainText('KEYS ready', { timeout: 10_000 })
     await page.keyboard.press('Control+n')
-    await page.waitForTimeout(150)
+    await expect(termHost).toContainText('KEYS 14')
     await expect(page.getByRole('dialog', { name: 'New session' })).toBeHidden()
-
     await page.keyboard.press('Escape')
-    await page.waitForTimeout(100)
-    await expect(termHost).toBeVisible()
+    await expect(termHost).toContainText('KEYS 27')
 
     // Ctrl+Shift+U reaches the app and focuses approval heading
     await page.keyboard.press('Control+Shift+U')

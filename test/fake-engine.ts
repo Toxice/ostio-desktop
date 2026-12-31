@@ -9,6 +9,15 @@ import type { EngineState } from '../src/shared/types'
 
 export { emptyState }
 
+// What the app may call. The real routes are in internal/hub of the CLI: control.go, talk_routes.go, file_routes.go.
+const ROUTES = [
+  /^GET \/api\/state$/,
+  /^DELETE \/api\/sessions\/[^/]+$/,
+  /^POST \/api\/talks\/[^/]+\/(allow|each|refuse|pause|go_on|delivery|write)$/,
+  /^POST \/api\/files\/pending\/[^/]+\/choose$/,
+  /^POST \/api\/requests\/[^/]+\/(confirm|refuse)$/
+]
+
 export interface FakeEngineCall {
   method: string
   path: string
@@ -100,6 +109,16 @@ export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<
     }
     calls.push(call)
 
+    if (!ROUTES.some((route) => route.test(`${method} ${path}`))) {
+      res.statusCode = 404
+      res.end(
+        JSON.stringify({
+          error: { code: 'not_found', message: 'there is nothing here', fix: 'check the address' }
+        })
+      )
+      return
+    }
+
     if (options.onCall) {
       const override = options.onCall(call)
       if (override) {
@@ -109,32 +128,19 @@ export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<
       }
     }
 
-    if (method === 'GET' && path === '/api/state') {
+    if (method === 'GET') {
       res.statusCode = 200
       res.end(JSON.stringify(state))
       return
     }
 
-    if (method === 'DELETE' && path.startsWith('/api/sessions/')) {
+    if (method === 'DELETE') {
       const id = decodeURIComponent(path.slice('/api/sessions/'.length))
       state = { ...state, sessions: state.sessions.filter((s) => s.id !== id) }
-      res.statusCode = 200
-      res.end(JSON.stringify({}))
-      return
     }
 
-    if (method === 'POST' && path.startsWith('/api/')) {
-      res.statusCode = 200
-      res.end(JSON.stringify({}))
-      return
-    }
-
-    res.statusCode = 404
-    res.end(
-      JSON.stringify({
-        error: { code: 'not_found', message: 'Not found', fix: '' }
-      })
-    )
+    res.statusCode = 200
+    res.end(JSON.stringify({}))
   })
 
   await new Promise<void>((resolvePromise, reject) => {
