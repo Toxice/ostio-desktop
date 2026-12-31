@@ -924,6 +924,13 @@
   align-self: flex-start;
 }
 
+.look-help {
+  margin: 0;
+  font-size: var(--type-detail-size);
+  line-height: var(--type-detail-line);
+  color: var(--text-secondary);
+}
+
 .look-title {
   margin: 0;
 }
@@ -987,6 +994,20 @@
 
 .share-bar-text strong {
   font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* The step before the first message */
+.next-step-example {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+}
+
+.next-step-quote {
   color: var(--text-primary);
 }
 

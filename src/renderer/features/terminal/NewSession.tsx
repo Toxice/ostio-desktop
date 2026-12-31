@@ -182,7 +182,7 @@ export function NewSession({
         </div>
 
         {link?.state === 'manual' ? (
-          <p className="new-session-preview" role="status">
+          <p className="look-help" role="status">
             {`Ostio can start ${link.name}, but cannot connect it by itself yet. Its sessions cannot exchange messages with other agents until you connect it by hand.`}
           </p>
         ) : null}
@@ -355,12 +355,12 @@ function MissingAgent({ found, disabled, onLookAgain, onFound }: MissingAgentPro
           </li>
         ))}
       </ul>
-      <p className="new-session-preview">
+      <p className="look-help">
         Is yours not found? Open a terminal, type its command from this list and press Enter. If the
         terminal does not know the command either, install the agent again and let it add itself to
         your PATH, the list of folders where your computer looks for programs.
       </p>
-      <p className="new-session-preview">
+      <p className="look-help">
         An agent that is not in this list can still run in a plain terminal.
       </p>
       <div className="approval-actions">

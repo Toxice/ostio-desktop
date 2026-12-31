@@ -8,6 +8,7 @@ import { SessionList } from './features/list/SessionList'
 import { CloseSession, closeKind, closeLabel, closeTarget } from './features/list/CloseSession'
 import { ApprovalCard } from './features/approval/ApprovalCard'
 import { Messages } from './features/messages/Messages'
+import { nextStep, NextStep } from './features/messages/NextStep'
 import { focusActiveComposer, insertIntoComposer } from './features/messages/Composer'
 import { Jump, type JumpEntry } from './features/jump/Jump'
 import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
@@ -594,6 +595,16 @@ export function App() {
     [setTab]
   )
 
+  const handlePutInTerminal = useCallback(
+    async (terminalId: string, text: string) => {
+      const res = await window.ostio?.writeTerminal(terminalId, text)
+      if (res && !res.ok) return `${res.message} ${res.fix}`.trim()
+      setTab('terminal')
+      return null
+    },
+    [setTab]
+  )
+
   const handleRestart = useCallback(async () => {
     setRestarting(true)
     setRestartError(null)
@@ -673,6 +684,20 @@ export function App() {
       )
     }
 
+    const step = nextStep(currentRow, rows, state?.talks.length ?? 0)
+    const showStep = (bar: boolean) =>
+      step ? (
+        <NextStep
+          key={currentRow.id}
+          row={currentRow}
+          step={step}
+          bar={bar}
+          onOpen={handleSelectSession}
+          onNew={handleNewSession}
+          onPut={(text) => handlePutInTerminal(currentRow.terminalId!, text)}
+        />
+      ) : null
+
     return (
       <>
         <div className="session-bar">
@@ -708,6 +733,7 @@ export function App() {
             }}
           />
         ) : null}
+        {tab === 'terminal' && currentRow.terminalId ? showStep(true) : null}
         {tab === 'messages' ? (
           <Messages
             sessionId={currentRow.id}
@@ -718,6 +744,7 @@ export function App() {
             onSelectTalk={(talkId) => setActiveTalk(currentRow.id, talkId)}
             canDelivery={can.delivery}
             windowFocused={windowFocused}
+            empty={showStep(false)}
             onMarkRead={handleMarkRead}
             onSendTerminal={async (termId, text) => {
               const res = await window.ostio?.writeTerminal(termId, `${text}\r`)

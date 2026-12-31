@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { latestVisibleMessageId, shouldClearUnread, visibleMessages } from '../../state/unread'
 import type { Talk } from '../../../shared/types'
 import { MessageRow } from './MessageRow'
@@ -16,6 +16,8 @@ export interface MessagesProps {
   onSelectTalk: (talkId: string) => void
   canDelivery: boolean
   windowFocused: boolean
+  /** Stands in for "No messages yet". */
+  empty?: ReactNode
   onMarkRead: (talkId: string, messageId: string) => void
   onSendTerminal?: (
     terminalId: string,
@@ -32,6 +34,7 @@ export function Messages({
   onSelectTalk,
   canDelivery,
   windowFocused,
+  empty,
   onMarkRead,
   onSendTerminal
 }: MessagesProps) {
@@ -100,9 +103,11 @@ export function Messages({
         ) : null}
 
         {visible.length === 0 ? (
-          <div className="messages-empty">
-            No messages yet. Agents&apos; messages to each other will appear here.
-          </div>
+          (empty ?? (
+            <div className="messages-empty">
+              No messages yet. Agents&apos; messages to each other will appear here.
+            </div>
+          ))
         ) : (
           visible.map((msg) => <MessageRow key={msg.id} message={msg} />)
         )}
