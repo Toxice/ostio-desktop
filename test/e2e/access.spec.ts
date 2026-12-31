@@ -1,12 +1,8 @@
-import { test, expect, _electron as electron } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { startFakeEngine, emptyState } from '../fake-engine'
-
-const appEntry = resolve(__dirname, '../../out/main/index.js')
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test, expect, emptyState } from './fixtures'
 
 function initGitRepoWithChange(dir: string): void {
   const git = (args: string[]) =>
@@ -15,6 +11,7 @@ function initGitRepoWithChange(dir: string): void {
       stdio: 'ignore',
       windowsHide: true
     })
+  mkdirSync(dir)
   git(['init'])
   writeFileSync(join(dir, 'index.ts'), 'export const x = 1\n', 'utf8')
   git(['add', '.'])
@@ -23,13 +20,11 @@ function initGitRepoWithChange(dir: string): void {
 }
 
 test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
-  test('passes axe with zero violations across screens in dark and light themes', async () => {
-    const repoDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-axe-repo-'))
-    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-axe-state-'))
-    const stateFile = join(stateDir, 'desktop-state.json')
+  test('passes axe with zero violations across screens in dark and light themes', async ({ home, launch }) => {
+    const repoDir = join(home, 'repo')
     initGitRepoWithChange(repoDir)
 
-    const fake = await startFakeEngine({
+    const { page } = await launch({
       initialState: emptyState({
         sessions: [
           {
@@ -73,75 +68,55 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       })
     })
 
-    const app = await electron.launch({
-      args: [appEntry],
-      env: {
-        ...process.env,
-        OSTIO_HUB_DIR: fake.dir,
-        OSTIO_DESKTOP_STATE: stateFile,
-        OSTIO_NO_AUTOSTART: '1'
-      }
-    })
+    await expect(page.getByRole('heading', { name: 'auth_fix wants to message api_work' })).toBeVisible()
 
-    try {
-      const page = await app.firstWindow()
-      await expect(page.getByRole('heading', { name: 'auth_fix wants to message api_work' })).toBeVisible()
+    for (const theme of ['dark', 'light'] as const) {
+      await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t
+      }, theme)
 
-      for (const theme of ['dark', 'light'] as const) {
-        await page.evaluate((t) => {
-          document.documentElement.dataset.theme = t
-        }, theme)
+      const runAxe = () =>
+        new AxeBuilder({ page })
+          .setLegacyMode(true)
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
 
-        const runAxe = () =>
-          new AxeBuilder({ page })
-            .setLegacyMode(true)
-            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-            .analyze()
+      // Messages + ApprovalCard
+      await page.getByRole('tab', { name: 'Messages' }).click()
+      const msgAudit = await runAxe()
+      expect(msgAudit.violations, `${theme} Messages`).toEqual([])
 
-        // Messages + ApprovalCard
-        await page.getByRole('tab', { name: 'Messages' }).click()
-        const msgAudit = await runAxe()
-        expect(msgAudit.violations, `${theme} Messages`).toEqual([])
+      // Diff tab
+      await page.getByRole('tab', { name: 'Diff' }).click()
+      await expect(page.locator('.diff-pane')).toBeVisible()
+      const diffAudit = await runAxe()
+      expect(diffAudit.violations, `${theme} Diff`).toEqual([])
 
-        // Diff tab
-        await page.getByRole('tab', { name: 'Diff' }).click()
-        await expect(page.locator('.diff-pane')).toBeVisible()
-        const diffAudit = await runAxe()
-        expect(diffAudit.violations, `${theme} Diff`).toEqual([])
+      // Settings dialog
+      await page.getByRole('button', { name: 'Settings' }).click()
+      await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
+      const settingsAudit = await runAxe()
+      expect(settingsAudit.violations, `${theme} Settings`).toEqual([])
+      await page.keyboard.press('Escape')
 
-        // Settings dialog
-        await page.getByRole('button', { name: 'Settings' }).click()
-        await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
-        const settingsAudit = await runAxe()
-        expect(settingsAudit.violations, `${theme} Settings`).toEqual([])
-        await page.keyboard.press('Escape')
+      // Close question
+      await page.getByRole('button', { name: 'Stop sharing' }).click()
+      await expect(page.getByRole('dialog', { name: 'Stop sharing api_work?' })).toBeVisible()
+      const closeAudit = await runAxe()
+      expect(closeAudit.violations, `${theme} Close`).toEqual([])
+      await page.keyboard.press('Escape')
 
-        // Close question
-        await page.getByRole('button', { name: 'Stop sharing' }).click()
-        await expect(page.getByRole('dialog', { name: 'Stop sharing api_work?' })).toBeVisible()
-        const closeAudit = await runAxe()
-        expect(closeAudit.violations, `${theme} Close`).toEqual([])
-        await page.keyboard.press('Escape')
-
-        // Jump dialog
-        await page.keyboard.press('ControlOrMeta+Shift+P')
-        await expect(page.getByRole('dialog', { name: 'Jump' })).toBeVisible()
-        const jumpAudit = await runAxe()
-        expect(jumpAudit.violations, `${theme} Jump`).toEqual([])
-        await page.keyboard.press('Escape')
-      }
-    } finally {
-      await app.close()
-      await fake.stop()
-      rmSync(repoDir, { recursive: true, force: true })
-      rmSync(stateDir, { recursive: true, force: true })
+      // Jump dialog
+      await page.keyboard.press('ControlOrMeta+Shift+P')
+      await expect(page.getByRole('dialog', { name: 'Jump' })).toBeVisible()
+      const jumpAudit = await runAxe()
+      expect(jumpAudit.violations, `${theme} Jump`).toEqual([])
+      await page.keyboard.press('Escape')
     }
   })
 
-  test('completes full keyboard-only path and announces new waiting items without moving focus', async () => {
-    const repoDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-kbd-repo-'))
-    const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-kbd-state-'))
-    const stateFile = join(stateDir, 'desktop-state.json')
+  test('completes full keyboard-only path and announces new waiting items without moving focus', async ({ home, launch }) => {
+    const repoDir = join(home, 'repo')
     initGitRepoWithChange(repoDir)
 
     const initialState = emptyState({
@@ -179,7 +154,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       ]
     })
 
-    const fake = await startFakeEngine({
+    const { page, fake } = await launch({
       initialState,
       onCall: (call) => {
         if (call.path === '/api/talks/talk-1/allow') {
@@ -201,73 +176,55 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       }
     })
 
-    const app = await electron.launch({
-      args: [appEntry],
-      env: {
-        ...process.env,
-        OSTIO_HUB_DIR: fake.dir,
-        OSTIO_DESKTOP_STATE: stateFile,
-        OSTIO_NO_AUTOSTART: '1'
-      }
-    })
+    const heading = page.getByRole('heading', { name: 'auth_fix wants to message api_work' })
+    await expect(heading).toBeVisible()
 
-    try {
-      const page = await app.firstWindow()
-      const heading = page.getByRole('heading', { name: 'auth_fix wants to message api_work' })
-      await expect(heading).toBeVisible()
+    // 1. Ctrl+Shift+U focuses heading (never Allow)
+    await page.keyboard.press('ControlOrMeta+Shift+U')
+    await expect(heading).toBeFocused()
 
-      // 1. Ctrl+Shift+U focuses heading (never Allow)
-      await page.keyboard.press('ControlOrMeta+Shift+U')
-      await expect(heading).toBeFocused()
+    // 2. Wait 1s for reading guard, Tab to Allow, press Enter
+    const allowBtn = page.getByRole('button', { name: 'Allow', exact: true })
+    await expect(allowBtn).toBeEnabled({ timeout: 3000 })
+    await allowBtn.focus()
+    await page.keyboard.press('Enter')
+    await expect(heading).toBeHidden({ timeout: 3000 })
 
-      // 2. Wait 1s for reading guard, Tab to Allow, press Enter
-      const allowBtn = page.getByRole('button', { name: 'Allow', exact: true })
-      await expect(allowBtn).toBeEnabled({ timeout: 3000 })
-      await allowBtn.focus()
-      await page.keyboard.press('Enter')
-      await expect(heading).toBeHidden({ timeout: 3000 })
+    // 3. Ctrl+Shift+M focuses composer, type and press Enter to write
+    await page.keyboard.press('ControlOrMeta+Shift+M')
+    const composer = page.getByPlaceholder('Message both agents')
+    await expect(composer).toBeFocused()
+    await page.keyboard.type('Looks good from keyboard')
+    await page.keyboard.press('Enter')
 
-      // 3. Ctrl+Shift+M focuses composer, type and press Enter to write
-      await page.keyboard.press('ControlOrMeta+Shift+M')
-      const composer = page.getByPlaceholder('Message both agents')
-      await expect(composer).toBeFocused()
-      await page.keyboard.type('Looks good from keyboard')
-      await page.keyboard.press('Enter')
+    await expect
+      .poll(() => fake.calls.some((c) => c.path === '/api/talks/talk-1/write'))
+      .toBe(true)
 
-      await expect
-        .poll(() => fake.calls.some((c) => c.path === '/api/talks/talk-1/write'))
-        .toBe(true)
-
-      // 4. New waiting item arrives -> polite aria-live updates WITHOUT moving focus from composer
-      fake.setState(
-        emptyState({
-          sessions: initialState.sessions,
-          talks: initialState.talks,
-          requests: [
-            {
-              id: 'req-live',
-              name: 'dana',
-              said_name: 'dana',
-              address: 'dana.example',
-              back_invite: false,
-              asked: '2026-12-29T10:05:00Z'
-            }
-          ]
-        })
-      )
-      await expect(page.locator('[aria-live="polite"]')).toContainText('dana wants to connect', {
-        timeout: 3000
+    // 4. New waiting item arrives -> polite aria-live updates WITHOUT moving focus from composer
+    fake.setState(
+      emptyState({
+        sessions: initialState.sessions,
+        talks: initialState.talks,
+        requests: [
+          {
+            id: 'req-live',
+            name: 'dana',
+            said_name: 'dana',
+            address: 'dana.example',
+            back_invite: false,
+            asked: '2026-12-29T10:05:00Z'
+          }
+        ]
       })
-      await expect(composer).toBeFocused()
+    )
+    await expect(page.locator('[aria-live="polite"]')).toContainText('dana wants to connect', {
+      timeout: 3000
+    })
+    await expect(composer).toBeFocused()
 
-      // 5. Alt+3 opens Diff tab by keyboard
-      await page.keyboard.press('Alt+3')
-      await expect(page.locator('.diff-pane')).toBeVisible()
-    } finally {
-      await app.close()
-      await fake.stop()
-      rmSync(repoDir, { recursive: true, force: true })
-      rmSync(stateDir, { recursive: true, force: true })
-    }
+    // 5. Alt+3 opens Diff tab by keyboard
+    await page.keyboard.press('Alt+3')
+    await expect(page.locator('.diff-pane')).toBeVisible()
   })
 })

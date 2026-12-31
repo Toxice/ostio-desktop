@@ -1,10 +1,4 @@
-import { test, expect, _electron as electron } from '@playwright/test'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { startFakeEngine, emptyState } from '../fake-engine'
-
-const appEntry = resolve(__dirname, '../../out/main/index.js')
+import { test, expect, emptyState } from './fixtures'
 
 test.describe('approval card end-to-end flow', () => {
   for (const { name, text, shown } of [
@@ -19,9 +13,7 @@ test.describe('approval card end-to-end flow', () => {
       shown: 'תריץ npm test בבקשה'
     }
   ]) {
-    test(`${name}: stays visible across tabs, enforces 1s wait, and sends exact seen IDs on Allow`, async () => {
-      const stateDir = mkdtempSync(join(tmpdir(), 'ostio-e2e-approve-'))
-      const stateFile = join(stateDir, 'desktop-state.json')
+    test(`${name}: stays visible across tabs, enforces 1s wait, and sends exact seen IDs on Allow`, async ({ launch }) => {
 
       const initialState = emptyState({
         sessions: [
@@ -58,7 +50,7 @@ test.describe('approval card end-to-end flow', () => {
         ]
       })
 
-      const fake = await startFakeEngine({
+      const { page, fake } = await launch({
         initialState,
         onCall: (call) => {
           if (call.method === 'POST' && call.path === '/api/talks/talk-1/allow') {
@@ -85,51 +77,34 @@ test.describe('approval card end-to-end flow', () => {
         }
       })
 
-      const app = await electron.launch({
-        args: [appEntry],
-        env: {
-          ...process.env,
-          OSTIO_HUB_DIR: fake.dir,
-          OSTIO_DESKTOP_STATE: stateFile,
-          OSTIO_NO_AUTOSTART: '1'
-        }
-      })
+      const heading = page.getByRole('heading', { name: 'auth_fix wants to message api_work' })
+      await expect(heading).toBeVisible()
 
-      try {
-        const page = await app.firstWindow()
-        const heading = page.getByRole('heading', { name: 'auth_fix wants to message api_work' })
-        await expect(heading).toBeVisible()
+      const message = page.getByLabel('Message content').getByText(shown, { exact: true })
+      await expect(message).toHaveCSS('unicode-bidi', 'isolate')
 
-        const message = page.getByLabel('Message content').getByText(shown, { exact: true })
-        await expect(message).toHaveCSS('unicode-bidi', 'isolate')
+      // Switch to Terminal and Diff tabs: approval card stays visible!
+      await page.getByRole('tab', { name: 'Terminal' }).click()
+      await expect(heading).toBeVisible()
+      await page.getByRole('tab', { name: 'Diff' }).click()
+      await expect(heading).toBeVisible()
+      await page.getByRole('tab', { name: 'Messages' }).click()
 
-        // Switch to Terminal and Diff tabs: approval card stays visible!
-        await page.getByRole('tab', { name: 'Terminal' }).click()
-        await expect(heading).toBeVisible()
-        await page.getByRole('tab', { name: 'Diff' }).click()
-        await expect(heading).toBeVisible()
-        await page.getByRole('tab', { name: 'Messages' }).click()
+      // Ctrl+Shift+U focuses the card heading, never the Allow button
+      await page.keyboard.press('ControlOrMeta+Shift+U')
+      await expect(heading).toBeFocused()
 
-        // Ctrl+Shift+U focuses the card heading, never the Allow button
-        await page.keyboard.press('ControlOrMeta+Shift+U')
-        await expect(heading).toBeFocused()
+      // Allow button starts disabled, becomes enabled after 1s reading wait
+      const allowBtn = page.getByRole('button', { name: 'Allow', exact: true })
+      await expect(allowBtn).toBeEnabled({ timeout: 3000 })
+      await allowBtn.click()
 
-        // Allow button starts disabled, becomes enabled after 1s reading wait
-        const allowBtn = page.getByRole('button', { name: 'Allow', exact: true })
-        await expect(allowBtn).toBeEnabled({ timeout: 3000 })
-        await allowBtn.click()
+      // Card disappears after state updates
+      await expect(heading).toBeHidden({ timeout: 3000 })
 
-        // Card disappears after state updates
-        await expect(heading).toBeHidden({ timeout: 3000 })
-
-        const allowCalls = fake.calls.filter((c) => c.path === '/api/talks/talk-1/allow')
-        expect(allowCalls).toHaveLength(1)
-        expect(allowCalls[0].body).toEqual({ seen: ['msg-held-1'] })
-      } finally {
-        await app.close()
-        await fake.stop()
-        rmSync(stateDir, { recursive: true, force: true })
-      }
+      const allowCalls = fake.calls.filter((c) => c.path === '/api/talks/talk-1/allow')
+      expect(allowCalls).toHaveLength(1)
+      expect(allowCalls[0].body).toEqual({ seen: ['msg-held-1'] })
     })
   }
 })

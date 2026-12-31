@@ -63,6 +63,16 @@ jobs:
         if: matrix.platform == 'linux'
         run: xvfb-run --auto-servernum npm run test:e2e
 
+      # Each failed test with its picture and trace: unpack it and run `npx playwright show-report <folder>`
+      - name: Upload the report of failed end-to-end tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-${{ matrix.platform }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Build installer (no publish)
         run: npm run dist
         env:

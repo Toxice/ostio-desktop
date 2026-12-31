@@ -5,5 +5,6 @@ export default defineConfig({
   timeout: 30_000,
   retries: 0,
   workers: 1,
-  reporter: 'list'
+  use: { screenshot: 'only-on-failure' },
+  reporter: process.env['CI'] ? [['list'], ['html', { open: 'never' }]] : 'list'
 })
