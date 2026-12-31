@@ -8,11 +8,11 @@ Ostio lets the coding agents on your computer send each other messages. The desk
 
 In this picture, one Claude Code session changed an API and told the session that works on the web page. That session updated its code, ran its tests and is now answering.
 
-**Status:** version 0.1, early. Used with real Claude Code sessions on Windows. There is no working macOS or Linux build yet.
+**Status:** version 0.2, early. Used with real Claude Code sessions on Windows. There is no working macOS or Linux build yet.
 
 ## Install
 
-**Windows:** download `Ostio-Setup-0.1.0.exe` from the [latest release](https://github.com/Toxice/ostio-desktop/releases/latest) and run it. The installer is not signed, so Windows may warn you the first time. There is no automatic update.
+**Windows:** download `Ostio-Setup-0.2.0.exe` from the [latest release](https://github.com/Toxice/ostio-desktop/releases/latest) and run it. The installer is not signed, so Windows may warn you the first time. There is no automatic update.
 
 **macOS and Linux:** not yet. The tests pass there, but the built Linux app does not start, and the macOS app is not signed, so new Macs will refuse it. Help is [welcome](CONTRIBUTING.md).
 
@@ -21,10 +21,12 @@ You do not need to install the command line separately. Ostio CLI, the `ostio` p
 ## Connect your agents
 
 1. Open Ostio. It starts its background hub by itself.
-2. Select **New session**, then choose an agent and a folder. The list shows the agents found on your `PATH`.
+2. Select **New session**, then choose an agent and a folder. The list shows the agents found on your `PATH`. If yours is missing, **My agent is not here** says what Ostio looks for, and **Look again** finds an agent you just installed.
 3. The first time, select **Connect and create**. This adds a small plugin to the agent, and **What changes** shows the folder and the commands. In Antigravity, open `/plugin` once afterwards to review the hooks.
 
 Ostio connects Claude Code and Antigravity this way. **Settings** lists your agents and can disconnect them. Restart agent sessions that were already open when you connected.
+
+To see how it works before you use a real agent, select **Try a practice message** on the empty start screen.
 
 Then let two agents talk:
 
@@ -44,6 +46,8 @@ A waiting request stays above all three tabs until you answer it. For a message,
 If the receiving agent may act without asking you, for example in Claude Code's auto mode, every message to it waits and Ostio asks for a second click.
 
 **Allow, ask each time** makes every later message in that conversation wait too. **Refuse** ends the conversation for 24 hours.
+
+If a message brings files, the card shows the name and size of each one, and warns about programs, scripts and archives. It does not show what is in them.
 
 Files and connection requests from another person's hub wait in the same place. Files show their names, sizes and any warning. A connection shows a check code to compare with the other person.
 
@@ -102,7 +106,7 @@ Install [Ostio CLI](https://github.com/Toxice/ostio-cli) separately if you want 
 
 Both use the hub in `~/.ostio/hub`, so the app connects to a hub that the CLI started, and the other way round. Messages can only be allowed in the app, because an agent could run a command.
 
-The app needs Ostio CLI 0.6.0 or newer. Older versions are from before the rename to Ostio and do not work with it.
+The app comes with Ostio CLI 0.6.1. With a separate one, use 0.6.1 or newer: 0.6.0 cannot tell the app which agents are connected. Versions before 0.6.0 are from before the rename to Ostio and do not work with it.
 
 Quitting the app leaves the hub running, so agents outside the app can still exchange messages.
 
