@@ -19,20 +19,25 @@ import {
   type Guard,
   type GuardAction
 } from '../../state/guard'
-import type { Message, Session, Talk } from '../../../shared/types'
+import type { Bridge, Message, Session, Talk } from '../../../shared/types'
+
+export type MessageAnswers = Pick<Bridge, 'allow' | 'allowEach' | 'refuse'>
 
 export interface MessageApprovalProps {
   talk: Talk
   messages: Message[]
   sessions: Session[]
   headingRef?: RefObject<HTMLHeadingElement | null>
+  /** Where the answer goes; the hub, unless this is practice. */
+  answers?: MessageAnswers
 }
 
 export function MessageApproval({
   talk,
   messages,
   sessions,
-  headingRef
+  headingRef,
+  answers = window.ostio
 }: MessageApprovalProps) {
   const ids = useMemo(() => messages.map((m) => m.id), [messages])
   const idsKey = ids.join('\0')
@@ -134,8 +139,8 @@ export function MessageApproval({
       try {
         const res =
           action === 'allow'
-            ? await window.ostio?.allow(talk.id, outcome.seen)
-            : await window.ostio?.allowEach(talk.id, outcome.seen)
+            ? await answers?.allow(talk.id, outcome.seen)
+            : await answers?.allowEach(talk.id, outcome.seen)
         if (res && !res.ok) {
           inFlightRef.current = false
           setPendingAction(false)
@@ -151,7 +156,7 @@ export function MessageApproval({
         })
       }
     },
-    [guard, pendingAction, talk.id]
+    [answers, guard, pendingAction, talk.id]
   )
 
   const handleActionKeyDown = (action: GuardAction) => (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -167,7 +172,7 @@ export function MessageApproval({
     setPendingAction(true)
     setError(null)
     try {
-      const res = await window.ostio?.refuse(talk.id)
+      const res = await answers?.refuse(talk.id)
       if (res && !res.ok) {
         inFlightRef.current = false
         setPendingAction(false)
@@ -181,7 +186,7 @@ export function MessageApproval({
         fix: 'Check that the Ostio hub is running and try again.'
       })
     }
-  }, [pendingAction, talk.id])
+  }, [answers, pendingAction, talk.id])
 
   const eachLabel = talk.each_time ? 'Allow, stop asking' : 'Allow, ask each time'
 

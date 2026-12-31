@@ -1,7 +1,7 @@
 import type { RefObject } from 'react'
 import type { Session, StorageProfile } from '../../../shared/types'
 import type { Waiting } from '../../state/waiting'
-import { MessageApproval } from './MessageApproval'
+import { MessageApproval, type MessageAnswers } from './MessageApproval'
 import { FileApproval } from './FileApproval'
 import { ConnectApproval } from './ConnectApproval'
 
@@ -10,9 +10,16 @@ export interface ApprovalCardProps {
   sessions: Session[]
   storage?: StorageProfile[]
   headingRef?: RefObject<HTMLHeadingElement | null>
+  answers?: MessageAnswers
 }
 
-export function ApprovalCard({ item, sessions, storage = [], headingRef }: ApprovalCardProps) {
+export function ApprovalCard({
+  item,
+  sessions,
+  storage = [],
+  headingRef,
+  answers
+}: ApprovalCardProps) {
   return (
     <section className="approval-card" aria-label="Approval required">
       {item.kind === 'message' ? (
@@ -21,6 +28,7 @@ export function ApprovalCard({ item, sessions, storage = [], headingRef }: Appro
           messages={item.messages}
           sessions={sessions}
           headingRef={headingRef}
+          answers={answers}
         />
       ) : item.kind === 'files' ? (
         <FileApproval send={item.send} storage={storage} headingRef={headingRef} />

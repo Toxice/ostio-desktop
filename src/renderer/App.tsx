@@ -15,6 +15,7 @@ import { TerminalTab } from './features/terminal/TerminalTab'
 import { DiffTab } from './features/diff/DiffTab'
 import { Settings, useResolvedTheme } from './features/settings/Settings'
 import { Agents } from './features/settings/Agents'
+import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
 import type {
@@ -79,6 +80,7 @@ export function App() {
   const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [closing, setClosing] = useState<Row | null>(null)
+  const [practicing, setPracticing] = useState(false)
   const [agentLinks, setAgentLinks] = useState<Promise<AgentLink[]> | null>(null)
   const [diffJump, setDiffJump] = useState<{ dir: 'next' | 'prev'; seq: number } | undefined>(
     undefined
@@ -144,6 +146,13 @@ export function App() {
   )
 
   const waiting = useMemo(() => waitingItems(state, can), [state, can])
+
+  // Practice is for an empty app: a real session or request takes its place.
+  const practice =
+    practicing && connection === 'running' && rows.length === 0 && waiting.length === 0
+  useEffect(() => {
+    if (practicing && !practice) setPracticing(false)
+  }, [practice, practicing])
 
   // Announce newly arriving waiting items politely without moving focus (Design 2.6)
   useEffect(() => {
@@ -641,6 +650,12 @@ export function App() {
             <Button kind="main" icon="plus" onClick={handleNewSession}>
               New session
             </Button>
+            <div className="practice-start">
+              <Button kind="plain" onClick={() => setPracticing(true)}>
+                Try a practice message
+              </Button>
+              <span>Two practice agents, nothing at risk.</span>
+            </div>
             <p className="empty-state-text">
               To share an agent you already started elsewhere, ask it:{' '}
               <span className="empty-state-code">Share this session in Ostio</span>
@@ -728,31 +743,45 @@ export function App() {
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
-      <TitleBar
-        waitingCount={waiting.length}
-        sessionName={currentRow?.name}
-        sessionDetail={currentRow ? folderBasename(currentRow.folder) : undefined}
-        sidebarCollapsed={sidebarCollapsed}
-        onToggleSidebar={handleToggleSidebar}
-        onJumpWaiting={handleJumpWaiting}
-        onOpenSettings={() => setSettingsOpen(true)}
-      />
-      <div className="app-body">
-        <SessionList
-          rows={rows}
-          waiting={waiting}
-          openSession={openSession}
-          activeWaitingId={activeWaiting?.id}
-          width={sidebarWidth}
-          collapsed={sidebarCollapsed}
-          onSelectSession={handleSelectSession}
-          onSelectWaiting={handleSelectWaitingFocus}
+      {practice ? (
+        <Practice
+          sidebarWidth={sidebarWidth}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={handleToggleSidebar}
+          onOpenSettings={() => setSettingsOpen(true)}
           onResize={handleResize}
           onNewSession={handleNewSession}
-          onRowContextMenu={handleRowContextMenu}
+          onEnd={() => setPracticing(false)}
         />
-        <main className="main-area">{renderMainContent()}</main>
-      </div>
+      ) : (
+        <>
+          <TitleBar
+            waitingCount={waiting.length}
+            sessionName={currentRow?.name}
+            sessionDetail={currentRow ? folderBasename(currentRow.folder) : undefined}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={handleToggleSidebar}
+            onJumpWaiting={handleJumpWaiting}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+          <div className="app-body">
+            <SessionList
+              rows={rows}
+              waiting={waiting}
+              openSession={openSession}
+              activeWaitingId={activeWaiting?.id}
+              width={sidebarWidth}
+              collapsed={sidebarCollapsed}
+              onSelectSession={handleSelectSession}
+              onSelectWaiting={handleSelectWaitingFocus}
+              onResize={handleResize}
+              onNewSession={handleNewSession}
+              onRowContextMenu={handleRowContextMenu}
+            />
+            <main className="main-area">{renderMainContent()}</main>
+          </div>
+        </>
+      )}
       <Jump open={jumpOpen} entries={jumpEntries} onClose={() => setJumpOpen(false)} />
       <Settings
         open={settingsOpen}

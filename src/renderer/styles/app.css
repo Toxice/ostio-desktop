@@ -938,8 +938,26 @@
 }
 
 .share-bar-text {
+  flex: 1;
   font-size: var(--type-detail-size);
   line-height: var(--type-detail-line);
+  color: var(--text-secondary);
+}
+
+.share-bar-text strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Practice */
+.practice-bar {
+  border-bottom-style: dashed;
+}
+
+.practice-start {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   color: var(--text-secondary);
 }
 
