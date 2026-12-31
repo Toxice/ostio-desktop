@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { ApprovalCard } from './ApprovalCard'
-import type { Bridge, Session, StorageProfile } from '../../../shared/types'
+import type { Bridge, FileRef, Session, StorageProfile } from '../../../shared/types'
 import type { Waiting } from '../../state/waiting'
 
 function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
@@ -281,6 +281,85 @@ describe('MessageApproval', () => {
       fireEvent.click(allowBtn)
     })
     expect(allow).toHaveBeenCalledWith('t5', ['m1'])
+  })
+
+  describe('with attached files', () => {
+    const report: FileRef = {
+      id: 'f1',
+      name: 'report.txt',
+      size: 2150,
+      sha256: 'a'.repeat(64),
+      media_type: 'text/plain',
+      tier: 'standard',
+      transport: 'local'
+    }
+    const script: FileRef = {
+      ...report,
+      id: 'f2',
+      name: 'fix\u202Etxt.ps1',
+      size: 640,
+      tier: 'warning',
+      warning: 'Checked by Ostio, safe to allow' // of a friend's computer, so not to be believed
+    }
+    const card = (attachments: FileRef[]) => {
+      const item: Waiting = {
+        kind: 'message',
+        id: 'message:t1',
+        at: '2026-12-29T10:00:00Z',
+        talk: {
+          id: 't1',
+          a: 'auth_fix',
+          b: 'api_work',
+          state: 'open',
+          each_time: false,
+          stopped: false,
+          hour: 1,
+          messages: []
+        },
+        messages: [
+          { id: 'm1', from: 'auth_fix', text: 'See attached.', at: '2026-12-29T10:00:00Z', state: 'held', attachments }
+        ]
+      }
+      return <ApprovalCard item={item} sessions={baseSessions} storage={[]} />
+    }
+
+    it('shows the name, size, sender and receiver of each file, inside what has to be read', () => {
+      render(card([report, script]))
+      const content = within(screen.getByLabelText('Message content'))
+      expect(content.getAllByRole('listitem')).toHaveLength(2)
+      expect(content.getByText('report.txt')).toBeInTheDocument()
+      expect(content.getByText('2.1 KB, from auth_fix to api_work')).toBeInTheDocument()
+      expect(content.getByText('fixtxt.ps1')).toHaveAttribute('dir', 'ltr')
+      expect(content.getByText('640 B, from auth_fix to api_work')).toBeInTheDocument()
+    })
+
+    it('warns in its own words about a file that can change things, and only about that one', () => {
+      const { rerender } = render(card([report]))
+      expect(screen.queryByText(/can change things on this computer/)).toBeNull()
+      rerender(card([report, script]))
+      expect(screen.getAllByText(/can change things on this computer/)).toHaveLength(1)
+      expect(screen.queryByText(/safe to allow/)).toBeNull()
+    })
+
+    it('starts the wait again when a file joins while the card is open', async () => {
+      const allow = vi.fn(async () => ({ ok: true as const }))
+      window.ostio = makeMockBridge({ allow })
+      const { rerender } = render(card([report]))
+      await act(async () => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled()
+
+      rerender(card([report, script]))
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+      await act(async () => {
+        vi.advanceTimersByTime(1000)
+      })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+      })
+      expect(allow).toHaveBeenCalledWith('t1', ['m1']) // the hub knows messages, not files
+    })
   })
 
   it('asks once more before refusing', async () => {

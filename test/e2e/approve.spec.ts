@@ -107,4 +107,65 @@ test.describe('approval card end-to-end flow', () => {
       expect(allowCalls[0].body).toEqual({ seen: ['msg-held-1'] })
     })
   }
+
+  test('shows an attached script before Allow can be pressed, also below a long text', async ({ launch }) => {
+    const { page } = await launch({
+      initialState: emptyState({
+        sessions: [
+          {
+            id: 'claude:1',
+            agent: 'Claude Code',
+            name: 'api_work',
+            folder: 'C:\\repo\\api',
+            status: 'working',
+            asks: false,
+            blind: false,
+            seen: new Date().toISOString()
+          }
+        ],
+        talks: [
+          {
+            id: 'talk-1',
+            a: 'auth_fix',
+            b: 'api_work',
+            state: 'open',
+            each_time: false,
+            stopped: false,
+            hour: 1,
+            messages: [
+              {
+                id: 'm1',
+                from: 'auth_fix',
+                text: 'This script should fix it.\n'.repeat(40),
+                at: '2026-12-29T10:00:00Z',
+                state: 'held',
+                attachments: [
+                  {
+                    id: 'f1',
+                    name: `${'long_name_'.repeat(20)}.ps1`,
+                    size: 640,
+                    sha256: 'a'.repeat(64),
+                    media_type: 'text/plain',
+                    tier: 'warning',
+                    transport: 'local'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      })
+    })
+    const content = page.getByLabel('Message content')
+    const allowBtn = page.getByRole('button', { name: 'Allow', exact: true })
+    await expect(content.getByText(/long_name_\.ps1$/)).toBeInViewport({ ratio: 1 })
+    await expect(content.getByText('640 B, from auth_fix to api_work')).toBeInViewport({ ratio: 1 })
+    await expect(content.getByText(/can change things on this computer/)).toBeInViewport({ ratio: 1 })
+    await expect(allowBtn).toBeDisabled()
+    expect(await content.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await page.screenshot({ path: test.info().outputPath('card.png') })
+
+    await content.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    await expect(allowBtn).toBeEnabled({ timeout: 3000 })
+  })
 })

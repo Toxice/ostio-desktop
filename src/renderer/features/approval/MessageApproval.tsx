@@ -20,6 +20,7 @@ import {
   type GuardAction
 } from '../../state/guard'
 import type { Bridge, Message, Session, Talk } from '../../../shared/types'
+import { formatSize } from './FileApproval'
 
 export type MessageAnswers = Pick<Bridge, 'allow' | 'allowEach' | 'refuse'>
 
@@ -40,7 +41,7 @@ export function MessageApproval({
   answers = window.ostio
 }: MessageApprovalProps) {
   const ids = useMemo(() => messages.map((m) => m.id), [messages])
-  const idsKey = ids.join('\0')
+  const idsKey = messages.flatMap((m) => [m.id, ...(m.attachments ?? []).map((a) => a.id)]).join('\0')
 
   const sender = messages[0]?.from || talk.a
   const recipient = sender === talk.a ? talk.b : talk.a
@@ -66,7 +67,7 @@ export function MessageApproval({
   const prevIdsKeyRef = useRef(idsKey)
   const prevRiskyRef = useRef(risky)
 
-  // Reset or restart guard when talk changes or new held messages arrive
+  // Reset or restart guard when talk changes, or new held messages or files arrive
   useEffect(() => {
     const currentNow = Date.now()
     if (prevTalkIdRef.current !== talk.id || prevRiskyRef.current !== risky) {
@@ -207,6 +208,27 @@ export function MessageApproval({
           <div key={msg.id} className="approval-message">
             {msg.person ? (
               <span className="approval-person-note">Written by a person, not their agent</span>
+            ) : null}
+            {msg.attachments && msg.attachments.length > 0 ? (
+              <ul className="approval-file-list" aria-label="Attached files">
+                {msg.attachments.map((file) => (
+                  <li key={file.id} className="approval-file-item">
+                    {/* Left to right, so the real extension always comes last. */}
+                    <bdi dir="ltr" className="mono">
+                      {cleanText(file.name)}
+                    </bdi>
+                    <span className="approval-file-size tabular-nums">
+                      {`${formatSize(file.size)}, from ${msg.from} to ${msg.from === talk.a ? talk.b : talk.a}`}
+                    </span>
+                    {/* Our own words: file.warning can come from a friend's computer. */}
+                    {file.tier === 'warning' ? (
+                      <p className="approval-warning">
+                        This file may be a program, a script or an archive, and can change things on this computer.
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             ) : null}
             <p className="approval-message-text" dir="auto">
               {cleanText(msg.text)}
