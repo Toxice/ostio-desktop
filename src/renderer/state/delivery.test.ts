@@ -107,6 +107,17 @@ describe('a message that was read', () => {
     )
   })
 
+  it('says when it was read, if the hub knows', () => {
+    const readAt = (at: string) => line({ ...sent('read'), read_at: at }, row('orders_web', 'working'))?.text
+    expect(readAt(new Date(2026, 11, 31, 14, 5).toISOString())).toBe(
+      'Read at 14:05. No reply yet. orders_web is working.'
+    )
+    expect(readAt(new Date(2026, 11, 30, 14, 5).toISOString())).toBe(
+      'Read on 30 December, 14:05. No reply yet. orders_web is working.'
+    )
+    expect(readAt('damaged')).toBe('Read. No reply yet. orders_web is working.')
+  })
+
   it('has no line once it was answered, and only the last one of each side has one', () => {
     const sides = { orders_api: row('orders_api', 'idle'), orders_web: row('orders_web', 'idle') }
     const ids = (messages: Message[]) => [...deliveries(talk(messages), sides, {}, now).keys()]

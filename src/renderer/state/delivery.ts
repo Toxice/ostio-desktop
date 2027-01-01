@@ -1,6 +1,7 @@
 import { AGENTS } from '../../shared/agents'
 import type { EngineState, Message, Talk } from '../../shared/types'
 import type { Row } from './rows'
+import { clock, isToday, when } from './time'
 
 const SOON_MS = 60_000
 
@@ -58,14 +59,15 @@ function waits(talk: Talk, since: number, name: string, to: Row | null, now: num
     : null
 }
 
-function isRead(name: string, to: Row | null, from: Row | null): Delivery {
+function isRead(at: string, name: string, to: Row | null, from: Row | null, now: number): Delivery {
   const facts =
     to?.state === 'working' && !to.ended
       ? ` ${name} is working.`
       : to?.state === 'idle' && from?.state === 'idle'
         ? ' Both agents are idle.'
         : ''
-  return { text: `Read. No reply yet.${facts}`, broken: false, ...(to ? { action: 'open' as const } : {}) }
+  const time = clock(at) && ` ${isToday(at, now) ? 'at' : 'on'} ${when(at, now)}`
+  return { text: `Read${time}. No reply yet.${facts}`, broken: false, ...(to ? { action: 'open' as const } : {}) }
 }
 
 /** What became of the last message of each side, by message id. Nothing is said about an answered one. */
@@ -90,7 +92,7 @@ export function deliveries(
       last.state === 'waiting'
         ? waits(talk, allowedAt[last.id] ?? Date.parse(last.at), to, receiver, now)
         : last.state === 'read' && !answered
-          ? isRead(to, receiver, sides[from] ?? null)
+          ? isRead(last.read_at ?? '', to, receiver, sides[from] ?? null, now)
           : null
     if (line) out.set(last.id, line)
   }

@@ -113,6 +113,8 @@ export interface Message {
   text: string
   at: string
   state: 'held' | 'waiting' | 'read' | 'refused' | 'sent' | string
+  /** Missing when it was read under a hub before 0.6.2. */
+  read_at?: string
   person?: boolean
   attachments?: FileRef[]
 }

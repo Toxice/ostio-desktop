@@ -238,8 +238,8 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
     fake.setState(state(null, [ask('waiting')]))
     await expect(list.getByText('Not delivered: orders_web has ended.')).toBeVisible({ timeout: 8_000 })
 
-    fake.setState(state('idle', [ask('read')]))
-    const noReply = list.getByText('Read. No reply yet. Both agents are idle.')
+    fake.setState(state('idle', [{ ...ask('read'), read_at: new Date().toISOString() }]))
+    const noReply = list.getByText(/^Read at \d\d:\d\d\. No reply yet\. Both agents are idle\.$/)
     await expect(noReply).toBeVisible({ timeout: 8_000 })
     await expect(list.getByText(/Not delivered/)).toHaveCount(0)
     await list.getByRole('button', { name: 'Open orders_web' }).click()
