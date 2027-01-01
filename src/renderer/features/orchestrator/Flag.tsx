@@ -124,6 +124,6 @@ export function FlagNotes({ row, rows, inTerminal, onOpen }: FlagNotesProps) {
     )
   }
   return inTerminal
-    ? line('This is the orchestrator.', 'Type your task here. It gives the work to the other sessions.')
+    ? line('This is the orchestrator.', 'Type your task here. It shows you a plan before it writes to the other sessions.')
     : null
 }

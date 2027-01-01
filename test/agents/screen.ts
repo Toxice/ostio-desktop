@@ -49,11 +49,12 @@ function findCommand(lines: string[]): string {
   const bottom = before.findLastIndex(isRuler) // Claude Code draws a dashed line above and below it
   const top = bottom < 0 ? before.findLastIndex((l) => /requesting permission for:/i.test(l)) : before.slice(0, bottom).findLastIndex(isRuler)
   if (top < 0) return ''
-  return before
-    .slice(top + 1, bottom < 0 ? undefined : bottom)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join(' ')
+  const rows = before.slice(top + 1, bottom < 0 ? undefined : bottom).filter((l) => l.trim())
+  // In a frame a row that goes on is indented; any other row is a line of its own, which mayRun() refuses
+  const ownLine = (l: string) => /^\s*│ \S/.test(l)
+  return rows
+    .map((l, i) => (i === 0 ? '' : ownLine(l) ? '\n' : ' ') + l.replace(/^\s*│/, '').trim())
+    .join('')
 }
 
 /** Commands that a test may say yes to: the ones by which sessions talk, one at a time. */

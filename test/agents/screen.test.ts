@@ -106,3 +106,30 @@ describe('mayRun', () => {
     'ostiox share a'
   ])('refuses %s', (command) => expect(mayRun(command)).toBe(false))
 })
+
+describe('a command in a frame', () => {
+  const framed = (...rows: string[]) =>
+    [
+      ' Bash command',
+      ' Send a question',
+      '╌'.repeat(40),
+      ...rows.map((r) => ` │ ${r}`),
+      '╌'.repeat(40),
+      ' Do you want to proceed?',
+      ' ❯ 1. Yes',
+      '   2. Yes, and don’t ask again for: ostio send *',
+      '   3. No'
+    ].join('\n')
+
+  it('is read without the frame, also over two rows', () => {
+    const asked = question(framed('ostio send api "Do your tests', ' pass?"'))
+    expect(asked?.command).toBe('ostio send api "Do your tests pass?"')
+    expect(mayRun(asked!.command)).toBe(true)
+  })
+
+  it('is not one command when a second row begins another one', () => {
+    for (const second of ['rm -rf .', 'ostio send web "x"', 'EOF']) {
+      expect(mayRun(question(framed('ostio send api "x"', second))!.command), second).toBe(false)
+    }
+  })
+})

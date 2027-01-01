@@ -52,7 +52,7 @@ describe('the orchestrator flag', () => {
     expect(onType.mock.calls).toEqual([['t-shop_lead', '/orchestrate']])
     expect(lead()).toBe(a.id)
     expect(screen.getByRole('button', { name: 'Orchestrator' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('status')).toHaveTextContent('This is the orchestrator. Type your task here.')
+    expect(screen.getByRole('status')).toHaveTextContent('This is the orchestrator. Type your task here. It shows you a plan before it writes to the other sessions.')
   })
 
   it('is not set when the terminal did not take the command', async () => {
