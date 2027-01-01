@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type Ref } from 'react'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
 import type { Talk } from '../../../shared/types'
@@ -8,13 +8,15 @@ export interface TalkBarProps {
   activeTalk: Talk
   canDelivery: boolean
   onSelectTalk: (talkId: string) => void
+  onSearch: () => void
+  searchRef: Ref<HTMLButtonElement>
 }
 
 function talkLabel(talk: Talk): string {
   return `${talk.a} and ${talk.b}`
 }
 
-export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk }: TalkBarProps) {
+export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk, onSearch, searchRef }: TalkBarProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ message: string; fix: string } | null>(null)
 
@@ -71,6 +73,9 @@ export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk }: TalkBa
       </div>
 
       <div className="talkbar-actions">
+        <Button ref={searchRef} kind="plain" icon="search" onClick={onSearch}>
+          Search messages
+        </Button>
         {canDelivery ? (
           <Button kind="plain" disabled={busy} onClick={() => void handleToggleDelivery()}>
             {afterTurn ? 'Deliver: after the turn' : 'Deliver: during work'}

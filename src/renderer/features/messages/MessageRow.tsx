@@ -6,14 +6,16 @@ import type { Message } from '../../../shared/types'
 
 export interface MessageRowProps {
   message: Message
+  /** Opened from the search. */
+  found?: boolean
 }
 
-export const MessageRow = memo(function MessageRow({ message }: MessageRowProps) {
+export const MessageRow = memo(function MessageRow({ message, found }: MessageRowProps) {
   const sender = message.from || 'You'
   const time = clock(message.at)
 
   return (
-    <article className="message-row">
+    <article className="message-row" data-found={found ? 'true' : undefined}>
       <time className="message-time tabular-nums" dateTime={message.at}>
         {time}
       </time>

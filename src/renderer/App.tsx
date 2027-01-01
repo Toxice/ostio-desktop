@@ -82,6 +82,7 @@ export function App() {
   const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
   const [closing, setClosing] = useState<Row | null>(null)
+  const [found, setFound] = useState<{ talkId: string; messageId: string } | null>(null)
   const [practicing, setPracticing] = useState(false)
   const [agentLinks, setAgentLinks] = useState<Promise<AgentLink[]> | null>(null)
   const [diffJump, setDiffJump] = useState<{ dir: 'next' | 'prev'; seq: number } | undefined>(
@@ -232,6 +233,7 @@ export function App() {
   const handleSelectSession = useCallback(
     (id: string) => {
       setSelectedWaitingId(null)
+      setFound(null)
       setOpenSession(id)
     },
     [setOpenSession]
@@ -281,6 +283,20 @@ export function App() {
     const next = waiting[(idx + 1) % waiting.length]
     handleSelectWaiting(next, true)
   }, [activeWaiting?.id, handleSelectWaiting, waiting])
+
+  const handleOpenMessage = useCallback(
+    (talkId: string, messageId: string) => {
+      const talk = state?.talks.find((t) => t.id === talkId)
+      if (!talk) return
+      const inTalk = (r: Row) => r.name === talk.a || r.name === talk.b
+      const row = currentRow && inTalk(currentRow) ? currentRow : rows.find(inTalk)
+      if (!row) return
+      setOpenSession(row.id)
+      setActiveTalk(row.id, talkId)
+      setFound({ talkId, messageId })
+    },
+    [currentRow, rows, setActiveTalk, setOpenSession, state]
+  )
 
   const handleMarkRead = useCallback(
     (talkId: string, messageId: string) => {
@@ -747,8 +763,14 @@ export function App() {
             sessionName={currentRow.name}
             terminalId={currentRow.terminalId}
             talks={sessionTalks}
+            allTalks={state?.talks ?? []}
             activeTalkId={activeTalkBySession[currentRow.id]}
-            onSelectTalk={(talkId) => setActiveTalk(currentRow.id, talkId)}
+            found={found}
+            onOpenMessage={handleOpenMessage}
+            onSelectTalk={(talkId) => {
+              setFound(null)
+              setActiveTalk(currentRow.id, talkId)
+            }}
             canDelivery={can.delivery}
             windowFocused={windowFocused}
             empty={showStep(false)}

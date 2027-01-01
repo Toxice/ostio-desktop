@@ -213,6 +213,8 @@ describe('Messages list and performance', () => {
           sessionId="claude:1"
           sessionName="api_work"
           talks={talks}
+          allTalks={talks}
+          onOpenMessage={() => {}}
           activeTalkId="talk-1"
           onSelectTalk={onSelectTalk}
           canDelivery={true}
@@ -249,7 +251,7 @@ describe('Messages list and performance', () => {
       </div>
     )
 
-    expect(screen.getByText('Showing the latest 100 messages')).toBeInTheDocument()
+    expect(screen.queryByText('Showing the latest 100 messages')).toBeNull()
     expect(screen.getByText('שלום')).toHaveAttribute('dir', 'auto')
     expect(sessionListBodyRenders).toBe(1)
 
@@ -271,6 +273,97 @@ describe('Messages list and performance', () => {
     })
 
     expect(screen.getByText('Brand new message 101')).toBeInTheDocument()
+    expect(screen.getByText('Showing the latest 100 messages')).toBeInTheDocument()
     expect(sessionListBodyRenders).toBe(1)
+  })
+
+  describe('older messages and search', () => {
+    const many = (n: number): Message[] =>
+      Array.from({ length: n }, (_, i) => ({
+        id: `m${i + 1}`,
+        from: i % 2 ? 'api_work' : 'landing_page',
+        text: `Text ${i + 1}.`,
+        at: new Date(Date.UTC(2026, 11, 28, 8, i)).toISOString(),
+        state: 'read'
+      }))
+    const other: Talk = {
+      ...makeTalk('t2', [{ id: 'x1', from: 'docs', text: 'We use the Date Format ISO.', at: new Date(2026, 11, 28, 9, 5).toISOString(), state: 'read' }]),
+      a: 'docs'
+    }
+    const view = (talks: Talk[], o: Partial<Parameters<typeof Messages>[0]> = {}) => (
+      <Messages
+        sessionId="claude:1"
+        sessionName="api_work"
+        talks={talks.slice(0, 1)}
+        allTalks={talks}
+        onSelectTalk={() => {}}
+        onOpenMessage={() => {}}
+        canDelivery
+        windowFocused
+        onMarkRead={() => {}}
+        {...o}
+      />
+    )
+    const shown = () => screen.getAllByRole('article').length
+    const BEGINNING = 'This is the beginning. Messages are kept for 7 days.'
+
+    it('draws the last 100, and all of them after "Show older messages"', () => {
+      render(view([makeTalk('t1', many(140))]))
+      expect(shown()).toBe(100)
+      expect(screen.queryByText('Text 40.')).toBeNull()
+      expect(screen.queryByText(BEGINNING)).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Show older messages' }))
+      expect(shown()).toBe(140)
+      expect(screen.getByText(BEGINNING)).toBeInTheDocument()
+      expect(screen.queryByText('Showing the latest 100 messages')).toBeNull()
+    })
+
+    it('keeps its first message while the user reads further up and a new one arrives', () => {
+      const { rerender } = render(view([makeTalk('t1', many(140))]))
+      const list = screen.getByRole('region', { name: 'Messages' })
+      Object.defineProperties(list, { scrollHeight: { value: 5000 }, clientHeight: { value: 400 } })
+      list.scrollTop = 1000
+      fireEvent.scroll(list)
+      rerender(view([makeTalk('t1', many(141))]))
+      expect(screen.getByText('Text 41.')).toBeInTheDocument()
+      expect(list.scrollTop).toBe(1000)
+    })
+
+    it('finds a message in any conversation, and opens it', () => {
+      const onOpenMessage = vi.fn()
+      render(view([makeTalk('t1', many(3)), other], { onOpenMessage }))
+      fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
+      const box = screen.getByLabelText('Search all messages')
+      expect(box).toHaveFocus()
+      expect(screen.getByText('Type a word to search all conversations.')).toBeInTheDocument()
+
+      fireEvent.change(box, { target: { value: 'date format' } })
+      expect(screen.getByRole('status')).toHaveTextContent('1 message, newest first')
+      const result = screen.getByRole('button', { name: /docs to landing_page/ })
+      expect(result).toHaveTextContent('28 December, 09:05')
+      expect(result.querySelector('mark')).toHaveTextContent('Date Format')
+      fireEvent.click(result)
+      expect(onOpenMessage).toHaveBeenCalledWith('t2', 'x1')
+      expect(screen.queryByLabelText('Search all messages')).toBeNull()
+    })
+
+    it('says when nothing was found, and goes back to where it was', () => {
+      render(view([makeTalk('t1', many(3))]))
+      fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
+      fireEvent.change(screen.getByLabelText('Search all messages'), { target: { value: 'nowhere' } })
+      expect(screen.getByText('No message contains this text. Messages are kept for 7 days.')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Back to the messages' }))
+      expect(screen.getByRole('button', { name: 'Search messages' })).toHaveFocus()
+      expect(shown()).toBe(3)
+    })
+
+    it('shows an old message that was found, and does not take the newest for read', () => {
+      const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
+      const onMarkRead = vi.fn()
+      render(view([makeTalk('t1', many(140))], { found: { talkId: 't1', messageId: 'm2' }, onMarkRead }))
+      expect(screen.getByText('Text 2.').closest('article')).toHaveAttribute('data-found', 'true')
+      expect(onMarkRead).not.toHaveBeenCalled()
+      height.mockRestore()
+    })
   })
 })

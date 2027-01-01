@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Icon, type IconName } from './Icon'
 
 export type ButtonKind = 'main' | 'plain' | 'needs' | 'danger'
@@ -9,6 +9,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   iconOnly?: boolean
   type?: 'button' | 'submit' | 'reset'
   children?: ReactNode
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({

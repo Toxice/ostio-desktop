@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { test, expect, emptyState } from './fixtures'
+import { test, expect, emptyState, expectAccessible } from './fixtures'
 
 const shotsDir = resolve(__dirname, '../../test-results/looks')
 
@@ -8,7 +8,7 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
   test('no wrapped tab labels at 900x600 and 1280x800, composer visible at 100%/125%/150%, and typing keeps every letter', async ({ launch }) => {
     mkdirSync(shotsDir, { recursive: true })
 
-    const initialMessages = Array.from({ length: 100 }, (_, i) => ({
+    const initialMessages = Array.from({ length: 101 }, (_, i) => ({
       id: `m${i + 1}`,
       from: i % 2 === 0 ? 'api_work' : 'landing_page',
       text: `Message ${i + 1}: tests pass on branch feat/live-sessions.`,
@@ -119,7 +119,7 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
     })
     await composer.click()
 
-    let counter = 101
+    let counter = 102
     const stream = setInterval(() => {
       counter++
       fake.setState(
@@ -168,5 +168,66 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
     }
 
     await expect(composer).toHaveValue('Typing smoothly while messages stream in')
+  })
+
+  test('reaches the oldest message, and finds one in another conversation', async ({ launch }) => {
+    const session = (id: string, name: string) => ({
+      id,
+      agent: 'Claude Code',
+      name,
+      folder: `C:\\repo\\${name}`,
+      status: 'idle',
+      asks: false,
+      blind: false,
+      seen: new Date().toISOString()
+    })
+    const talk = (id: string, a: string, b: string, count: number, text: (i: number) => string) => ({
+      id,
+      a,
+      b,
+      state: 'open',
+      each_time: false,
+      stopped: false,
+      hour: 1,
+      messages: Array.from({ length: count }, (_, i) => ({
+        id: `${id}-${i}`,
+        from: i % 2 ? a : b,
+        text: text(i),
+        at: new Date(Date.now() - (count - i) * 60_000).toISOString(),
+        state: 'read'
+      }))
+    })
+    const long = (count: number) => talk('t1', 'orders_api', 'orders_web', count, (i) => `Message ${i}.`)
+    const other = talk('t2', 'docs', 'mobile', 150, (i) => (i === 20 ? 'Let us agree on one date format.' : `Other ${i}.`))
+    const sessions = [session('1', 'orders_api'), session('2', 'orders_web'), session('3', 'docs'), session('4', 'mobile')]
+    const { page, fake } = await launch({ initialState: emptyState({ sessions, talks: [long(140), other] }) })
+
+    const list = page.getByRole('region', { name: 'Messages' })
+    const top = (text: string) => list.getByText(text, { exact: true }).evaluate((el) => el.getBoundingClientRect().top)
+    await expect(list.getByText('Message 139.', { exact: true })).toBeInViewport()
+
+    // Further up, a new message moves nothing
+    await list.evaluate((el) => el.scrollTo(0, 200))
+    const before = await top('Message 45.')
+    fake.setState(emptyState({ sessions, talks: [long(141), other] }))
+    await expect(list.getByText('Message 140.', { exact: true })).toBeAttached({ timeout: 8_000 })
+    expect(Math.abs((await top('Message 45.')) - before)).toBeLessThan(2)
+
+    // Older messages come in above what the user looks at
+    await list.evaluate((el) => el.scrollTo(0, 0))
+    const first = await top('Message 40.')
+    await page.getByRole('button', { name: 'Show older messages' }).click()
+    await expect(list.getByText('Message 0.', { exact: true })).toBeAttached()
+    expect(Math.abs((await top('Message 40.')) - first)).toBeLessThan(80)
+    await list.evaluate((el) => el.scrollTo(0, 0))
+    await expect(list.getByText('This is the beginning. Messages are kept for 7 days.')).toBeInViewport()
+
+    await page.getByRole('button', { name: 'Search messages' }).click()
+    await page.keyboard.type('DATE format')
+    await expect(page.getByText('1 message, newest first')).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: /mobile to docs/ }).click()
+    await expect(list.getByText('Let us agree on one date format.')).toBeInViewport({ ratio: 1 })
+    await expectAccessible(page)
   })
 })
