@@ -56,6 +56,23 @@ describe('NewSession dialog', () => {
   })
 })
 
+describe('NewSession for a session that lost its folder', () => {
+  it('starts with its name and agent, and keeps what the user types', () => {
+    const preset = { name: 'auth_fix', agentId: 'terminal' }
+    const dialog = (open: boolean) => (
+      <NewSession open={open} preset={preset} agents={available} onCreate={async () => ({ ok: true })} onClose={() => {}} />
+    )
+    const { rerender } = render(dialog(false))
+    rerender(dialog(true))
+    expect(screen.getByLabelText('Session name')).toHaveValue('auth_fix')
+    expect(screen.getByLabelText('Agent')).toHaveValue('terminal')
+    expect(screen.getByLabelText('Folder')).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('Session name'), { target: { value: 'other' } })
+    rerender(dialog(true))
+    expect(screen.getByLabelText('Session name')).toHaveValue('other')
+  })
+})
+
 describe('NewSession connects the agent', () => {
   const claude: AgentLink = {
     id: 'claude',

@@ -47,6 +47,18 @@ describe('settings store', () => {
     expect(existsSync(join(dir, backups[0]))).toBe(true)
   })
 
+  it('keeps the last sessions, and skips entries that are damaged', () => {
+    const file = makeFile()
+    const good = { name: 'api', agentId: 'claude', folder: 'C:\\code\\api' }
+    const bad = [null, 'x', { ...good, name: '' }, { ...good, agentId: 'nobody' }, { name: 'a', agentId: 'claude' }]
+    writeFileSync(file, JSON.stringify({ zoom: 1.5, lastSessions: [...bad, { ...good, extra: 1 }] }), 'utf8')
+    expect(loadSettings(file)).toMatchObject({ zoom: 1.5, lastSessions: [good] })
+    expect(saveSettings({ zoom: 1 }, file).lastSessions).toEqual([good])
+    expect(saveSettings({ lastSessions: [] }, file).lastSessions).toBeUndefined()
+    writeFileSync(file, JSON.stringify({ lastSessions: 'no' }), 'utf8')
+    expect(loadSettings(file)).toEqual(DEFAULT_SETTINGS)
+  })
+
   it('moves off-screen window bounds back onto a visible display', () => {
     const displays = [{ x: 0, y: 0, width: 1920, height: 1080 }]
     const offscreen = clampBoundsToDisplays({ x: 3000, y: 2000, width: 1100, height: 720 }, displays)

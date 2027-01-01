@@ -58,6 +58,7 @@ function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
     openExternalTerminal: vi.fn(async () => ({ ok: true as const })),
     openExternalUrl: vi.fn(async () => ({ ok: true as const })),
     onOpenWaiting: () => () => {},
+    lastSessions: vi.fn(async () => []),
     previewAttachment: vi.fn(async () => ({ ok: true as const, text: '' })),
     gitChanges: vi.fn(async () => ({ kind: 'ok' as const, files: [] })),
     gitFileDiff: vi.fn(async () => ''),

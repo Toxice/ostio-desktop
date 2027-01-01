@@ -7,6 +7,7 @@ import { createPoller } from './engine/poll'
 import { createAgentSetup } from './engine/setup'
 import { registerIpcHandlers } from './ipc'
 import { loadSettings, saveSettings } from './store'
+import { rememberSessions } from './sessions'
 import { createTerminalManager } from './terminals'
 import { createNotifier, decideWindowCloseAction } from './notify'
 import { createAppTray } from './tray'
@@ -42,7 +43,9 @@ app.whenReady().then(() => {
     mainWindow.focus()
   }
 
+  const remember = rememberSessions((lastSessions) => saveSettings({ lastSessions }))
   const broadcastTerminals = (terminals: TerminalInfo[]) => {
+    remember(terminals)
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('ostio:terminals', terminals)
     }

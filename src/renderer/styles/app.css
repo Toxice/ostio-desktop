@@ -993,6 +993,65 @@
   color: var(--text-secondary);
 }
 
+.restore {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 0;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+.restore ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+  list-style: none;
+}
+
+.restore li + li {
+  border-top: 1px solid var(--border-line);
+}
+
+.restore label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+
+.restore-what {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.restore-name {
+  display: block;
+  font-weight: 600;
+}
+
+.restore small,
+.restore .mono {
+  font-size: var(--type-detail-size);
+}
+
+.restore small {
+  color: var(--text-secondary);
+}
+
+.restore-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .messages-empty {
   flex: 1;
   display: flex;

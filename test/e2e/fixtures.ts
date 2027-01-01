@@ -34,6 +34,8 @@ interface Launched {
   app: ElectronApplication
   page: Page
   fake: FakeEngine
+  /** Quits the app and starts it again with the same settings and hub. */
+  again: () => Promise<Launched>
 }
 
 interface Fixtures {
@@ -55,24 +57,31 @@ export const test = base.extend<Fixtures>({
     let fake: FakeEngine | undefined
 
     await use(async ({ env, bin, ...engine } = {}) => {
-      fake = await startFakeEngine(engine)
+      const hub = (fake = await startFakeEngine(engine))
       const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH'
       const path = process.env[pathKey] ?? ''
-      app = await electron.launch({
-        args: [appEntry, `--user-data-dir=${join(home, 'profile')}`],
-        env: {
-          ...process.env,
-          [pathKey]: bin ? `${bin}${delimiter}${path}` : path,
-          OSTIO_HUB_DIR: fake.dir,
-          OSTIO_DESKTOP_STATE: join(home, 'desktop-state.json'),
-          OSTIO_NO_AUTOSTART: '1',
-          OSTIO_CLI: join(home, 'no-ostio-here'), // never the installed one
-          ...env
-        } as Record<string, string>
-      })
-      // Playwright's own `trace` option records nothing from an Electron window
-      await app.context().tracing.start({ screenshots: true, snapshots: true, sources: true })
-      return { app, page: await app.firstWindow(), fake }
+      const start = async (): Promise<Launched> => {
+        app = await electron.launch({
+          args: [appEntry, `--user-data-dir=${join(home, 'profile')}`],
+          env: {
+            ...process.env,
+            [pathKey]: bin ? `${bin}${delimiter}${path}` : path,
+            OSTIO_HUB_DIR: hub.dir,
+            OSTIO_DESKTOP_STATE: join(home, 'desktop-state.json'),
+            OSTIO_NO_AUTOSTART: '1',
+            OSTIO_CLI: join(home, 'no-ostio-here'), // never the installed one
+            ...env
+          } as Record<string, string>
+        })
+        // Playwright's own `trace` option records nothing from an Electron window
+        await app.context().tracing.start({ screenshots: true, snapshots: true, sources: true })
+        return { app, page: await app.firstWindow(), fake: hub, again }
+      }
+      const again = async () => {
+        await app?.close()
+        return start()
+      }
+      return start()
     })
 
     try {

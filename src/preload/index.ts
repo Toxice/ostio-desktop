@@ -59,6 +59,7 @@ const bridge: Bridge = {
   refuseRequest: (id: string) => ipcRenderer.invoke('ostio:refuseRequest', id),
   getSettings: () => ipcRenderer.invoke('ostio:getSettings'),
   saveSettings: (patch: Partial<DesktopSettings>) => ipcRenderer.invoke('ostio:saveSettings', patch),
+  lastSessions: () => ipcRenderer.invoke('ostio:lastSessions'),
   availableAgents: () => ipcRenderer.invoke('ostio:availableAgents'),
   agentLinks: () => ipcRenderer.invoke('ostio:agentLinks'),
   connectAgent: (id: string) => ipcRenderer.invoke('ostio:connectAgent', id),

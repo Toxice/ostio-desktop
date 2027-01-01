@@ -299,6 +299,15 @@ export interface WindowBounds {
   height: number
 }
 
+/** What it takes to start a session of the last time again. */
+export interface LastSession {
+  name: string
+  agentId: string
+  folder: string
+}
+
+export type RestorableSession = LastSession & { exists: boolean }
+
 export interface DesktopSettings {
   theme: 'system' | 'light' | 'dark'
   notifications: boolean
@@ -310,6 +319,8 @@ export interface DesktopSettings {
   pins: string[]
   windowBounds?: WindowBounds
   readPositions: Record<string, string>
+  /** Written by the main process; missing when there are none. */
+  lastSessions?: LastSession[]
 }
 
 export interface Bridge {
@@ -336,6 +347,8 @@ export interface Bridge {
   refuseRequest(id: string): Promise<ActionResult>
   getSettings(): Promise<DesktopSettings>
   saveSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>
+  /** The sessions of the last time, and if their folders are still there. */
+  lastSessions(): Promise<RestorableSession[]>
   availableAgents(): Promise<AgentOption[]>
   /** null: it could not check. */
   agentLinks(): Promise<AgentLink[] | null>

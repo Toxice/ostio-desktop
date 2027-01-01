@@ -8,6 +8,8 @@ import type { AgentLink, SetupResult, StartTerminalRequest } from '../../../shar
 export interface NewSessionProps {
   open: boolean
   agents: AgentDefinition[]
+  /** What the fields hold when the dialog opens. */
+  preset?: { name: string; agentId: string } | null
   /** Which agents are connected; asked for when the dialog opens. */
   links?: Promise<AgentLink[]> | null
   onConnect?: (id: string) => Promise<SetupResult>
@@ -26,6 +28,7 @@ const needsConnecting = (link: AgentLink | undefined) =>
 export function NewSession({
   open,
   agents,
+  preset = null,
   links = null,
   onConnect,
   onCreate,
@@ -74,6 +77,13 @@ export function NewSession({
       setSubmitting(false)
     }
   }, [agents, open])
+
+  useEffect(() => {
+    if (!open || !preset) return
+    setName(preset.name)
+    setAgentId(preset.agentId)
+    setFolder('')
+  }, [open, preset])
 
   const worktreePreview = useMemo(
     () => (useWorktree ? computeWorktreePath(folder, branch) : ''),

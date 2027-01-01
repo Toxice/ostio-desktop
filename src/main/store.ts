@@ -2,7 +2,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFil
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { takeOverSettings } from './old'
-import type { DesktopSettings, WindowBounds } from '../shared/types'
+import { MAX_LAST_SESSIONS } from './sessions'
+import { findAgentDefinition } from '../shared/agents'
+import type { DesktopSettings, LastSession, WindowBounds } from '../shared/types'
 
 export const DEFAULT_SETTINGS: DesktopSettings = {
   theme: 'system',
@@ -63,6 +65,14 @@ function sanitizeSettings(raw: unknown): DesktopSettings {
     }
   }
 
+  const lastSessions: LastSession[] = []
+  for (const entry of Array.isArray(r['lastSessions']) ? (r['lastSessions'] as unknown[]) : []) {
+    const { name, agentId, folder } = (entry ?? {}) as Record<string, unknown>
+    if (typeof name !== 'string' || !name || typeof folder !== 'string' || !folder) continue
+    if (typeof agentId !== 'string' || !findAgentDefinition(agentId)) continue
+    lastSessions.push({ name, agentId, folder })
+  }
+
   return {
     theme,
     notifications: typeof r['notifications'] === 'boolean' ? r['notifications'] : DEFAULT_SETTINGS.notifications,
@@ -79,7 +89,10 @@ function sanitizeSettings(raw: unknown): DesktopSettings {
         : DEFAULT_SETTINGS.sidebarCollapsed,
     pins,
     readPositions,
-    ...(windowBounds ? { windowBounds } : {})
+    ...(windowBounds ? { windowBounds } : {}),
+    ...(lastSessions.length > 0
+      ? { lastSessions: lastSessions.slice(0, MAX_LAST_SESSIONS) }
+      : {})
   }
 }
 

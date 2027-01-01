@@ -7,6 +7,7 @@ import { EngineError } from './engine/find'
 import { detectAvailableAgents } from './terminals'
 import { refreshPath } from './path'
 import { previewText } from './preview'
+import { withFolders } from './sessions'
 import { changes as gitChanges, fileDiff as gitFileDiff } from './git'
 import type {
   ActionResult,
@@ -39,6 +40,7 @@ export const BRIDGE_METHODS = [
   'refuseRequest',
   'getSettings',
   'saveSettings',
+  'lastSessions',
   'availableAgents',
   'agentLinks',
   'connectAgent',
@@ -344,6 +346,8 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     }
     return deps.saveSettings(patch && typeof patch === 'object' ? patch : {})
   })
+
+  ipcMain.handle('ostio:lastSessions', () => withFolders(deps.getSettings?.().lastSessions ?? []))
 
   ipcMain.handle('ostio:availableAgents', (): AgentOption[] => {
     refreshPath()

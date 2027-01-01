@@ -20,6 +20,7 @@ import { Settings, useResolvedTheme } from './features/settings/Settings'
 import { Agents } from './features/settings/Agents'
 import { Away, useAway } from './features/away/Away'
 import type { AwayItem } from './state/away'
+import { NotBroughtBack, Restore } from './features/restore/Restore'
 import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
@@ -29,6 +30,7 @@ import type {
   AgentOption,
   CloseTarget,
   DesktopSettings,
+  RestorableSession,
   SetupResult,
   StartTerminalRequest
 } from '../shared/types'
@@ -85,6 +87,11 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
+  const [preset, setPreset] = useState<{ name: string; agentId: string } | null>(null)
+  const [restorable, setRestorable] = useState<RestorableSession[]>([])
+  const [notBack, setNotBack] = useState<
+    Array<{ session: RestorableSession; problem: string | null }>
+  >([])
   const [closing, setClosing] = useState<Row | null>(null)
   const [found, setFound] = useState<{ talkId: string; messageId: string } | null>(null)
   const [practicing, setPracticing] = useState(false)
@@ -122,6 +129,7 @@ export function App() {
       setPins(loaded.pins)
       setReadPositions(loaded.readPositions)
     })
+    void window.ostio?.lastSessions().then(setRestorable)
     return disconnect
   }, [setPins, setReadPositions, setSidebarCollapsed, setSidebarWidth])
 
@@ -240,6 +248,7 @@ export function App() {
     (id: string) => {
       setSelectedWaitingId(null)
       setFound(null)
+      setRestorable([])
       setOpenSession(id)
     },
     [setOpenSession]
@@ -335,9 +344,42 @@ export function App() {
   }, [])
 
   const handleNewSession = useCallback(() => {
+    setPreset(null)
     void handleLookForAgents().catch(() => {}) // the list from before stays
     setNewSessionOpen(true)
   }, [handleLookForAgents])
+
+  const handleBringBack = useCallback(
+    async (chosen: RestorableSession[]) => {
+      const failed: typeof notBack = []
+      let first: string | null = null
+      for (const session of chosen) {
+        if (!session.exists) {
+          failed.push({ session, problem: null })
+          continue
+        }
+        const { name, agentId, folder } = session
+        const res = await window.ostio?.startTerminal({ name, agentId, folder })
+        if (res?.ok) {
+          useStore.getState().addTerminal(res.terminal)
+          first ??= `term:${res.terminal.id}`
+        } else {
+          failed.push({ session, problem: res?.message ?? 'Bridge unavailable.' })
+        }
+      }
+      setRestorable([])
+      setNotBack(failed)
+      if (first) {
+        setOpenSession(first)
+        setTab('terminal')
+      }
+    },
+    [setOpenSession, setTab]
+  )
+  const handleStartFresh = useCallback(() => {
+    setRestorable([])
+    void window.ostio?.saveSettings({ lastSessions: [] })
+  }, [])
 
   const loadAgentLinks = useCallback(async () => (await window.ostio?.agentLinks()) ?? null, [])
   const handleConnectAgent = useCallback(
@@ -358,6 +400,7 @@ export function App() {
       if (!res.ok) return res
       // The list of terminals may arrive after this answer.
       useStore.getState().addTerminal(res.terminal)
+      setRestorable([])
       setOpenSession(`term:${res.terminal.id}`)
       setTab('terminal')
       return { ok: true as const }
@@ -693,6 +736,9 @@ export function App() {
     }
   }, [])
 
+  // Terminals that run already need no bringing back, for example after the window was loaded again
+  const restoring = restorable.length > 0 && terminals.length === 0
+
   const renderMainContent = () => {
     if (connection === 'starting') {
       return (
@@ -724,17 +770,47 @@ export function App() {
       )
     }
 
+    const card = activeWaiting ? (
+      <ApprovalCard
+        item={activeWaiting}
+        sessions={state?.sessions ?? []}
+        storage={state?.storage ?? []}
+        headingRef={approvalHeadingRef}
+      />
+    ) : null
+
+    if (restoring) {
+      return (
+        <>
+          {card}
+          <Restore sessions={restorable} onBring={handleBringBack} onFresh={handleStartFresh} />
+        </>
+      )
+    }
+
+    const notes = notBack.map((entry) => {
+      const hide = () => setNotBack((prev) => prev.filter((x) => x !== entry))
+      const { name, agentId } = entry.session
+      return (
+        <NotBroughtBack
+          key={`${name}\0${entry.session.folder}`}
+          session={entry.session}
+          problem={entry.problem}
+          onHide={hide}
+          onChoose={() => {
+            hide()
+            handleNewSession()
+            setPreset({ name, agentId })
+          }}
+        />
+      )
+    })
+
     if (rows.length === 0 || !currentRow) {
       return (
         <>
-          {activeWaiting ? (
-            <ApprovalCard
-              item={activeWaiting}
-              sessions={state?.sessions ?? []}
-              storage={state?.storage ?? []}
-              headingRef={approvalHeadingRef}
-            />
-          ) : null}
+          {notes}
+          {card}
           <div className="empty-state">
             <h1 className="empty-state-title">No sessions yet</h1>
             <p className="empty-state-text">
@@ -799,14 +875,8 @@ export function App() {
         {away ? (
           <Away {...away} waiting={waitingIds} onOpen={handleOpenAway} onHide={hideAway} />
         ) : null}
-        {activeWaiting ? (
-          <ApprovalCard
-            item={activeWaiting}
-            sessions={state?.sessions ?? []}
-            storage={state?.storage ?? []}
-            headingRef={approvalHeadingRef}
-          />
-        ) : null}
+        {notes}
+        {card}
         {currentRow.terminalId && currentRow.id.startsWith('term:') ? (
           <ShareTerminalBar
             key={currentRow.terminalId}
@@ -908,8 +978,8 @@ export function App() {
         <>
           <TitleBar
             waitingCount={waiting.length}
-            sessionName={currentRow?.name}
-            sessionDetail={currentRow ? folderBasename(currentRow.folder) : undefined}
+            sessionName={restoring ? undefined : currentRow?.name}
+            sessionDetail={currentRow && !restoring ? folderBasename(currentRow.folder) : undefined}
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={handleToggleSidebar}
             onJumpWaiting={handleJumpWaiting}
@@ -919,7 +989,7 @@ export function App() {
             <SessionList
               rows={rows}
               waiting={waiting}
-              openSession={openSession}
+              openSession={restoring ? null : openSession}
               activeWaitingId={activeWaiting?.id}
               width={sidebarWidth}
               collapsed={sidebarCollapsed}
@@ -955,6 +1025,7 @@ export function App() {
       <NewSession
         open={newSessionOpen}
         agents={availableAgents}
+        preset={preset}
         links={agentLinks}
         onConnect={handleConnectAgent}
         onCreate={handleCreateSession}
