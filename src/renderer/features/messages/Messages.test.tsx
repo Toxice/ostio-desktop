@@ -3,7 +3,7 @@ import { Profiler } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
-import { Composer, insertIntoComposer } from './Composer'
+import { Composer } from './Composer'
 import { Messages } from './Messages'
 import { SessionList } from '../list/SessionList'
 import { useStore } from '../../state/store'
@@ -131,12 +131,6 @@ describe('Composer', () => {
     rerender(<Composer draftKey="session-a" target={{ kind: 'talk', talk: talkA }} />)
     const back = screen.getByPlaceholderText('Message both agents') as HTMLTextAreaElement
     expect(back.value).toBe('Line 1')
-
-    // insertIntoComposer appends into active composer
-    act(() => {
-      insertIntoComposer('file.ts:10')
-    })
-    expect(back.value).toContain('file.ts:10')
 
     // Second Enter succeeds -> clears draft
     await act(async () => {

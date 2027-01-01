@@ -6,6 +6,8 @@ import type {
   TerminalInfo
 } from '../../shared/types'
 
+import type { Remark } from '../features/diff/remarks'
+
 export type TabId = 'messages' | 'terminal' | 'diff'
 
 export interface ConnectionError {
@@ -28,6 +30,9 @@ export interface DesktopStore {
   sidebarWidth: number
   sidebarCollapsed: boolean
   activeTalkBySession: Record<string, string>
+  /** Remarks on changes that are not sent yet, and the one that is being written, by terminal or session. */
+  remarks: Record<string, Remark[]>
+  remarkDrafts: Record<string, Remark | undefined>
 
   setState: (state: EngineState) => void
   setTerminals: (terminals: TerminalInfo[]) => void
@@ -47,6 +52,8 @@ export interface DesktopStore {
   setSidebarWidth: (width: number) => void
   setSidebarCollapsed: (collapsed: boolean) => void
   setActiveTalk: (sessionId: string, talkId: string) => void
+  setRemarks: (key: string, change: (list: Remark[]) => Remark[]) => void
+  setRemarkDraft: (key: string, draft: Remark | undefined) => void
 }
 
 export const useStore = create<DesktopStore>((set) => ({
@@ -63,6 +70,8 @@ export const useStore = create<DesktopStore>((set) => ({
   sidebarWidth: 260,
   sidebarCollapsed: false,
   activeTalkBySession: {},
+  remarks: {},
+  remarkDrafts: {},
 
   setState: (state) => set({ state }),
   setTerminals: (terminals) => set({ terminals }),
@@ -103,7 +112,11 @@ export const useStore = create<DesktopStore>((set) => ({
   setActiveTalk: (sessionId, talkId) =>
     set((prev) => ({
       activeTalkBySession: { ...prev.activeTalkBySession, [sessionId]: talkId }
-    }))
+    })),
+  setRemarks: (key, change) =>
+    set((prev) => ({ remarks: { ...prev.remarks, [key]: change(prev.remarks[key] ?? []) } })),
+  setRemarkDraft: (key, draft) =>
+    set((prev) => ({ remarkDrafts: { ...prev.remarkDrafts, [key]: draft } }))
 }))
 
 export function connectStoreToBridge(): () => void {

@@ -9,7 +9,7 @@ import { CloseSession, closeKind, closeLabel, closeTarget } from './features/lis
 import { ApprovalCard } from './features/approval/ApprovalCard'
 import { Messages } from './features/messages/Messages'
 import { nextStep, NextStep } from './features/messages/NextStep'
-import { focusActiveComposer, insertIntoComposer } from './features/messages/Composer'
+import { focusActiveComposer } from './features/messages/Composer'
 import { Jump, type JumpEntry } from './features/jump/Jump'
 import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
 import { TerminalTab } from './features/terminal/TerminalTab'
@@ -20,6 +20,7 @@ import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
 import type {
+  ActionResult,
   AgentLink,
   AgentOption,
   CloseTarget,
@@ -587,13 +588,15 @@ export function App() {
     []
   )
 
-  const handleInsertDiffLine = useCallback(
-    (snippet: string) => {
-      setTab('messages')
-      queueMicrotask(() => insertIntoComposer(snippet))
-    },
-    [setTab]
-  )
+  /** As a person types it: an agent takes an Enter that comes with the text for a line break of a paste. */
+  const typeAndEnter = useCallback(async (terminalId: string, text: string): Promise<ActionResult> => {
+    const bridge = window.ostio
+    if (!bridge) return { ok: false, message: 'Bridge unavailable.', fix: '' }
+    const typed = await bridge.writeTerminal(terminalId, text)
+    if (!typed.ok) return typed
+    await new Promise((done) => setTimeout(done, 400))
+    return bridge.writeTerminal(terminalId, '\r')
+  }, [])
 
   const handlePutInTerminal = useCallback(
     async (terminalId: string, text: string) => {
@@ -684,6 +687,10 @@ export function App() {
       )
     }
 
+    // In a plain shell the remarks would run as a command.
+    const canType = terminals.some(
+      (t) => t.id === currentRow.terminalId && t.state === 'running' && t.agent !== 'Plain terminal'
+    )
     const step = nextStep(currentRow, rows, state?.talks.length ?? 0)
     const showStep = (bar: boolean) =>
       step ? (
@@ -746,10 +753,7 @@ export function App() {
             windowFocused={windowFocused}
             empty={showStep(false)}
             onMarkRead={handleMarkRead}
-            onSendTerminal={async (termId, text) => {
-              const res = await window.ostio?.writeTerminal(termId, `${text}\r`)
-              return res ?? { ok: false, message: 'Bridge unavailable.', fix: '' }
-            }}
+            onSendTerminal={typeAndEnter}
           />
         ) : tab === 'terminal' ? (
           <TerminalTab
@@ -766,7 +770,21 @@ export function App() {
             jumpSignal={diffJump}
             loadChanges={loadGitChanges}
             loadDiff={loadGitFileDiff}
-            onInsertLine={handleInsertDiffLine}
+            remarks={{
+              sessionKey: currentRow.terminalId ?? currentRow.id,
+              name: currentRow.name,
+              // Only a shared session has a known status
+              busy: currentRow.state === 'working' && !currentRow.id.startsWith('term:'),
+              ...(canType
+                ? {
+                    onSend: async (text: string) => {
+                      const res = await typeAndEnter(currentRow.terminalId!, text)
+                      return res.ok ? null : `${res.message} ${res.fix}`.trim()
+                    },
+                    onShow: () => setTab('terminal')
+                  }
+                : {})
+            }}
           />
         )}
       </>

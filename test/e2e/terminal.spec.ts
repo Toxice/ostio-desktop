@@ -1,6 +1,7 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { test, expect, emptyState } from './fixtures'
+import { test, expect, emptyState, expectAccessible } from './fixtures'
 
 test.describe('terminal tab end-to-end', () => {
   test('echoes typed text, preserves output across tabs, routes Ctrl+N/Escape to terminal and Ctrl+Shift+U/M to app', async ({ home, launch }) => {
@@ -79,5 +80,80 @@ console.log('KEYS ready')
     await page.keyboard.press('Control+Shift+M')
     const composer = page.getByPlaceholder('Message shell_test')
     await expect(composer).toBeFocused()
+  })
+
+  test('sends remarks on two files to the agent as one line, then Enter', async ({ home, launch }) => {
+    const repo = join(home, 'repo')
+    const bin = join(home, 'bin')
+    mkdirSync(repo)
+    mkdirSync(bin)
+    // Stands in for Claude Code: says what arrives, and that Enter comes later than the text
+    writeFileSync(
+      join(bin, 'agent.js'),
+      `process.stdin.setRawMode(true)
+let text = '', at = 0
+process.stdin.on('data', (d) => {
+  if (String(d) === '\\r') console.log('GOT ' + Buffer.from(text).toString('base64').length + ' ' + text.split(' | ').length + ' points, Enter late: ' + (Date.now() - at > 300))
+  else { text += d; at = Date.now() }
+})
+console.log('agent ready')
+`
+    )
+    const windows = process.platform === 'win32'
+    const command = join(bin, windows ? 'claude.cmd' : 'claude')
+    writeFileSync(command, windows ? '@node "%~dp0agent.js"\r\n' : '#!/bin/sh\nexec node "$(dirname "$0")/agent.js"\n')
+    chmodSync(command, 0o755)
+
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=t@e.com', ...args], { cwd: repo, windowsHide: true })
+    const lines = (n: number) => Array.from({ length: n }, (_, i) => `const line_${i + 1} = ${i + 1}\n`).join('')
+    git('init', '--quiet')
+    writeFileSync(join(repo, 'a.js'), '')
+    writeFileSync(join(repo, 'b.js'), '')
+    git('add', '.')
+    git('commit', '--quiet', '-m', 'init')
+    writeFileSync(join(repo, 'a.js'), lines(200))
+    writeFileSync(join(repo, 'b.js'), lines(3))
+
+    const { page } = await launch({ bin })
+    await page.getByRole('button', { name: /new session/i }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'New session' })
+    await dialog.getByLabel('Agent').selectOption('claude')
+    await dialog.getByLabel('Folder').fill(repo)
+    await dialog.getByLabel('Session name').fill('orders_api')
+    const create = dialog.getByRole('button', { name: /^(Create session|Create without connecting)$/ })
+    await create.click()
+    const without = dialog.getByRole('button', { name: 'Create without connecting' })
+    await expect(async () => {
+      if (await without.isVisible()) await without.click()
+      await expect(dialog).toBeHidden({ timeout: 500 })
+    }).toPass({ timeout: 10_000 })
+    const termHost = page.locator('[data-terminal-host="true"]')
+    await expect(termHost).toContainText('agent ready', { timeout: 10_000 })
+
+    await page.getByRole('tab', { name: 'Diff' }).click()
+    await page.getByRole('button', { name: 'Line 2: const line_2 = 2' }).click()
+    const box = page.getByLabel('Remark on line 2')
+    await expect(box).toBeFocused()
+    // The lines below make room, and do not lie over the field
+    const below = page.getByRole('button', { name: 'Line 3: const line_3 = 3' })
+    await expect
+      .poll(async () => ((await below.boundingBox())?.y ?? 0) - ((await page.locator('form.remark').boundingBox())?.y ?? 0))
+      .toBeGreaterThan(80)
+    await page.keyboard.type('Rename it.')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('1 remark, not sent yet')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Line 2: const line_2 = 2' })).toBeFocused()
+
+    await page.getByRole('button', { name: /b\.js/ }).click()
+    await expect(page.getByRole('button', { name: /^Line 4: / })).toBeHidden()
+    await page.getByRole('button', { name: 'Line 1: const line_1 = 1' }).click()
+    await page.keyboard.type('Remove it.')
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Add remark' }).click()
+    await page.getByRole('button', { name: 'Send 2 remarks to orders_api' }).click()
+    await page.getByRole('button', { name: 'Show the message' }).click()
+    await expect(termHost).toContainText(/GOT \d+ 2 points, Enter late: true/, { timeout: 5_000 })
   })
 })

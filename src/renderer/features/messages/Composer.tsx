@@ -8,17 +8,9 @@ export type ComposerTarget =
   | { kind: 'terminal'; terminalId: string; name: string }
   | { kind: 'copy' }
 
-type InsertListener = (text: string) => void
 type FocusListener = () => void
 
-const insertListeners = new Set<InsertListener>()
 const focusListeners = new Set<FocusListener>()
-
-export function insertIntoComposer(text: string): void {
-  for (const listener of insertListeners) {
-    listener(text)
-  }
-}
 
 export function focusActiveComposer(): void {
   for (const listener of focusListeners) {
@@ -62,22 +54,14 @@ export function Composer({ draftKey, target, onSendTerminal }: ComposerProps) {
   )
 
   useEffect(() => {
-    const onInsert: InsertListener = (snippet) => {
-      const current = useStore.getState().drafts[draftKey] ?? ''
-      const next = current.length > 0 ? `${current}\n${snippet}` : snippet
-      updateText(next)
-      textareaRef.current?.focus()
-    }
     const onFocus: FocusListener = () => {
       textareaRef.current?.focus()
     }
-    insertListeners.add(onInsert)
     focusListeners.add(onFocus)
     return () => {
-      insertListeners.delete(onInsert)
       focusListeners.delete(onFocus)
     }
-  }, [draftKey, updateText])
+  }, [])
 
   // Auto-grow from 1 line (30px) up to 5 lines
   useEffect(() => {

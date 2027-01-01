@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { parsePatchFiles } from '@pierre/diffs'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Button } from '../../ui/Button'
 import { FileList, formatBytes } from './FileList'
+import { RemarkFoot, RemarkForm, RemarkNote } from './RemarkParts'
+import { isOld, remarkText, type Remark } from './remarks'
+import { useStore } from '../../state/store'
 import type { ChangedFile, GitChangesResult } from '../../../shared/types'
 
 const MAX_DIFF_BYTES = 2 * 1024 * 1024
 const ROW_HEIGHT = 24
+const NO_REMARKS: Remark[] = []
 
 type DiffMode = 'unified' | 'split'
 
@@ -162,6 +166,35 @@ function buildDiffRows(patchText: string): { unified: UnifiedRow[]; split: Split
   return { unified, split }
 }
 
+/** A line that a remark can be about. */
+type Place = Pick<Remark, 'line' | 'deleted' | 'code'>
+
+const placeKey = (p: Pick<Place, 'line' | 'deleted'>) => `${p.deleted ? '-' : '+'}${p.line}`
+
+function unifiedPlace(row: UnifiedRow): Place | null {
+  if (row.kind === 'delete' && row.oldLine !== null) return { line: row.oldLine, deleted: true, code: row.text }
+  return row.newLine !== null ? { line: row.newLine, code: row.text } : null
+}
+
+function splitPlaces(row: SplitRow): { left: Place | null; right: Place | null } {
+  const { left, right } = row
+  const now = right && right.line !== null ? { line: right.line, code: right.text } : null
+  if (left?.type === 'context') return { left: now, right: now } // the same line on both sides
+  return {
+    left: left && left.line !== null ? { line: left.line, deleted: true, code: left.text } : null,
+    right: now
+  }
+}
+
+function codeNow(rows: UnifiedRow[], remark: Remark): string | null {
+  const key = placeKey(remark)
+  for (const row of rows) {
+    const place = unifiedPlace(row)
+    if (place && placeKey(place) === key) return place.code
+  }
+  return null
+}
+
 function renderSegments(
   text: string,
   wordDiff: Array<{ text: string; changed: boolean }> | undefined,
@@ -194,7 +227,15 @@ export interface DiffTabProps {
   jumpSignal?: { dir: 'next' | 'prev'; seq: number }
   loadChanges: (folder: string) => Promise<GitChangesResult>
   loadDiff: (folder: string, path: string) => Promise<string>
-  onInsertLine: (snippet: string) => void
+  remarks: {
+    /** Stays the same while the session is shared or that ends. */
+    sessionKey: string
+    name: string
+    busy?: boolean
+    /** Gives back what went wrong. Without it the remarks are copied. */
+    onSend?: (text: string) => Promise<string | null>
+    onShow?: () => void
+  }
 }
 
 export function DiffTab({
@@ -204,14 +245,25 @@ export function DiffTab({
   jumpSignal,
   loadChanges,
   loadDiff,
-  onInsertLine
+  remarks: target
 }: DiffTabProps) {
   const [result, setResult] = useState<GitChangesResult | null>(null)
   const [selectedPath, setSelectedPath] = useState<string | null>(null)
-  const [patch, setPatch] = useState('')
+  const [patch, setPatch] = useState<{ path: string | null; text: string }>({ path: null, text: '' })
   const [mode, setMode] = useState<DiffMode>('unified')
   const [changeCursor, setChangeCursor] = useState(-1)
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  const { sessionKey } = target
+  const remarks = useStore((s) => s.remarks[sessionKey]) ?? NO_REMARKS
+  const draft = useStore((s) => s.remarkDrafts[sessionKey])
+  const setRemarks = useStore((s) => s.setRemarks)
+  const setDraft = useStore((s) => s.setRemarkDraft)
+  const [sent, setSent] = useState(0)
+  const [sending, setSending] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  const focusPlaceRef = useRef<string | null>(null)
 
   const refresh = useCallback(async () => {
     if (!folder) {
@@ -255,12 +307,12 @@ export function DiffTab({
       selectedFile.binary ||
       selectedFile.size > MAX_DIFF_BYTES
     ) {
-      setPatch('')
+      setPatch({ path: null, text: '' })
       return
     }
     void loadDiff(folder, selectedFile.path).then((text) => {
       if (!cancelled) {
-        setPatch(text)
+        setPatch({ path: selectedFile.path, text })
         setChangeCursor(-1)
       }
     })
@@ -269,11 +321,44 @@ export function DiffTab({
     }
   }, [folder, loadDiff, selectedFile])
 
-  const { unified, split } = useMemo(() => buildDiffRows(patch), [patch])
+  const { unified, split } = useMemo(() => buildDiffRows(patch.text), [patch.text])
   const rowCount = mode === 'unified' ? unified.length : split.length
+
+  // Remarks by the line they stand under, for the file that is drawn
+  const under = useMemo(() => {
+    const out = new Map<string, Remark[]>()
+    for (const r of remarks) {
+      if (r.path === patch.path) out.set(placeKey(r), [...(out.get(placeKey(r)) ?? []), r])
+    }
+    return out
+  }, [patch.path, remarks])
+  const draftKey = draft && draft.path === patch.path ? placeKey(draft) : null
+
+  const placesOf = useCallback(
+    (index: number): Place[] => {
+      if (mode === 'unified') {
+        const place = unified[index] && unifiedPlace(unified[index])
+        return place ? [place] : []
+      }
+      const { left, right } = split[index] ? splitPlaces(split[index]) : { left: null, right: null }
+      return [left, left === right ? null : right].filter((p) => p !== null)
+    },
+    [mode, split, unified]
+  )
+  const hasNotes = useCallback(
+    (index: number) =>
+      placesOf(index).some((p) => under.has(placeKey(p)) || placeKey(p) === draftKey),
+    [draftKey, placesOf, under]
+  )
+  // A line with remarks has a key of its own, so its measured height goes away with them.
+  const getItemKey = useCallback(
+    (index: number) => (hasNotes(index) ? `${patch.path}:${mode}:${index}` : index),
+    [hasNotes, mode, patch.path]
+  )
 
   const virtualizer = useVirtualizer({
     count: rowCount,
+    getItemKey,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => ROW_HEIGHT,
     overscan: 12,
@@ -328,10 +413,127 @@ export function DiffTab({
     })
   }, [changeIndices, jumpSignal, virtualizer])
 
-  const handleLineClick = (lineNo: number | null, code: string) => {
-    if (!selectedFile || lineNo === null) return
-    onInsertLine(`${selectedFile.path}:${lineNo} ${code}`)
+  useEffect(() => {
+    if (!focusPlaceRef.current) return
+    scrollRef.current?.querySelector<HTMLElement>(`[data-place="${focusPlaceRef.current}"]`)?.focus()
+    focusPlaceRef.current = null
+  })
+
+  const openDraft = (place: Place | null) => {
+    if (!place || patch.path === null || patch.path !== selectedFile?.path) return
+    if (draft && draft.path === patch.path && placeKey(draft) === placeKey(place)) return
+    setDraft(sessionKey, { ...place, id: '', path: patch.path, text: draft?.text ?? '' })
   }
+  const closeDraft = (add: boolean) => {
+    if (!draft) return
+    focusPlaceRef.current = placeKey(draft)
+    if (add) {
+      setRemarks(sessionKey, (list) => [
+        ...list,
+        { ...draft, id: crypto.randomUUID(), text: draft.text.trim() }
+      ])
+      setSent(0)
+      setSendError(null)
+    }
+    setDraft(sessionKey, undefined)
+  }
+  const remove = (r: Remark) => {
+    focusPlaceRef.current = placeKey(r)
+    setRemarks(sessionKey, (list) => list.filter((x) => x.id !== r.id))
+  }
+
+  const notes = (index: number) =>
+    placesOf(index).map((place) => {
+      const key = placeKey(place)
+      return [
+        ...(under.get(key) ?? []).map((r) => (
+          <RemarkNote key={r.id} remark={r} old={isOld(r, place.code)} onRemove={() => remove(r)} />
+        )),
+        key === draftKey && draft ? (
+          <RemarkForm
+            key={`draft${key}`}
+            draft={draft}
+            onChange={(text) => setDraft(sessionKey, { ...draft, text })}
+            onAdd={() => closeDraft(true)}
+            onCancel={() => closeDraft(false)}
+          />
+        ) : null
+      ]
+    })
+
+  const sendRemarks = async () => {
+    const list = remarks
+    setSending(true)
+    setSendError(null)
+    try {
+      // What the files hold now, not when they were drawn
+      const rows = new Map<string, UnifiedRow[]>()
+      for (const path of new Set(list.map((r) => r.path))) {
+        rows.set(path, buildDiffRows(await loadDiff(folder, path)).unified)
+      }
+      const text = remarkText(list, (r) => codeNow(rows.get(r.path) ?? [], r))
+      if (!target.onSend) {
+        await navigator.clipboard.writeText(text)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1500)
+        return
+      }
+      const problem = await target.onSend(text)
+      if (problem) {
+        setSendError(problem)
+        return
+      }
+      const ids = new Set(list.map((r) => r.id))
+      setRemarks(sessionKey, (now) => now.filter((r) => !ids.has(r.id)))
+      setSent(list.length)
+    } catch {
+      setSendError(
+        target.onSend
+          ? 'The remarks could not be sent. Try again.'
+          : 'Could not copy to clipboard. Try again.'
+      )
+    } finally {
+      setSending(false)
+    }
+  }
+
+  // Remarks without a line to stand under: it is gone, or its file has no changes any more
+  const files = result?.kind === 'ok' ? result.files : []
+  const homeless = remarks.filter((r) =>
+    r.path === patch.path ? codeNow(unified, r) === null : result && !files.some((f) => f.path === r.path)
+  )
+  const foot = (
+    <>
+      {homeless.length > 0 ? (
+        <div className="remark-homeless">
+          {homeless.map((r) => (
+            <RemarkNote key={r.id} remark={r} old where onRemove={() => remove(r)} />
+          ))}
+        </div>
+      ) : null}
+      <RemarkFoot
+        count={remarks.length}
+        sent={sent}
+        name={target.name}
+        copies={!target.onSend}
+        copied={copied}
+        busy={Boolean(target.busy)}
+        sending={sending}
+        error={sendError}
+        onSend={() => void sendRemarks()}
+        onShow={target.onShow}
+      />
+    </>
+  )
+  const instead = (content: ReactNode) =>
+    remarks.length > 0 ? (
+      <div className="diff-pane">
+        {content}
+        {foot}
+      </div>
+    ) : (
+      content
+    )
 
   if (!result) {
     return (
@@ -342,7 +544,7 @@ export function DiffTab({
   }
 
   if (result.kind === 'missing') {
-    return (
+    return instead(
       <div className="empty-state">
         <p className="empty-state-text">This folder no longer exists.</p>
       </div>
@@ -350,7 +552,7 @@ export function DiffTab({
   }
 
   if (result.kind === 'not-git') {
-    return (
+    return instead(
       <div className="empty-state">
         <p className="empty-state-text">
           This folder is not a Git repository, so there is no diff to show.
@@ -360,7 +562,7 @@ export function DiffTab({
   }
 
   if (result.kind === 'error') {
-    return (
+    return instead(
       <div className="empty-state" role="alert">
         <p className="empty-state-text">{result.message}</p>
         <Button kind="plain" onClick={() => void refresh()}>
@@ -371,9 +573,59 @@ export function DiffTab({
   }
 
   if (result.files.length === 0) {
-    return (
+    return instead(
       <div className="empty-state">
         <p className="empty-state-text">No changes in this folder.</p>
+      </div>
+    )
+  }
+
+  const drawRow = (index: number) => {
+    const jump = changeCursor >= 0 && changeIndices[changeCursor] === index ? 'true' : undefined
+    if (mode === 'unified') {
+      const row = unified[index]
+      if (row.kind === 'hunk') return <div className="diff-row diff-row-hunk mono">{row.text}</div>
+      const place = unifiedPlace(row)
+      return (
+        <button
+          type="button"
+          className={`diff-row diff-row-${row.kind} mono`}
+          aria-label={place ? `Line ${place.line}: ${row.text}` : row.text}
+          data-jump={jump}
+          data-place={place ? placeKey(place) : undefined}
+          onClick={() => openDraft(place)}
+        >
+          <span className="diff-gutter tabular-nums">{row.oldLine ?? ''}</span>
+          <span className="diff-gutter tabular-nums">{row.newLine ?? ''}</span>
+          <span className="diff-sign">{row.kind === 'add' ? '+' : row.kind === 'delete' ? '-' : ' '}</span>
+          <span className="diff-code">{renderSegments(row.text, row.wordDiff, row.kind)}</span>
+        </button>
+      )
+    }
+
+    const row = split[index]
+    if (row.kind === 'hunk') return <div className="diff-row diff-row-hunk mono">{row.header}</div>
+    const places = splitPlaces(row)
+    return (
+      <div className="diff-split-row mono" data-jump={jump}>
+        {(['left', 'right'] as const).map((side) => {
+          const cell = row[side]
+          const place = places[side]
+          return (
+            <button
+              key={side}
+              type="button"
+              className={`diff-split-cell diff-row-${cell?.type ?? 'empty'}`}
+              data-place={place ? placeKey(place) : undefined}
+              onClick={() => openDraft(place)}
+            >
+              <span className="diff-gutter tabular-nums">{cell?.line ?? ''}</span>
+              <span className="diff-code">
+                {cell ? renderSegments(cell.text, cell.wordDiff, cell.type) : ''}
+              </span>
+            </button>
+          )
+        })}
       </div>
     )
   }
@@ -440,99 +692,23 @@ export function DiffTab({
               className="diff-virtual-inner"
               style={{ height: `${virtualizer.getTotalSize()}px` }}
             >
-              {virtualizer.getVirtualItems().map((vRow) => {
-                const isActiveJump =
-                  changeCursor >= 0 && changeIndices[changeCursor] === vRow.index
-
-                if (mode === 'unified') {
-                  const row = unified[vRow.index]
-                  if (row.kind === 'hunk') {
-                    return (
-                      <div
-                        key={vRow.key}
-                        className="diff-row diff-row-hunk mono"
-                        style={{ transform: `translateY(${vRow.start}px)` }}
-                      >
-                        {row.text}
-                      </div>
-                    )
-                  }
-                  const lineNo = row.newLine ?? row.oldLine
-                  const prefix = row.kind === 'add' ? '+' : row.kind === 'delete' ? '-' : ' '
-                  return (
-                    <button
-                      key={vRow.key}
-                      type="button"
-                      className={`diff-row diff-row-${row.kind} mono`}
-                      aria-label={lineNo !== null ? `Line ${lineNo}: ${row.text}` : row.text}
-                      data-jump={isActiveJump ? 'true' : undefined}
-                      style={{ transform: `translateY(${vRow.start}px)` }}
-                      onClick={() => handleLineClick(lineNo, row.text)}
-                    >
-                      <span className="diff-gutter tabular-nums">{row.oldLine ?? ''}</span>
-                      <span className="diff-gutter tabular-nums">{row.newLine ?? ''}</span>
-                      <span className="diff-sign">{prefix}</span>
-                      <span className="diff-code">
-                        {renderSegments(row.text, row.wordDiff, row.kind)}
-                      </span>
-                    </button>
-                  )
-                }
-
-                const sRow = split[vRow.index]
-                if (sRow.kind === 'hunk') {
-                  return (
-                    <div
-                      key={vRow.key}
-                      className="diff-row diff-row-hunk mono"
-                      style={{ transform: `translateY(${vRow.start}px)` }}
-                    >
-                      {sRow.header}
-                    </div>
-                  )
-                }
-                return (
-                  <div
-                    key={vRow.key}
-                    className="diff-split-row mono"
-                    data-jump={isActiveJump ? 'true' : undefined}
-                    style={{ transform: `translateY(${vRow.start}px)` }}
-                  >
-                    <button
-                      type="button"
-                      className={`diff-split-cell diff-row-${sRow.left?.type ?? 'empty'}`}
-                      onClick={() =>
-                        sRow.left && handleLineClick(sRow.left.line, sRow.left.text)
-                      }
-                    >
-                      <span className="diff-gutter tabular-nums">{sRow.left?.line ?? ''}</span>
-                      <span className="diff-code">
-                        {sRow.left
-                          ? renderSegments(sRow.left.text, sRow.left.wordDiff, sRow.left.type)
-                          : ''}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`diff-split-cell diff-row-${sRow.right?.type ?? 'empty'}`}
-                      onClick={() =>
-                        sRow.right && handleLineClick(sRow.right.line, sRow.right.text)
-                      }
-                    >
-                      <span className="diff-gutter tabular-nums">{sRow.right?.line ?? ''}</span>
-                      <span className="diff-code">
-                        {sRow.right
-                          ? renderSegments(sRow.right.text, sRow.right.wordDiff, sRow.right.type)
-                          : ''}
-                      </span>
-                    </button>
-                  </div>
-                )
-              })}
+              {virtualizer.getVirtualItems().map((vRow) => (
+                <div
+                  key={vRow.key}
+                  className="diff-line"
+                  data-index={vRow.index}
+                  ref={hasNotes(vRow.index) ? virtualizer.measureElement : undefined}
+                  style={{ transform: `translateY(${vRow.start}px)` }}
+                >
+                  {drawRow(vRow.index)}
+                  {notes(vRow.index)}
+                </div>
+              ))}
             </div>
           )}
         </div>
       </div>
+      {foot}
     </div>
   )
 }
