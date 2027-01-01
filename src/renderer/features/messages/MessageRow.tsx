@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import { cleanText } from '../../state/clean'
+import { clock } from '../../state/time'
 import { Icon } from '../../ui/Icon'
 import type { Message } from '../../../shared/types'
 
@@ -7,17 +8,9 @@ export interface MessageRowProps {
   message: Message
 }
 
-function formatTime(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const hh = String(d.getHours()).padStart(2, '0')
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return `${hh}:${mm}`
-}
-
 export const MessageRow = memo(function MessageRow({ message }: MessageRowProps) {
   const sender = message.from || 'You'
-  const time = formatTime(message.at)
+  const time = clock(message.at)
 
   return (
     <article className="message-row">

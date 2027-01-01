@@ -8,7 +8,9 @@ import {
   type RefObject
 } from 'react'
 import { Button } from '../../ui/Button'
+import { messageBefore } from '../../state/before'
 import { cleanText } from '../../state/clean'
+import { isToday, when } from '../../state/time'
 import {
   canPress,
   contentChanged,
@@ -46,6 +48,8 @@ export function MessageApproval({
 
   const sender = messages[0]?.from || talk.a
   const recipient = sender === talk.a ? talk.b : talk.a
+
+  const earlier = messageBefore(talk, messages)
 
   const risky = useMemo(() => {
     const recipients = new Set<string>()
@@ -197,6 +201,22 @@ export function MessageApproval({
       <h2 ref={headingRef} tabIndex={-1} className="approval-heading">
         {sender} wants to message {recipient}
       </h2>
+
+      {earlier ? (
+        <>
+          <div className="approval-earlier">
+            <span>{`${earlier.from || 'You'} wrote ${isToday(earlier.at) ? 'at' : 'on'} ${when(earlier.at)}`}</span>
+            <p tabIndex={0} role="group" aria-label="Earlier message" dir="auto">
+              {cleanText(earlier.text)}
+            </p>
+          </div>
+          <span className="approval-person-note">
+            {sender} {earlier.from === sender ? 'writes now:' : 'replies:'}
+          </span>
+        </>
+      ) : (
+        <p className="approval-first">This message starts the conversation.</p>
+      )}
 
       <div
         ref={scrollRef}

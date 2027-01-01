@@ -363,6 +363,62 @@ describe('MessageApproval', () => {
     })
   })
 
+  describe('the message before the one that waits', () => {
+    const message = (id: string, from: string, text: string, state: string) => ({
+      id,
+      from,
+      text,
+      at: new Date(2026, 11, 29, 13, 58).toISOString(),
+      state
+    })
+    const card = (earlier: ReturnType<typeof message>[]) => {
+      const held = message('m9', 'auth_fix', 'Yes, delete the old one.', 'held')
+      return (
+        <ApprovalCard
+          item={{
+            kind: 'message',
+            id: 'message:t1',
+            at: held.at,
+            talk: { id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: true, stopped: false, hour: 1, messages: [...earlier, held] },
+            messages: [held]
+          }}
+          sessions={baseSessions}
+          storage={[]}
+        />
+      )
+    }
+
+    it('stands above it, outside of what has to be read, and is not part of the yes', async () => {
+      vi.setSystemTime(new Date(2026, 11, 29, 14, 20))
+      const allow = vi.fn(async () => ({ ok: true as const }))
+      window.ostio = makeMockBridge({ allow })
+      render(card([message('m1', 'api_work', 'May I delete\u202E it?', 'read')]))
+      expect(screen.getByText('api_work wrote at 13:58')).toBeInTheDocument()
+      expect(screen.getByLabelText('Earlier message')).toHaveTextContent('May I delete it?')
+      expect(screen.getByText('auth_fix replies:')).toBeInTheDocument()
+      expect(within(screen.getByLabelText('Message content')).queryByText(/May I delete/)).toBeNull()
+      await act(async () => {
+        vi.advanceTimersByTime(1000)
+      })
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+      })
+      expect(allow).toHaveBeenCalledWith('t1', ['m9'])
+    })
+
+    it('names the user, and does not call a second message of one agent a reply', () => {
+      const { rerender } = render(card([message('m1', '', 'Use the new one.', 'read')]))
+      expect(screen.getByText(/^You wrote /)).toBeInTheDocument()
+      rerender(card([message('m1', 'auth_fix', 'One more thing.', 'read')]))
+      expect(screen.getByText('auth_fix writes now:')).toBeInTheDocument()
+    })
+
+    it('is said to be missing for the first message', () => {
+      render(card([]))
+      expect(screen.getByText('This message starts the conversation.')).toBeInTheDocument()
+    })
+  })
+
   describe('reading an attached file', () => {
     const open = async (previewAttachment: Bridge['previewAttachment']) => {
       window.ostio = makeMockBridge({ previewAttachment })
