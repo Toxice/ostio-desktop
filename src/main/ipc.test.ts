@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { createBridgeHandlers, registerIpcHandlers, BRIDGE_METHODS } from './ipc'
 import { createClient } from './engine/client'
 import { EngineError } from './engine/find'
-import { startFakeEngine } from '../../test/fake-engine'
+import { emptyState, startFakeEngine } from '../../test/fake-engine'
+import type { FileRef, Message } from '../shared/types'
 
 const electron = vi.hoisted(() => ({
   handlers: [] as string[],
@@ -178,6 +179,67 @@ describe('closing a session', () => {
       ok: false,
       message: 'The Ostio hub is not running.',
       fix: 'Start it.'
+    })
+  })
+})
+
+describe('reading a file of a waiting message', () => {
+  const file = (id: string, local_path?: string): FileRef => ({
+    id,
+    name: 'a.ts',
+    size: 1,
+    sha256: '',
+    media_type: 'text/plain',
+    tier: 'standard',
+    transport: local_path ? 'local' : 'relay',
+    local_path
+  })
+  const message = (id: string, state: string, attachments: FileRef[]): Message => ({
+    id,
+    from: 'a',
+    text: 'x',
+    at: '2026-12-29T10:00:00Z',
+    state,
+    attachments
+  })
+  const handlers = createBridgeHandlers({
+    call: (async () => ({})) as never,
+    triggerNow: async () => {},
+    restart: async () => {},
+    getState: () =>
+      emptyState({
+        talks: [
+          {
+            id: 't1',
+            a: 'a',
+            b: 'b',
+            state: 'asked',
+            each_time: false,
+            stopped: false,
+            hour: 1,
+            messages: [
+              message('held', 'held', [file('f1', __filename), file('far')]),
+              message('old', 'read', [file('f2', __filename)])
+            ]
+          }
+        ]
+      })
+  })
+
+  it('reads the file that the hub named, and no other', async () => {
+    expect(await handlers.previewAttachment('held', 'f1')).toMatchObject({ ok: true, text: expect.stringContaining('previewAttachment') })
+    for (const [m, f] of [['held', 'f2'], ['old', 'f2'], ['held', __filename], [null, 'f1']]) {
+      expect(await handlers.previewAttachment(m as string, f as string)).toMatchObject({
+        ok: false,
+        message: 'This file is not in a waiting message.'
+      })
+    }
+  })
+
+  it('says that the file of a friend is not here yet', async () => {
+    expect(await handlers.previewAttachment('held', 'far')).toMatchObject({
+      ok: false,
+      message: 'This file is still on the other computer.'
     })
   })
 })

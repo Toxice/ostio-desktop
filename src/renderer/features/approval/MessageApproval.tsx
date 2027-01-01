@@ -21,6 +21,7 @@ import {
 } from '../../state/guard'
 import type { Bridge, Message, Session, Talk } from '../../../shared/types'
 import { formatSize } from './FileApproval'
+import { FilePreview } from './FilePreview'
 
 export type MessageAnswers = Pick<Bridge, 'allow' | 'allowEach' | 'refuse'>
 
@@ -213,10 +214,7 @@ export function MessageApproval({
               <ul className="approval-file-list" aria-label="Attached files">
                 {msg.attachments.map((file) => (
                   <li key={file.id} className="approval-file-item">
-                    {/* Left to right, so the real extension always comes last. */}
-                    <bdi dir="ltr" className="mono">
-                      {cleanText(file.name)}
-                    </bdi>
+                    <FilePreview messageId={msg.id} file={file} />
                     <span className="approval-file-size tabular-nums">
                       {`${formatSize(file.size)}, from ${msg.from} to ${msg.from === talk.a ? talk.b : talk.a}`}
                     </span>

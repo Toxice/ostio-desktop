@@ -6,6 +6,7 @@ import type { createAgentSetup } from './engine/setup'
 import { EngineError } from './engine/find'
 import { detectAvailableAgents } from './terminals'
 import { refreshPath } from './path'
+import { previewText } from './preview'
 import { changes as gitChanges, fileDiff as gitFileDiff } from './git'
 import type {
   ActionResult,
@@ -13,7 +14,9 @@ import type {
   CloseTarget,
   ConfirmRequestForm,
   DesktopSettings,
+  EngineState,
   GitChangesResult,
+  PreviewResult,
   SendChoice,
   SessionMenuOptions,
   SetupResult,
@@ -30,6 +33,7 @@ export const BRIDGE_METHODS = [
   'goOn',
   'setAfterTurn',
   'write',
+  'previewAttachment',
   'chooseFiles',
   'confirmRequest',
   'refuseRequest',
@@ -88,6 +92,7 @@ export interface BridgeDeps {
   call: <T = unknown>(method: Method, path: string, body?: unknown) => Promise<T>
   triggerNow: () => Promise<void>
   restart: () => Promise<void>
+  getState?: () => EngineState | null
   getSettings?: () => DesktopSettings
   saveSettings?: (patch: Partial<DesktopSettings>) => DesktopSettings
   startTerminal?: (req: StartTerminalRequest) => Promise<TerminalInfo>
@@ -108,6 +113,7 @@ export interface BridgeHandlers {
   goOn: (talk: string) => Promise<ActionResult>
   setAfterTurn: (talk: string, on: boolean) => Promise<ActionResult>
   write: (talk: string, text: string) => Promise<ActionResult>
+  previewAttachment: (messageId: string, attachmentId: string) => Promise<PreviewResult>
   chooseFiles: (id: string, choice: SendChoice) => Promise<ActionResult>
   confirmRequest: (id: string, form: ConfirmRequestForm) => Promise<ActionResult>
   refuseRequest: (id: string) => Promise<ActionResult>
@@ -180,6 +186,24 @@ export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
         return invalidArg('Enter a message before sending.')
       }
       return runPost(`/api/talks/${encodeURIComponent(talk)}/write`, { text })
+    },
+
+    // The window names ids only; the path comes from the hub.
+    async previewAttachment(messageId: string, attachmentId: string): Promise<PreviewResult> {
+      const file = deps
+        .getState?.()
+        ?.talks.flatMap((t) => t.messages)
+        .find((m) => m.state === 'held' && m.id === messageId)
+        ?.attachments?.find((a) => a.id === attachmentId)
+      if (!file) return { ok: false, message: 'This file is not in a waiting message.', fix: '' }
+      if (!file.local_path) {
+        return {
+          ok: false,
+          message: 'This file is still on the other computer.',
+          fix: 'It comes to this computer only after you allow the message.'
+        }
+      }
+      return previewText(file.local_path)
     },
 
     async chooseFiles(id: string, choice: SendChoice): Promise<ActionResult> {
@@ -276,6 +300,9 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     handlers.setAfterTurn(talk, on)
   )
   ipcMain.handle('ostio:write', (_e, talk: string, text: string) => handlers.write(talk, text))
+  ipcMain.handle('ostio:previewAttachment', (_e, messageId: string, attachmentId: string) =>
+    handlers.previewAttachment(messageId, attachmentId)
+  )
   ipcMain.handle('ostio:chooseFiles', (_e, id: string, choice: SendChoice) =>
     handlers.chooseFiles(id, choice)
   )

@@ -1,4 +1,5 @@
-import { test as base, _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { test as base, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
@@ -8,6 +9,20 @@ export { expect } from '@playwright/test'
 export { emptyState } from '../fake-engine'
 
 const appEntry = resolve(__dirname, '../../out/main/index.js')
+
+/** Nothing on the screen breaks WCAG 2.2 AA, in both themes. */
+export async function expectAccessible(page: Page): Promise<void> {
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate((t) => {
+      document.documentElement.dataset.theme = t
+    }, theme)
+    const { violations } = await new AxeBuilder({ page })
+      .setLegacyMode(true)
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(violations, theme).toEqual([])
+  }
+}
 
 interface LaunchOptions extends FakeEngineOptions {
   env?: Record<string, string>

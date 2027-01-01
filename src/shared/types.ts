@@ -222,6 +222,8 @@ export interface EngineCapabilities {
 
 export type ActionResult = { ok: true } | { ok: false; message: string; fix: string }
 
+export type PreviewResult = { ok: true; text: string; cut?: true } | { ok: false; message: string; fix: string }
+
 export interface TerminalInfo {
   id: string
   name: string
@@ -326,6 +328,8 @@ export interface Bridge {
   goOn(talk: string): Promise<ActionResult>
   setAfterTurn(talk: string, on: boolean): Promise<ActionResult>
   write(talk: string, text: string): Promise<ActionResult>
+  /** The text of a file in a message that waits. */
+  previewAttachment(messageId: string, attachmentId: string): Promise<PreviewResult>
   chooseFiles(id: string, choice: SendChoice): Promise<ActionResult>
   confirmRequest(id: string, form: ConfirmRequestForm): Promise<ActionResult>
   refuseRequest(id: string): Promise<ActionResult>

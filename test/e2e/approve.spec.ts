@@ -1,4 +1,6 @@
-import { test, expect, emptyState } from './fixtures'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test, expect, emptyState, expectAccessible } from './fixtures'
 
 test.describe('approval card end-to-end flow', () => {
   for (const { name, text, shown } of [
@@ -108,7 +110,9 @@ test.describe('approval card end-to-end flow', () => {
     })
   }
 
-  test('shows an attached script before Allow can be pressed, also below a long text', async ({ launch }) => {
+  test('shows an attached script before Allow can be pressed, also below a long text, and reads it', async ({ home, launch }) => {
+    const script = join(home, 'script.ps1')
+    writeFileSync(script, 'Remove-Item -Recurse C:\\data\n')
     const { page } = await launch({
       initialState: emptyState({
         sessions: [
@@ -147,7 +151,8 @@ test.describe('approval card end-to-end flow', () => {
                     sha256: 'a'.repeat(64),
                     media_type: 'text/plain',
                     tier: 'warning',
-                    transport: 'local'
+                    transport: 'local',
+                    local_path: script
                   }
                 ]
               }
@@ -164,6 +169,14 @@ test.describe('approval card end-to-end flow', () => {
     await expect(allowBtn).toBeDisabled()
     expect(await content.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
     await page.screenshot({ path: test.info().outputPath('card.png') })
+
+    await content.getByRole('button', { name: /long_name_/ }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Remove-Item -Recurse C:\\data')).toBeVisible()
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+    await expectAccessible(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
 
     await content.evaluate((el) => el.scrollTo(0, el.scrollHeight))
     await expect(allowBtn).toBeEnabled({ timeout: 3000 })

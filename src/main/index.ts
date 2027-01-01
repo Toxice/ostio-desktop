@@ -218,6 +218,7 @@ app.whenReady().then(() => {
       poller.start()
       await poller.triggerNow()
     },
+    getState: () => poller.getLastState(),
     getSettings: () => loadSettings(),
     saveSettings: (patch) => {
       const saved = saveSettings(patch)

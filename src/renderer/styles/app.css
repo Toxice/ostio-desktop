@@ -521,6 +521,32 @@
   overflow-wrap: anywhere;
 }
 
+.file-open {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.file-text {
+  max-height: 320px;
+  margin: 0;
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+  background: var(--surface-canvas);
+  font-family: var(--font-mono);
+  font-size: var(--type-detail-size);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .approval-file-item .approval-warning {
   flex-basis: 100%;
 }

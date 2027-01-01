@@ -63,6 +63,7 @@ function makeBridge(overrides: Partial<Bridge> = {}): Bridge {
     openExternalUrl: vi.fn(async () => ({ ok: true as const })),
     onOpenWaiting: () => () => {},
     gitChanges: vi.fn(async () => ({ kind: 'ok' as const, files: [] })),
+    previewAttachment: vi.fn(async () => ({ ok: true as const, text: '' })),
     gitFileDiff: vi.fn(async () => ''),
     showSessionMenu: vi.fn(async () => null),
     ...overrides

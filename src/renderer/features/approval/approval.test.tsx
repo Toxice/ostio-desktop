@@ -58,6 +58,7 @@ function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
     openExternalTerminal: vi.fn(async () => ({ ok: true as const })),
     openExternalUrl: vi.fn(async () => ({ ok: true as const })),
     onOpenWaiting: () => () => {},
+    previewAttachment: vi.fn(async () => ({ ok: true as const, text: '' })),
     gitChanges: vi.fn(async () => ({ kind: 'ok' as const, files: [] })),
     gitFileDiff: vi.fn(async () => ''),
     showSessionMenu: vi.fn(async () => null),
@@ -359,6 +360,45 @@ describe('MessageApproval', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
       })
       expect(allow).toHaveBeenCalledWith('t1', ['m1']) // the hub knows messages, not files
+    })
+  })
+
+  describe('reading an attached file', () => {
+    const open = async (previewAttachment: Bridge['previewAttachment']) => {
+      window.ostio = makeMockBridge({ previewAttachment })
+      const file = { id: 'f1', name: 'report.txt', size: 12, sha256: '', media_type: 'text/plain', tier: 'standard' as const, transport: 'local' }
+      render(
+        <ApprovalCard
+          item={{
+            kind: 'message',
+            id: 'message:t1',
+            at: '2026-12-29T10:00:00Z',
+            talk: { id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: false, stopped: false, hour: 1, messages: [] },
+            messages: [{ id: 'm1', from: 'auth_fix', text: 'See attached.', at: '2026-12-29T10:00:00Z', state: 'held', attachments: [file] }]
+          }}
+          sessions={baseSessions}
+          storage={[]}
+        />
+      )
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'report.txt' }))
+      })
+      return within(screen.getByRole('dialog', { name: 'report.txt' }))
+    }
+
+    it('shows its text as plain, cleaned text, and closes again', async () => {
+      const preview = vi.fn(async () => ({ ok: true as const, text: '<b>1 failed</b>\u202E', cut: true as const }))
+      const dialog = await open(preview)
+      expect(preview).toHaveBeenCalledWith('m1', 'f1')
+      expect(dialog.getByText('<b>1 failed</b>', { trim: false }).textContent).toBe('<b>1 failed</b>')
+      expect(dialog.getByText('Only the first 256 KB are shown.')).toBeInTheDocument()
+      fireEvent.click(dialog.getAllByRole('button', { name: 'Close' })[1])
+      expect(screen.queryByRole('dialog')).toBeNull()
+    })
+
+    it('says why it cannot be shown', async () => {
+      const dialog = await open(async () => ({ ok: false, message: 'This file is not text, so it cannot be shown here.', fix: '' }))
+      expect(dialog.getByRole('alert')).toHaveTextContent('This file is not text')
     })
   })
 
