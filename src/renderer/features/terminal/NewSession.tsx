@@ -3,6 +3,7 @@ import { Dialog } from '../../ui/Dialog'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
 import { AGENTS, computeWorktreePath, type AgentDefinition } from '../../../shared/agents'
+import { hubName } from '../../../shared/hub-name'
 import type { AgentLink, SetupResult, StartTerminalRequest } from '../../../shared/types'
 
 export interface NewSessionProps {
@@ -449,7 +450,7 @@ export function ShareTerminalBar({ name, onShare }: ShareTerminalBarProps) {
   const [sent, setSent] = useState(false)
 
   const handleClick = async () => {
-    await onShare(`Share this session in Ostio as ${name}\r`)
+    await onShare(`Share this session in Ostio as ${hubName(name)}\r`)
     setSent(true)
   }
 

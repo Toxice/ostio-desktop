@@ -84,6 +84,28 @@ describe('linkSessions', () => {
     expect(linked[1].sessionId).toBeUndefined()
   })
 
+  it('links by the id of the terminal, under whatever name and folder the agent shared itself', () => {
+    const two = [makeTerm({ id: 't1', name: 'One' }), makeTerm({ id: 't2', name: 'One' })]
+    const shared = makeSession({ id: 'claude:x', name: 'my_agent', folder: 'D:\\else', terminal: 't2', seen: session.seen })
+    expect(linkSessions(two, [shared]).map((t) => t.sessionId)).toEqual([undefined, 'claude:x'])
+  })
+
+  it('goes with the newest session of a terminal, when an agent started again in it', () => {
+    const old = makeSession({ id: 'claude:old', name: 'old', terminal: 't1' })
+    const linked = linkSessions([makeTerm({ name: 'other' })], [old])
+    const next = makeSession({ id: 'claude:new', name: 'new', terminal: 't1' })
+    expect(linkSessions(linked, [old, next])[0].sessionId).toBe('claude:new')
+  })
+
+  it('does not take a session that names another terminal because of its name', () => {
+    const other = makeSession({ terminal: 'somewhere', seen: session.seen })
+    expect(linkSessions([makeTerm({})], [other])[0].sessionId).toBeUndefined()
+  })
+
+  it('links a name that the hub had to write in its own way, also with an older hub', () => {
+    expect(linkSessions([makeTerm({ name: 'API Work' })], [session])[0].sessionId).toBe('claude:1')
+  })
+
   it('does not link when the session appeared before the terminal started', () => {
     const oldSession = makeSession({ seen: '2026-12-29T09:59:59Z' })
     const linked = linkSessions([makeTerm({})], [oldSession])
@@ -125,7 +147,7 @@ describe('terminal process lifecycle', () => {
       })
       managers.push(mgr)
 
-      const script = `const vars = ${JSON.stringify(STRIPPED_ENV_VARS)}; const leaked = vars.filter(k => process.env[k]); console.log('LEAKED=' + leaked.length); process.exit(2);`
+      const script = `const vars = ${JSON.stringify(STRIPPED_ENV_VARS)}; const leaked = vars.filter(k => process.env[k]); console.log('LEAKED=' + leaked.length + ' ID=' + process.env.OSTIO_TERMINAL); process.exit(2);`
       void mgr.startTerminal({
         name: 'env_check',
         agentId: 'terminal',
@@ -137,7 +159,7 @@ describe('terminal process lifecycle', () => {
 
     try {
       const exited = await exitPromise
-      expect(output).toContain('LEAKED=0')
+      expect(output).toContain(`LEAKED=0 ID=${exited.id}`)
       expect(exited.state).toBe('exited')
       expect(exited.exitCode).toBe(2)
     } finally {

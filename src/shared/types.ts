@@ -105,6 +105,8 @@ export interface Session {
   blind: boolean
   seen: string
   people?: string[]
+  /** The id of our terminal it runs in. Missing outside the app, and with an older hub. */
+  terminal?: string
 }
 
 export interface Message {

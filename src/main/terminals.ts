@@ -5,6 +5,7 @@ import { delimiter, join, normalize, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import * as pty from 'node-pty'
 import { AGENTS, computeWorktreePath, findAgentDefinition, type AgentDefinition } from '../shared/agents'
+import { hubName } from '../shared/hub-name'
 import { withBundledCli } from './engine/bundled'
 import { cleanEnv } from './engine/find'
 import { killProcessTree } from './kill'
@@ -74,8 +75,15 @@ export function linkSessions(
   platform: NodeJS.Platform = process.platform
 ): TerminalInfo[] {
   const sessionIds = new Set(sessions.map((s) => s.id))
+  // The newest counts: an agent that starts again in a terminal is a new session there
+  const byTerminal = new Map(sessions.filter((s) => s.terminal).map((s) => [s.terminal, s.id]))
   const alreadyLinkedSessionIds = new Set<string>()
   const next: TerminalInfo[] = terminals.map((t): TerminalInfo => {
+    const own = byTerminal.get(t.id)
+    if (own) {
+      alreadyLinkedSessionIds.add(own)
+      return t.sessionId === own ? t : { ...t, sessionId: own }
+    }
     if (t.sessionId && sessionIds.has(t.sessionId)) {
       alreadyLinkedSessionIds.add(t.sessionId)
       return t
@@ -87,8 +95,9 @@ export function linkSessions(
     return t
   })
 
+  // A hub before 0.7.0 does not name the terminal: then the name and the folder have to do
   // Group unlinked terminals by (name, normalizedFolder)
-  const keyOf = (name: string, folder: string) => `${name}\0${normalizeFolder(folder, platform)}`
+  const keyOf = (name: string, folder: string) => `${hubName(name)}\0${normalizeFolder(folder, platform)}`
   const unlinkedByKey = new Map<string, number[]>()
   next.forEach((term, idx) => {
     if (term.sessionId) return
@@ -100,7 +109,7 @@ export function linkSessions(
 
   for (const session of sessions) {
     if (alreadyLinkedSessionIds.has(session.id)) continue
-    if (!session.folder) continue
+    if (!session.folder || session.terminal) continue
     const key = keyOf(session.name, session.folder)
     const matches = unlinkedByKey.get(key)
     // Link ONLY if exactly one unlinked terminal matches name + folder
@@ -226,6 +235,7 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
       envRecord['COLORTERM'] = 'truecolor'
 
       const id = randomUUID()
+      envRecord['OSTIO_TERMINAL'] = id // `ostio share` tells it to the hub
       const startedAt = Date.now()
 
       const child = pty.spawn(spawnSpec.file, spawnSpec.args, {

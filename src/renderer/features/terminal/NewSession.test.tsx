@@ -343,7 +343,7 @@ describe('NewSession without the agent of the user', () => {
 describe('ShareTerminalBar', () => {
   it('writes Share this session in Ostio as <name> only after the user clicks the button', async () => {
     const onShare = vi.fn(async () => {})
-    render(<ShareTerminalBar name="auth_fix" onShare={onShare} />)
+    const { rerender } = render(<ShareTerminalBar name="auth_fix" onShare={onShare} />)
 
     expect(onShare).not.toHaveBeenCalled()
     await act(async () => {
@@ -351,5 +351,10 @@ describe('ShareTerminalBar', () => {
     })
     expect(onShare).toHaveBeenCalledTimes(1)
     expect(onShare).toHaveBeenCalledWith('Share this session in Ostio as auth_fix\r')
+    rerender(<ShareTerminalBar name="My Agent 2" onShare={onShare} />)
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Share/ }))
+    })
+    expect(onShare).toHaveBeenLastCalledWith('Share this session in Ostio as my_agent_2\r')
   })
 })
