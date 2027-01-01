@@ -1,22 +1,22 @@
 import { useCallback, useState, type Ref } from 'react'
 import { Button } from '../../ui/Button'
-import { Menu } from '../../ui/Menu'
+import { Menu, type MenuItem } from '../../ui/Menu'
 import type { Talk } from '../../../shared/types'
 
 export interface TalkBarProps {
-  talks: Talk[]
+  /** Everything this session can show here; a menu when there is more than one. */
+  choices: MenuItem[]
   activeTalk: Talk
   canDelivery: boolean
-  onSelectTalk: (talkId: string) => void
   onSearch: () => void
   searchRef: Ref<HTMLButtonElement>
 }
 
-function talkLabel(talk: Talk): string {
+export function talkLabel(talk: Talk): string {
   return `${talk.a} and ${talk.b}`
 }
 
-export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk, onSearch, searchRef }: TalkBarProps) {
+export function TalkBar({ choices, activeTalk, canDelivery, onSearch, searchRef }: TalkBarProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ message: string; fix: string } | null>(null)
 
@@ -56,16 +56,8 @@ export function TalkBar({ talks, activeTalk, canDelivery, onSelectTalk, onSearch
   return (
     <div className="talkbar">
       <div className="talkbar-left">
-        {talks.length > 1 ? (
-          <Menu
-            trigger={talkLabel(activeTalk)}
-            icon="chevron-down"
-            items={talks.map((t) => ({
-              id: t.id,
-              label: talkLabel(t),
-              onSelect: () => onSelectTalk(t.id)
-            }))}
-          />
+        {choices.length > 1 ? (
+          <Menu trigger={talkLabel(activeTalk)} icon="chevron-down" items={choices} />
         ) : (
           <span className="talkbar-name">{talkLabel(activeTalk)}</span>
         )}

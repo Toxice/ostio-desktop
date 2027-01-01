@@ -221,4 +221,50 @@ test.describe('approval card end-to-end flow', () => {
     await expect(allow).toBeInViewport({ ratio: 1 })
     await expectAccessible(page)
   })
+
+  test('shows one question to three agents as a group, and allows each on its own', async ({ launch }) => {
+    const text = 'Do you still call GET /orders/all?'
+    const names = ['orders_web', 'docs', 'mobile']
+    const at = new Date().toISOString()
+    const state = (allowed: string[]) =>
+      emptyState({
+        sessions: ['orders_api', ...names].map((name) => ({
+          id: `claude:${name}`,
+          agent: 'Claude Code',
+          name,
+          folder: `C:\\repo\\${name}`,
+          status: 'idle',
+          asks: false,
+          blind: false,
+          seen: at
+        })),
+        talks: names.map((name) => ({
+          id: `talk-${name}`,
+          a: 'orders_api',
+          b: name,
+          state: allowed.includes(name) ? 'open' : 'asked',
+          each_time: false,
+          stopped: false,
+          hour: 1,
+          messages: [
+            { id: `q-${name}`, from: 'orders_api', text, at, state: allowed.includes(name) ? 'read' : 'held' }
+          ]
+        }))
+      })
+    const { page, fake } = await launch({
+      initialState: state([]),
+      onCall: (call) => {
+        if (call.path === '/api/talks/talk-docs/allow') fake.setState(state(['docs']))
+      }
+    })
+    await expect(page.getByText('0 of 3 answered')).toBeVisible()
+    await page.getByRole('button', { name: 'docs Waits for your Allow' }).click()
+    const heading = page.getByRole('heading', { name: 'orders_api wants to message docs' })
+    await expect(heading).toBeFocused()
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Allow', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'docs Read. No reply yet' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'mobile Waits for your Allow' })).toBeVisible()
+    expect(fake.calls.filter((c) => c.method === 'POST').map((c) => c.path)).toEqual(['/api/talks/talk-docs/allow'])
+  })
 })

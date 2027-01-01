@@ -239,6 +239,16 @@ export function App() {
     [setOpenSession]
   )
 
+  const focusHeadingSoon = useCallback(() => {
+    focusHeadingPendingRef.current = true
+    queueMicrotask(() => {
+      if (focusHeadingPendingRef.current && approvalHeadingRef.current) {
+        focusHeadingPendingRef.current = false
+        approvalHeadingRef.current.focus()
+      }
+    })
+  }, [])
+
   const handleSelectWaiting = useCallback(
     (item: Waiting, focusHeading = false) => {
       setSelectedWaitingId(item.id)
@@ -253,17 +263,17 @@ export function App() {
         if (match) setOpenSession(match.id)
       }
       if (focusHeading) {
-        focusHeadingPendingRef.current = true
-        queueMicrotask(() => {
-          if (focusHeadingPendingRef.current && approvalHeadingRef.current) {
-            focusHeadingPendingRef.current = false
-            approvalHeadingRef.current.focus()
-          }
-        })
+        focusHeadingSoon()
       }
     },
-    [rows, setActiveTalk, setOpenSession]
+    [focusHeadingSoon, rows, setActiveTalk, setOpenSession]
   )
+
+  /** The card stands above every session, so the user stays where they are. */
+  const handleOpenWaitingTalk = useCallback((talkId: string) => {
+    setSelectedWaitingId(`message:${talkId}`)
+    focusHeadingSoon()
+  }, [focusHeadingSoon])
 
   const handleSelectWaitingFocus = useCallback(
     (item: Waiting) => handleSelectWaiting(item, true),
@@ -767,6 +777,7 @@ export function App() {
             activeTalkId={activeTalkBySession[currentRow.id]}
             found={found}
             onOpenMessage={handleOpenMessage}
+            onOpenWaiting={handleOpenWaitingTalk}
             onSelectTalk={(talkId) => {
               setFound(null)
               setActiveTalk(currentRow.id, talkId)

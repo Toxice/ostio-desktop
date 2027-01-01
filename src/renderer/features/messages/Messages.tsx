@@ -10,12 +10,16 @@ import {
 import { latestVisibleMessageId, shouldClearUnread, visibleMessages } from '../../state/unread'
 import type { Talk } from '../../../shared/types'
 import { Button } from '../../ui/Button'
+import { Menu } from '../../ui/Menu'
+import { answered, groupsOf } from '../../state/groups'
+import { Group } from './Group'
 import { MessageRow } from './MessageRow'
 import { Search } from './Search'
-import { TalkBar } from './TalkBar'
+import { TalkBar, talkLabel } from './TalkBar'
 import { Composer, type ComposerTarget } from './Composer'
 
 const TRUNCATION_LIMIT = 100
+const GROUP_FIRST_MS = 24 * 60 * 60_000
 
 export interface MessagesProps {
   sessionId: string
@@ -28,7 +32,10 @@ export interface MessagesProps {
   /** A message that was opened from the search. */
   found?: { talkId: string; messageId: string } | null
   onOpenMessage: (talkId: string, messageId: string) => void
-  onSelectTalk: (talkId: string) => void
+  /** The id of a conversation or of a group. */
+  onSelectTalk: (id: string) => void
+  /** Brings up the card of the message that waits in this conversation. */
+  onOpenWaiting: (talkId: string) => void
   canDelivery: boolean
   windowFocused: boolean
   /** Stands in for "No messages yet". */
@@ -50,16 +57,34 @@ export function Messages({
   found,
   onOpenMessage,
   onSelectTalk,
+  onOpenWaiting,
   canDelivery,
   windowFocused,
   empty,
   onMarkRead,
   onSendTerminal
 }: MessagesProps) {
+  const groups = useMemo(() => groupsOf(sessionName, talks).reverse(), [sessionName, talks])
+  const activeGroup = useMemo(() => {
+    const chosen = groups.find((g) => g.id === activeTalkId)
+    if (chosen || talks.some((t) => t.id === activeTalkId)) return chosen ?? null
+    // Nothing chosen: a question to several agents comes first while it is new
+    const [newest] = groups
+    return newest && Date.now() - Date.parse(newest.at) < GROUP_FIRST_MS ? newest : null
+  }, [activeTalkId, groups, talks])
   const activeTalk = useMemo(
-    () => talks.find((t) => t.id === activeTalkId) ?? talks[0] ?? null,
-    [activeTalkId, talks]
+    () => (activeGroup ? null : (talks.find((t) => t.id === activeTalkId) ?? talks[0] ?? null)),
+    [activeGroup, activeTalkId, talks]
   )
+  const groupLabel = (g: (typeof groups)[number]) => `${sessionName} to ${g.to.length} sessions`
+  const choices = [
+    ...groups.map((g) => ({
+      id: g.id,
+      label: `${groupLabel(g)}, ${answered(g)}`,
+      onSelect: () => onSelectTalk(g.id)
+    })),
+    ...talks.map((t) => ({ id: t.id, label: talkLabel(t), onSelect: () => onSelectTalk(t.id) }))
+  ]
 
   const visible = useMemo(
     () => (activeTalk ? visibleMessages(activeTalk) : []),
@@ -74,7 +99,7 @@ export function Messages({
 
   // Another conversation opens at its end, and a message from the search where it stands.
   const foundId = found && found.talkId === activeTalk?.id ? found.messageId : null
-  const place = `${activeTalk?.id ?? sessionId} ${foundId ?? ''}`
+  const place = `${activeTalk?.id ?? activeGroup?.id ?? sessionId} ${foundId ?? ''}`
   const [lastPlace, setLastPlace] = useState<string | null>(null)
   if (place !== lastPlace) {
     setLastPlace(place)
@@ -167,14 +192,37 @@ export function Messages({
     )
   }
 
+  if (activeGroup) {
+    return (
+      <div className="messages-pane">
+        <div className="talkbar">
+          <div className="talkbar-left">
+            <Menu trigger={groupLabel(activeGroup)} icon="chevron-down" items={choices} />
+            <span className="group-count" role="status">
+              {answered(activeGroup)}
+            </span>
+          </div>
+          <Button ref={searchRef} kind="plain" icon="search" onClick={() => setSearching(true)}>
+            Search messages
+          </Button>
+        </div>
+        <Group
+          from={sessionName}
+          group={activeGroup}
+          onOpenTalk={onSelectTalk}
+          onOpenWaiting={onOpenWaiting}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="messages-pane">
       {activeTalk ? (
         <TalkBar
-          talks={talks}
+          choices={choices}
           activeTalk={activeTalk}
           canDelivery={canDelivery}
-          onSelectTalk={onSelectTalk}
           onSearch={() => setSearching(true)}
           searchRef={searchRef}
         />

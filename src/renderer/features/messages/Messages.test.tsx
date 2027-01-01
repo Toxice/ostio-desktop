@@ -215,6 +215,7 @@ describe('Messages list and performance', () => {
           talks={talks}
           allTalks={talks}
           onOpenMessage={() => {}}
+          onOpenWaiting={() => {}}
           activeTalkId="talk-1"
           onSelectTalk={onSelectTalk}
           canDelivery={true}
@@ -298,6 +299,7 @@ describe('Messages list and performance', () => {
         allTalks={talks}
         onSelectTalk={() => {}}
         onOpenMessage={() => {}}
+        onOpenWaiting={() => {}}
         canDelivery
         windowFocused
         onMarkRead={() => {}}
@@ -364,6 +366,58 @@ describe('Messages list and performance', () => {
       expect(screen.getByText('Text 2.').closest('article')).toHaveAttribute('data-found', 'true')
       expect(onMarkRead).not.toHaveBeenCalled()
       height.mockRestore()
+    })
+  })
+
+  describe('one question to several agents', () => {
+    const Q = 'Do you still call GET /orders/all?'
+    const now = Date.now()
+    const ask = (b: string, state: string, answer?: string): Talk => ({
+      ...makeTalk(`t-${b}`, [
+        { id: `q-${b}`, from: 'api_work', text: Q, at: new Date(now - 60_000).toISOString(), state },
+        ...(answer ? [{ id: `a-${b}`, from: b, text: answer, at: new Date(now).toISOString(), state: 'read' }] : [])
+      ]),
+      b
+    })
+    const talks = [ask('web', 'read', 'No.\u202E'), ask('docs', 'read'), ask('mobile', 'held'), ask('cli', 'refused')]
+    const view = (o: Partial<Parameters<typeof Messages>[0]> = {}) => (
+      <Messages
+        sessionId="claude:1"
+        sessionName="api_work"
+        talks={talks}
+        allTalks={talks}
+        onSelectTalk={() => {}}
+        onOpenMessage={() => {}}
+        onOpenWaiting={() => {}}
+        canDelivery
+        windowFocused
+        onMarkRead={() => {}}
+        {...o}
+      />
+    )
+
+    it('is one group with the state of each, and leads to the card or the conversation', () => {
+      const onSelectTalk = vi.fn()
+      const onOpenWaiting = vi.fn()
+      render(view({ onSelectTalk, onOpenWaiting }))
+      expect(screen.getByRole('status')).toHaveTextContent('1 of 4 answered')
+      expect(screen.getAllByText(Q)).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'web No.' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'cli You refused it. Nothing was delivered' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'docs Read. No reply yet' }))
+      expect(onSelectTalk).toHaveBeenCalledWith('t-docs')
+      fireEvent.click(screen.getByRole('button', { name: 'mobile Waits for your Allow' }))
+      expect(onOpenWaiting).toHaveBeenCalledWith('t-mobile')
+    })
+
+    it('stands in the menu beside the conversations, and is not shown to the receivers', () => {
+      const onSelectTalk = vi.fn()
+      const { rerender } = render(view({ activeTalkId: 't-web', onSelectTalk }))
+      fireEvent.click(screen.getByRole('button', { name: 'api_work and web' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'api_work to 4 sessions, 1 of 4 answered' }))
+      expect(onSelectTalk).toHaveBeenCalledWith('group:q-web')
+      rerender(view({ sessionName: 'web', talks: [talks[0]] }))
+      expect(screen.queryByText(/of 4 answered/)).toBeNull()
     })
   })
 })
