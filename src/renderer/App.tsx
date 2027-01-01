@@ -697,6 +697,18 @@ export function App() {
     []
   )
 
+  const busyFolders = useMemo(
+    () =>
+      rows
+        .filter((r) => r.place === 'local' && r.folder && !r.ended && r.state !== 'away')
+        .map((r) => ({ folder: r.folder, name: r.name })),
+    [rows]
+  )
+  const isGitFolder = useCallback(
+    async (folder: string) => (await loadGitChanges(folder)).kind === 'ok',
+    [loadGitChanges]
+  )
+
   const loadGitFileDiff = useCallback(
     (folder: string, path: string) =>
       window.ostio?.gitFileDiff(folder, path) ?? Promise.resolve(''),
@@ -1026,6 +1038,8 @@ export function App() {
         open={newSessionOpen}
         agents={availableAgents}
         preset={preset}
+        busyFolders={busyFolders}
+        isGitFolder={isGitFolder}
         links={agentLinks}
         onConnect={handleConnectAgent}
         onCreate={handleCreateSession}

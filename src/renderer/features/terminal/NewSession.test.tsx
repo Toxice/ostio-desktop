@@ -73,6 +73,65 @@ describe('NewSession for a session that lost its folder', () => {
   })
 })
 
+describe('NewSession in a folder where another session works', () => {
+  const OFFER = 'orders_api already works in this folder. A new worktree gives this session its own copy of the files.'
+  const open = (isGit = true) =>
+    render(
+      <NewSession
+        open
+        agents={available}
+        busyFolders={[{ folder: 'C:\\Code\\shop-api', name: 'orders_api' }]}
+        isGitFolder={async () => isGit}
+        onCreate={async () => ({ ok: true })}
+        onClose={() => {}}
+      />
+    )
+  const type = (label: string, value: string) =>
+    act(async () => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    })
+
+  it('offers a worktree, and fills in the branch', async () => {
+    open()
+    await type('Session name', 'orders_filter 2')
+    await type('Folder', 'C:\\code\\other')
+    expect(screen.queryByText(OFFER)).toBeNull()
+    await type('Folder', ' c:/code/SHOP-API/ ')
+    expect(screen.getByText(OFFER)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Use a new worktree' }))
+    expect(screen.getByLabelText('Create a new worktree')).toBeChecked()
+    expect(screen.getByLabelText('Branch name')).toHaveValue('feat/orders-filter-2')
+    expect(screen.getByLabelText('Branch name')).toHaveFocus()
+    expect(screen.queryByText(OFFER)).toBeNull()
+  })
+
+  it('offers nothing where there is no Git', async () => {
+    open(false)
+    await type('Folder', 'C:\\Code\\shop-api')
+    expect(screen.queryByText(OFFER)).toBeNull()
+  })
+
+  it('takes capital letters seriously where the system does', async () => {
+    render(
+      <NewSession
+        open
+        agents={available}
+        busyFolders={[
+          { folder: '/code/shop', name: 'a' },
+          { folder: '/code/shop/', name: 'b' }
+        ]}
+        isGitFolder={async () => true}
+        onCreate={async () => ({ ok: true })}
+        onClose={() => {}}
+      />
+    )
+    await type('Folder', '/code/Shop')
+    expect(screen.queryByText(/already work/)).toBeNull()
+    await type('Folder', '/code/shop')
+    expect(screen.getByText(/^a and b already work in this folder\./)).toBeInTheDocument()
+  })
+})
+
 describe('NewSession connects the agent', () => {
   const claude: AgentLink = {
     id: 'claude',

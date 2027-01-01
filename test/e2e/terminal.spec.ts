@@ -181,4 +181,35 @@ console.log('agent ready')
     await page.keyboard.press('Enter')
     await expect(termHost).toContainText(process.platform === 'win32' ? 'BACK_42' : 'BACK_', { timeout: 10_000 })
   })
+
+  test('offers a worktree for a second session in a Git folder, and makes it', async ({ home, launch }) => {
+    const repo = join(home, 'shop')
+    mkdirSync(repo)
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=t@e.com', ...args], { cwd: repo, windowsHide: true })
+    git('init', '--quiet')
+    git('commit', '--quiet', '--allow-empty', '-m', 'init')
+
+    const { page } = await launch()
+    const dialog = page.getByRole('dialog', { name: 'New session' })
+    const fill = async (name: string) => {
+      await page.getByRole('button', { name: /new session/i }).first().click()
+      await dialog.getByLabel('Agent').selectOption('terminal')
+      await dialog.getByLabel('Session name').fill(name)
+      await dialog.getByLabel('Folder').fill(repo)
+    }
+    await fill('orders_api')
+    await expect(dialog.getByText(/already works in this folder/)).toBeHidden()
+    await dialog.getByRole('button', { name: 'Create session' }).click()
+    await expect(dialog).toBeHidden()
+
+    await fill('orders_filter')
+    await expect(dialog.getByText(/^orders_api already works in this folder\./)).toBeVisible()
+    await expectAccessible(page)
+    await dialog.getByRole('button', { name: 'Use a new worktree' }).click()
+    await expect(dialog.getByLabel('Branch name')).toBeFocused()
+    await dialog.getByRole('button', { name: 'Create session' }).click()
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await expect(page.locator('.session-row-folder')).toHaveText(['shop', 'shop-feat-orders-filter'])
+  })
 })

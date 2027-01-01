@@ -993,6 +993,20 @@
   color: var(--text-secondary);
 }
 
+.same-folder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-control);
+}
+
+.same-folder p {
+  flex: 1;
+  margin: 0;
+}
+
 .restore {
   flex: 1;
   display: flex;

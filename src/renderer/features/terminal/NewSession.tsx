@@ -10,6 +10,10 @@ export interface NewSessionProps {
   agents: AgentDefinition[]
   /** What the fields hold when the dialog opens. */
   preset?: { name: string; agentId: string } | null
+  /** The folders in which sessions work now. */
+  busyFolders?: Array<{ folder: string; name: string }>
+  /** Only a Git folder can have a worktree. */
+  isGitFolder?: (folder: string) => Promise<boolean>
   /** Which agents are connected; asked for when the dialog opens. */
   links?: Promise<AgentLink[]> | null
   onConnect?: (id: string) => Promise<SetupResult>
@@ -25,10 +29,23 @@ export interface NewSessionProps {
 const needsConnecting = (link: AgentLink | undefined) =>
   link?.state === 'off' || link?.state === 'old'
 
+const NO_FOLDERS: Array<{ folder: string; name: string }> = []
+
+/** Windows does not tell capital letters and kinds of slashes apart. */
+function folderKey(folder: string): string {
+  const path = folder.trim().replace(/[\\/]+$/, '')
+  return /^([a-z]:|\\\\)/i.test(path) ? path.replaceAll('/', '\\').toLowerCase() : path
+}
+
+const branchFor = (name: string) =>
+  `feat/${name.trim().replace(/[^A-Za-z0-9.-]+/g, '-').replace(/^-+|-+$/g, '') || 'new-branch'}`
+
 export function NewSession({
   open,
   agents,
   preset = null,
+  busyFolders = NO_FOLDERS,
+  isGitFolder,
   links = null,
   onConnect,
   onCreate,
@@ -89,6 +106,23 @@ export function NewSession({
     () => (useWorktree ? computeWorktreePath(folder, branch) : ''),
     [branch, folder, useWorktree]
   )
+
+  const here = busyFolders.filter((b) => folder.trim() && folderKey(b.folder) === folderKey(folder))
+  const busyFolder = open ? here[0]?.folder : undefined
+  const [gitFolder, setGitFolder] = useState<string | null>(null)
+  const [focusBranch, setFocusBranch] = useState(false)
+  useEffect(() => {
+    if (!busyFolder || !isGitFolder) return
+    let current = true
+    isGitFolder(busyFolder).then(
+      (yes) => current && setGitFolder(yes ? busyFolder : null),
+      () => current && setGitFolder(null)
+    )
+    return () => {
+      current = false
+    }
+  }, [busyFolder, isGitFolder])
+  const offerWorktree = busyFolder !== undefined && gitFolder === busyFolder && !useWorktree
 
   const handleBrowse = async () => {
     if (!onPickFolder) return
@@ -225,6 +259,25 @@ export function NewSession({
           ) : null}
         </div>
 
+        {offerWorktree ? (
+          <div className="same-folder">
+            <p role="status">
+              {`${here.map((b) => b.name).join(' and ')} already ${here.length > 1 ? 'work' : 'works'} in this folder. A new worktree gives this session its own copy of the files.`}
+            </p>
+            <Button
+              kind="plain"
+              disabled={submitting}
+              onClick={() => {
+                setUseWorktree(true)
+                setBranch((prev) => prev || branchFor(name))
+                setFocusBranch(true)
+              }}
+            >
+              Use a new worktree
+            </Button>
+          </div>
+        ) : null}
+
         <Field
           label="Session name"
           value={name}
@@ -236,7 +289,10 @@ export function NewSession({
           <input
             type="checkbox"
             checked={useWorktree}
-            onChange={(e) => setUseWorktree(e.target.checked)}
+            onChange={(e) => {
+              setFocusBranch(false)
+              setUseWorktree(e.target.checked)
+            }}
           />
           <span>Create a new worktree</span>
         </label>
@@ -245,6 +301,7 @@ export function NewSession({
           <div className="new-session-worktree">
             <Field
               label="Branch name"
+              autoFocus={focusBranch}
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
               placeholder="feat/new-branch"
