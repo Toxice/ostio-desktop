@@ -215,6 +215,43 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
     await expectAccessible(page)
   })
 
+  test('says why a message has not arrived, and that a read one has no reply yet', async ({ launch }) => {
+    const ask = (state: string) =>
+      makeMessage({ id: 'm1', from: 'orders_api', text: 'Which date format?', at: new Date().toISOString(), state })
+    // Not read yet: a read answer gets the same line under itself
+    const answer = makeMessage({ id: 'm2', from: 'orders_web', text: 'ISO, please.', at: new Date().toISOString(), state: 'waiting' })
+    const state = (web: string | null, messages: ReturnType<typeof ask>[]) =>
+      emptyState({
+        sessions: [
+          ['orders_api', 'idle'],
+          ['orders_web', web]
+        ].flatMap(([name, status]) =>
+          name && status ? [makeSession({ id: `claude:${name}`, name, status, seen: new Date().toISOString() })] : []
+        ),
+        talks: [makeTalk({ a: 'orders_api', b: 'orders_web', messages })]
+      })
+    const { page, fake } = await launch({ initialState: state('away', [ask('waiting')]) })
+    const list = page.getByRole('region', { name: 'Messages' })
+    await expect(list.getByText('Not delivered yet: orders_web is away. It may have ended.')).toBeVisible()
+    await expectAccessible(page)
+
+    fake.setState(state(null, [ask('waiting')]))
+    await expect(list.getByText('Not delivered: orders_web has ended.')).toBeVisible({ timeout: 8_000 })
+
+    fake.setState(state('idle', [ask('read')]))
+    const noReply = list.getByText('Read. No reply yet. Both agents are idle.')
+    await expect(noReply).toBeVisible({ timeout: 8_000 })
+    await expect(list.getByText(/Not delivered/)).toHaveCount(0)
+    await list.getByRole('button', { name: 'Open orders_web' }).click()
+    await expect(page.locator('.titlebar-session-name')).toHaveText('orders_web')
+    await expect(page.getByRole('tab', { name: 'Terminal' })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('tab', { name: 'Messages' }).click()
+
+    fake.setState(state('idle', [ask('read'), answer]))
+    await expect(list.getByText('ISO, please.')).toBeVisible({ timeout: 8_000 })
+    await expect(noReply).toHaveCount(0)
+  })
+
   test('lists what happened while the window had no focus, and opens a message from it', async ({ launch }) => {
     const state = (status: string, count: number) =>
       emptyState({
