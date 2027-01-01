@@ -250,6 +250,14 @@
   white-space: nowrap;
 }
 
+.lead-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
 .session-row-unread {
   font-size: var(--type-detail-size);
   line-height: var(--type-detail-line);
@@ -1760,6 +1768,15 @@
 .session-bar .ui-tabs {
   flex: 1;
   border-bottom: 0;
+}
+
+.session-bar .ui-button + .ui-button {
+  margin-left: var(--space-2);
+}
+
+/* A flag that is set is filled, so it does not depend on color */
+.flag-button[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 .dialog-text {

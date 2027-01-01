@@ -21,6 +21,7 @@ import { Agents } from './features/settings/Agents'
 import { Away, useAway } from './features/away/Away'
 import type { AwayItem } from './state/away'
 import { NotBroughtBack, Restore } from './features/restore/Restore'
+import { FlagButton, FlagNotes, useFlagEnds } from './features/orchestrator/Flag'
 import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
@@ -72,6 +73,7 @@ export function App() {
   const sidebarWidth = useStore((s) => s.sidebarWidth)
   const sidebarCollapsed = useStore((s) => s.sidebarCollapsed)
   const activeTalkBySession = useStore((s) => s.activeTalkBySession)
+  const orchestrator = useStore((s) => s.orchestrator)
 
   const setOpenSession = useStore((s) => s.setOpenSession)
   const setTab = useStore((s) => s.setTab)
@@ -159,6 +161,8 @@ export function App() {
     () => buildRows(state, terminals, pins, readPositions),
     [state, terminals, pins, readPositions]
   )
+
+  useFlagEnds(rows, state !== null)
 
   const waiting = useMemo(() => waitingItems(state, can), [state, can])
   const waitingIds = useMemo(() => new Set(waiting.map((w) => w.id)), [waiting])
@@ -748,6 +752,11 @@ export function App() {
     }
   }, [])
 
+  const typeLine = async (terminalId: string, text: string) => {
+    const res = await typeAndEnter(terminalId, text)
+    return res.ok ? null : `${res.message} ${res.fix}`.trim()
+  }
+
   // Terminals that run already need no bringing back, for example after the window was loaded again
   const restoring = restorable.length > 0 && terminals.length === 0
 
@@ -878,6 +887,14 @@ export function App() {
               { id: 'diff', label: 'Diff', icon: 'file-diff' }
             ]}
           />
+          {canType && !currentRow.id.startsWith('term:') ? (
+            <FlagButton
+              key={currentRow.id}
+              row={currentRow}
+              onType={typeLine}
+              onShow={() => setTab('terminal')}
+            />
+          ) : null}
           {currentClose ? (
             <Button kind="plain" icon="x" onClick={() => handleCloseSession(currentRow)}>
               {closeLabel(currentClose)}
@@ -888,6 +905,12 @@ export function App() {
           <Away {...away} waiting={waitingIds} onOpen={handleOpenAway} onHide={hideAway} />
         ) : null}
         {notes}
+        <FlagNotes
+          row={currentRow}
+          rows={rows}
+          inTerminal={tab === 'terminal'}
+          onOpen={handleOpenTerminal}
+        />
         {card}
         {currentRow.terminalId && currentRow.id.startsWith('term:') ? (
           <ShareTerminalBar
@@ -898,7 +921,7 @@ export function App() {
             }}
           />
         ) : null}
-        {tab === 'terminal' && currentRow.terminalId ? showStep(true) : null}
+        {tab === 'terminal' && currentRow.terminalId && orchestrator !== currentRow.id ? showStep(true) : null}
         {tab === 'messages' ? (
           <Messages
             sessionId={currentRow.id}
@@ -957,10 +980,7 @@ export function App() {
               busy: currentRow.state === 'working' && !currentRow.id.startsWith('term:'),
               ...(canType
                 ? {
-                    onSend: async (text: string) => {
-                      const res = await typeAndEnter(currentRow.terminalId!, text)
-                      return res.ok ? null : `${res.message} ${res.fix}`.trim()
-                    },
+                    onSend: (text: string) => typeLine(currentRow.terminalId!, text),
                     onShow: () => setTab('terminal')
                   }
                 : {})
@@ -1003,6 +1023,7 @@ export function App() {
               waiting={waiting}
               openSession={restoring ? null : openSession}
               activeWaitingId={activeWaiting?.id}
+              orchestrator={orchestrator}
               width={sidebarWidth}
               collapsed={sidebarCollapsed}
               onSelectSession={handleSelectSession}

@@ -14,6 +14,7 @@ export interface SessionListProps {
   waiting: Waiting[]
   openSession: string | null
   activeWaitingId?: string | null
+  orchestrator?: string | null
   width: number
   collapsed: boolean
   onSelectSession: (id: string) => void
@@ -32,6 +33,7 @@ export const SessionList = memo(function SessionList({
   waiting,
   openSession,
   activeWaitingId,
+  orchestrator,
   width,
   collapsed,
   onSelectSession,
@@ -107,6 +109,7 @@ export const SessionList = memo(function SessionList({
                   key={row.id}
                   row={row}
                   selected={row.id === openSession}
+                  orchestrator={row.id === orchestrator}
                   onSelect={onSelectSession}
                   onContextMenu={onRowContextMenu}
                 />
@@ -158,6 +161,7 @@ export const SessionList = memo(function SessionList({
   return (
     prev.openSession === next.openSession &&
     prev.activeWaitingId === next.activeWaitingId &&
+    prev.orchestrator === next.orchestrator &&
     prev.width === next.width &&
     prev.collapsed === next.collapsed &&
     prev.onSelectSession === next.onSelectSession &&

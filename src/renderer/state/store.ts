@@ -17,6 +17,11 @@ export interface ConnectionError {
   fix: string
 }
 
+/** What the user should know after moving the orchestrator flag. `id` is the session in which it is said. */
+export type FlagNote =
+  | { kind: 'busy' | 'removed'; id: string }
+  | { kind: 'moved'; id: string; old: string }
+
 export interface DesktopStore {
   can: EngineCapabilities
   state: EngineState | null
@@ -33,6 +38,9 @@ export interface DesktopStore {
   activeTalkBySession: Record<string, string>
   /** When the user allowed a message, as far as this window saw it. */
   allowedAt: Record<string, number>
+  /** The session with the orchestrator flag; one for all projects. */
+  orchestrator: string | null
+  flagNote: FlagNote | null
   /** Remarks on changes that are not sent yet, and the one that is being written, by terminal or session. */
   remarks: Record<string, Remark[]>
   remarkDrafts: Record<string, Remark | undefined>
@@ -55,6 +63,7 @@ export interface DesktopStore {
   setSidebarWidth: (width: number) => void
   setSidebarCollapsed: (collapsed: boolean) => void
   setActiveTalk: (sessionId: string, talkId: string) => void
+  setOrchestrator: (id: string | null, note: FlagNote | null) => void
   setRemarks: (key: string, change: (list: Remark[]) => Remark[]) => void
   setRemarkDraft: (key: string, draft: Remark | undefined) => void
 }
@@ -74,6 +83,8 @@ export const useStore = create<DesktopStore>((set) => ({
   sidebarCollapsed: false,
   activeTalkBySession: {},
   allowedAt: {},
+  orchestrator: null,
+  flagNote: null,
   remarks: {},
   remarkDrafts: {},
 
@@ -126,6 +137,7 @@ export const useStore = create<DesktopStore>((set) => ({
     set((prev) => ({
       activeTalkBySession: { ...prev.activeTalkBySession, [sessionId]: talkId }
     })),
+  setOrchestrator: (orchestrator, flagNote) => set({ orchestrator, flagNote }),
   setRemarks: (key, change) =>
     set((prev) => ({ remarks: { ...prev.remarks, [key]: change(prev.remarks[key] ?? []) } })),
   setRemarkDraft: (key, draft) =>

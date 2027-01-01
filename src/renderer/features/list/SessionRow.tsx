@@ -1,10 +1,12 @@
 import { memo } from 'react'
+import { Icon } from '../../ui/Icon'
 import { StatusShape } from '../../ui/StatusShape'
 import { folderBasename, type Row } from '../../state/rows'
 
 export interface SessionRowProps {
   row: Row
   selected: boolean
+  orchestrator?: boolean
   onSelect: (id: string) => void
   onContextMenu?: (row: Row) => void
 }
@@ -19,11 +21,12 @@ function stateWord(state: Row['state']): string {
 export const SessionRow = memo(function SessionRow({
   row,
   selected,
+  orchestrator,
   onSelect,
   onContextMenu
 }: SessionRowProps) {
   const folderLabel = folderBasename(row.folder)
-  const srSummary = `${row.name}, ${row.agent}, ${row.needsYou ? 'Needs you' : stateWord(row.state)}${
+  const srSummary = `${row.name}, ${row.agent}, ${orchestrator ? 'Orchestrator, ' : ''}${row.needsYou ? 'Needs you' : stateWord(row.state)}${
     row.unread > 0 ? `, ${row.unread} unread` : ''
   }`
 
@@ -52,7 +55,14 @@ export const SessionRow = memo(function SessionRow({
           </span>
           <span className="session-row-meta">
             <span className="session-row-agent" title={row.agent}>
-              {row.agent}
+              {orchestrator ? (
+                <span className="lead-mark">
+                  <Icon name="flag" size={12} />
+                  Orchestrator
+                </span>
+              ) : (
+                row.agent
+              )}
             </span>
             {row.unread > 0 ? (
               <span className="session-row-unread tabular-nums">{row.unread}</span>

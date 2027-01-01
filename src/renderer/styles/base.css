@@ -115,7 +115,8 @@ bdi {
   opacity: 0.92;
 }
 
-.ui-button:disabled {
+.ui-button:disabled,
+.ui-button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }

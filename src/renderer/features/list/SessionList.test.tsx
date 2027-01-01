@@ -46,6 +46,27 @@ describe('SessionList and TitleBar', () => {
     expect(logo?.querySelectorAll('path')).toHaveLength(2)
   })
 
+  it('shows which session is the orchestrator, in place of its agent', () => {
+    const list = (orchestrator: string | null) => (
+      <SessionList
+        rows={sampleRows}
+        waiting={[]}
+        openSession={null}
+        orchestrator={orchestrator}
+        width={260}
+        collapsed={false}
+        onSelectSession={() => {}}
+        onSelectWaiting={() => {}}
+        onResize={() => {}}
+        onNewSession={() => {}}
+      />
+    )
+    const { rerender } = render(list(null))
+    expect(screen.queryByText('Orchestrator')).toBeNull()
+    rerender(list('claude:1'))
+    expect(screen.getByRole('button', { name: 'api_work, Claude Code, Orchestrator, Working' })).toHaveTextContent('Orchestrator')
+  })
+
   it('hides Needs you section and title-bar count badge when nothing is waiting', () => {
     render(
       <div>

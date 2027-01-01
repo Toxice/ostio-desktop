@@ -4,6 +4,7 @@ import {
   Ellipsis,
   File,
   FileDiff,
+  Flag,
   Link,
   MessageSquare,
   PanelLeft,
@@ -35,6 +36,7 @@ export type IconName =
   | 'x'
   | 'chevron-down'
   | 'ellipsis'
+  | 'flag'
 
 const ICONS: Record<IconName, LucideIcon> = {
   plus: Plus,
@@ -52,7 +54,8 @@ const ICONS: Record<IconName, LucideIcon> = {
   settings: Settings,
   x: X,
   'chevron-down': ChevronDown,
-  ellipsis: Ellipsis
+  ellipsis: Ellipsis,
+  flag: Flag
 }
 
 export interface IconProps {
