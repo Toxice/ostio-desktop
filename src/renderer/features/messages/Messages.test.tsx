@@ -374,6 +374,21 @@ describe('Messages list and performance', () => {
       expect(shown()).toBe(3)
     })
 
+    it('takes nothing for read behind the search, and comes back to the end of the list', () => {
+      const onMarkRead = vi.fn()
+      const { rerender } = render(view([makeTalk('t1', many(3))], { onMarkRead }))
+      onMarkRead.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
+      rerender(view([makeTalk('t1', many(4))], { onMarkRead }))
+      expect(onMarkRead).not.toHaveBeenCalled()
+
+      const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
+      fireEvent.click(screen.getByRole('button', { name: 'Back to the messages' }))
+      expect(screen.getByRole('region', { name: 'Messages' }).scrollTop).toBe(5000)
+      expect(onMarkRead).toHaveBeenCalledWith('t1', 'm4')
+      height.mockRestore()
+    })
+
     it('shows an old message that was found, and does not take the newest for read', () => {
       const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
       const onMarkRead = vi.fn()

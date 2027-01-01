@@ -169,7 +169,7 @@ export function Messages({
     if (el && atBottom) {
       el.scrollTop = el.scrollHeight
     }
-  }, [atBottom, visible.length, activeTalk?.id])
+  }, [atBottom, visible.length, activeTalk?.id, searching])
 
   // Older rows come in above: what the user looked at stays where it was
   const heightBeforeRef = useRef<number | null>(null)
@@ -181,12 +181,12 @@ export function Messages({
   }, [all])
 
   useEffect(() => {
-    if (!foundId) return
+    if (!foundId || searching) return
     const list = listRef.current
     list?.querySelector('[data-found="true"]')?.scrollIntoView?.({ block: 'center' })
     list?.focus({ preventScroll: true })
     checkBottom()
-  }, [checkBottom, foundId])
+  }, [checkBottom, foundId, searching])
 
   const cameBackRef = useRef(false)
   useEffect(() => {
@@ -196,18 +196,19 @@ export function Messages({
   }, [searching])
   const closeSearch = () => {
     cameBackRef.current = true
+    setAtBottom(true)
     setSearching(false)
   }
 
   // Clear unread only when window is focused, talk is open, and list is at bottom
   useEffect(() => {
-    if (!activeTalk) return
+    if (!activeTalk || searching) return
     const latestId = latestVisibleMessageId(activeTalk)
     if (!latestId) return
     if (shouldClearUnread({ focused: windowFocused, isOpenTalk: true, atBottom })) {
       onMarkRead(activeTalk.id, latestId)
     }
-  }, [activeTalk, atBottom, onMarkRead, visible.length, windowFocused])
+  }, [activeTalk, atBottom, onMarkRead, searching, visible.length, windowFocused])
 
   const target: ComposerTarget = activeTalk
     ? { kind: 'talk', talk: activeTalk }

@@ -238,7 +238,12 @@ export interface DiffTabProps {
   }
 }
 
-export function DiffTab({
+/** Each session has a tab of its own, so nothing that it says stays for the next one. */
+export function DiffTab(props: DiffTabProps) {
+  return <Changes key={props.remarks.sessionKey} {...props} />
+}
+
+function Changes({
   folder,
   sharedWith,
   windowFocused = true,

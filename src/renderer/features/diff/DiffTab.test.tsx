@@ -168,6 +168,25 @@ describe('DiffTab', () => {
       expect(screen.queryByText('second')).toBeNull()
     })
 
+    it('do not say in one session what was sent in another', async () => {
+      const tab = (sessionKey: string, name: string) => (
+        <DiffTab
+          folder="C:\\repo"
+          sharedWith={[]}
+          loadChanges={async () => ({ kind: 'ok', files })}
+          loadDiff={async () => sampleDiff}
+          remarks={remarksOf({ sessionKey, name })}
+        />
+      )
+      const { rerender } = render(tab('s1', 'orders_api'))
+      await write(/^Line 1: /, 'Remark on line 1', 'first')
+      fireEvent.click(screen.getByRole('button', { name: /^Send 1 remark/ }))
+      expect(await screen.findByText('1 remark sent to orders_api in one message')).toBeInTheDocument()
+      rerender(tab('s2', 'orders_web'))
+      expect(await screen.findByText('Select a line to write a remark')).toBeInTheDocument()
+      expect(screen.queryByText(/sent to/)).toBeNull()
+    })
+
     it('are kept when sending fails, with the reason', async () => {
       show({ onSend: async () => 'Terminal is not running.' })
       await three()
