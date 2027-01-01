@@ -6,6 +6,7 @@ import type {
   TerminalInfo
 } from '../../shared/types'
 
+import { allowedNow } from './delivery'
 import type { Remark } from '../features/diff/remarks'
 
 export type TabId = 'messages' | 'terminal' | 'diff'
@@ -30,6 +31,8 @@ export interface DesktopStore {
   sidebarWidth: number
   sidebarCollapsed: boolean
   activeTalkBySession: Record<string, string>
+  /** When the user allowed a message, as far as this window saw it. */
+  allowedAt: Record<string, number>
   /** Remarks on changes that are not sent yet, and the one that is being written, by terminal or session. */
   remarks: Record<string, Remark[]>
   remarkDrafts: Record<string, Remark | undefined>
@@ -70,10 +73,20 @@ export const useStore = create<DesktopStore>((set) => ({
   sidebarWidth: 260,
   sidebarCollapsed: false,
   activeTalkBySession: {},
+  allowedAt: {},
   remarks: {},
   remarkDrafts: {},
 
-  setState: (state) => set({ state }),
+  setState: (state) =>
+    set((prev) => {
+      const allowed = allowedNow(prev.state, state)
+      if (allowed.length === 0) return { state }
+      const now = Date.now()
+      return {
+        state,
+        allowedAt: { ...prev.allowedAt, ...Object.fromEntries(allowed.map((id) => [id, now])) }
+      }
+    }),
   setTerminals: (terminals) => set({ terminals }),
   addTerminal: (terminal) =>
     set((prev) =>

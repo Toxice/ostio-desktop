@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type ReactNode } from 'react'
 import { cleanText } from '../../state/clean'
 import { clock } from '../../state/time'
 import { Icon } from '../../ui/Icon'
@@ -8,9 +8,11 @@ export interface MessageRowProps {
   message: Message
   /** Opened from the search. */
   found?: boolean
+  /** What became of it. */
+  status?: ReactNode
 }
 
-export const MessageRow = memo(function MessageRow({ message, found }: MessageRowProps) {
+export const MessageRow = memo(function MessageRow({ message, found, status }: MessageRowProps) {
   const sender = message.from || 'You'
   const time = clock(message.at)
 
@@ -41,6 +43,7 @@ export const MessageRow = memo(function MessageRow({ message, found }: MessageRo
             ))}
           </ul>
         ) : null}
+        {status}
       </div>
     </article>
   )

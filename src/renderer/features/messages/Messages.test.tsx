@@ -84,6 +84,9 @@ function makeTalk(id: string, messages: Message[]): Talk {
   }
 }
 
+const NO_ROWS: Row[] = []
+const lineProps = { rows: NO_ROWS, onOpenTerminal: () => {}, onStartAgain: async () => null }
+
 afterEach(() => {
   cleanup()
   delete window.ostio
@@ -216,6 +219,7 @@ describe('Messages list and performance', () => {
           allTalks={talks}
           onOpenMessage={() => {}}
           onOpenWaiting={() => {}}
+          {...lineProps}
           activeTalkId="talk-1"
           onSelectTalk={onSelectTalk}
           canDelivery={true}
@@ -300,6 +304,7 @@ describe('Messages list and performance', () => {
         onSelectTalk={() => {}}
         onOpenMessage={() => {}}
         onOpenWaiting={() => {}}
+        {...lineProps}
         canDelivery
         windowFocused
         onMarkRead={() => {}}
@@ -389,6 +394,7 @@ describe('Messages list and performance', () => {
         onSelectTalk={() => {}}
         onOpenMessage={() => {}}
         onOpenWaiting={() => {}}
+        {...lineProps}
         canDelivery
         windowFocused
         onMarkRead={() => {}}
@@ -419,5 +425,50 @@ describe('Messages list and performance', () => {
       rerender(view({ sessionName: 'web', talks: [talks[0]] }))
       expect(screen.queryByText(/of 4 answered/)).toBeNull()
     })
+  })
+
+  it('says under the last message why it has not arrived, with the step that helps', () => {
+    const row: Row = {
+      id: 'claude:2',
+      name: 'landing_page',
+      agent: 'Claude Code',
+      folder: 'C:\\repo',
+      line: '',
+      state: 'broken',
+      needsYou: false,
+      unread: 0,
+      place: 'local',
+      terminalId: 'x',
+      ended: true
+    }
+    const talk = makeTalk('t1', [
+      { id: 'm1', from: 'api_work', text: 'Old', at: '2026-12-29T10:00:00Z', state: 'read' },
+      { id: 'm2', from: 'api_work', text: 'New', at: '2026-12-29T10:01:00Z', state: 'waiting' }
+    ])
+    const onOpenTerminal = vi.fn()
+    const onStartAgain = vi.fn(async () => 'Folder does not exist.')
+    render(
+      <Messages
+        sessionId="claude:1"
+        sessionName="api_work"
+        talks={[talk]}
+        allTalks={[talk]}
+        rows={[row]}
+        onSelectTalk={() => {}}
+        onOpenMessage={() => {}}
+        onOpenWaiting={() => {}}
+        onOpenTerminal={onOpenTerminal}
+        onStartAgain={onStartAgain}
+        canDelivery
+        windowFocused
+        onMarkRead={() => {}}
+      />
+    )
+    expect(screen.getAllByText(/Not delivered/)).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'See its last lines' }))
+    expect(onOpenTerminal).toHaveBeenCalledWith(row)
+    fireEvent.click(screen.getByRole('button', { name: 'Start landing_page again' }))
+    expect(onStartAgain).toHaveBeenCalledWith(row)
+    return screen.findByText('Folder does not exist.')
   })
 })

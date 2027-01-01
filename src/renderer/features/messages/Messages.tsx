@@ -8,10 +8,14 @@ import {
   type ReactNode
 } from 'react'
 import { latestVisibleMessageId, shouldClearUnread, visibleMessages } from '../../state/unread'
-import type { Talk } from '../../../shared/types'
+import type { Message, Talk } from '../../../shared/types'
 import { Button } from '../../ui/Button'
 import { Menu } from '../../ui/Menu'
 import { answered, groupsOf } from '../../state/groups'
+import { deliveries } from '../../state/delivery'
+import type { Row } from '../../state/rows'
+import { useStore } from '../../state/store'
+import { DeliveryLine } from './DeliveryLine'
 import { Group } from './Group'
 import { MessageRow } from './MessageRow'
 import { Search } from './Search'
@@ -28,6 +32,8 @@ export interface MessagesProps {
   talks: Talk[]
   /** Of every session, for the search. */
   allTalks: Talk[]
+  /** All sessions in the list. */
+  rows: Row[]
   activeTalkId?: string
   /** A message that was opened from the search. */
   found?: { talkId: string; messageId: string } | null
@@ -36,6 +42,9 @@ export interface MessagesProps {
   onSelectTalk: (id: string) => void
   /** Brings up the card of the message that waits in this conversation. */
   onOpenWaiting: (talkId: string) => void
+  onOpenTerminal: (row: Row) => void
+  /** Gives back what went wrong. */
+  onStartAgain: (row: Row) => Promise<string | null>
   canDelivery: boolean
   windowFocused: boolean
   /** Stands in for "No messages yet". */
@@ -53,11 +62,14 @@ export function Messages({
   terminalId,
   talks,
   allTalks,
+  rows,
   activeTalkId,
   found,
   onOpenMessage,
   onSelectTalk,
   onOpenWaiting,
+  onOpenTerminal,
+  onStartAgain,
   canDelivery,
   windowFocused,
   empty,
@@ -90,6 +102,27 @@ export function Messages({
     () => (activeTalk ? visibleMessages(activeTalk) : []),
     [activeTalk]
   )
+
+  const allowedAt = useStore((s) => s.allowedAt)
+  const sides = activeTalk
+    ? Object.fromEntries(
+        [activeTalk.a, activeTalk.b].map((name) => [name, rows.find((r) => r.name === name) ?? null])
+      )
+    : {}
+  const lines = activeTalk ? deliveries(activeTalk, sides, allowedAt) : null
+  const statusOf = (msg: Message) => {
+    const delivery = activeTalk && lines?.get(msg.id)
+    if (!delivery) return undefined
+    const receiver = sides[msg.from === activeTalk.a ? activeTalk.b : activeTalk.a]
+    return (
+      <DeliveryLine
+        delivery={delivery}
+        receiver={receiver}
+        onOpen={onOpenTerminal}
+        onStartAgain={onStartAgain}
+      />
+    )
+  }
 
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLButtonElement>(null)
@@ -265,7 +298,14 @@ export function Messages({
             </div>
           ))
         ) : (
-          shown.map((msg) => <MessageRow key={msg.id} message={msg} found={msg.id === foundId} />)
+          shown.map((msg) => (
+            <MessageRow
+              key={msg.id}
+              message={msg}
+              found={msg.id === foundId}
+              status={statusOf(msg)}
+            />
+          ))
         )}
       </div>
 

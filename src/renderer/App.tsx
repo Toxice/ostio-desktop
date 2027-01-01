@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectStoreToBridge, useStore, type TabId } from './state/store'
 import { buildRows, folderBasename, openRow, type Row } from './state/rows'
 import { waitingItems, type Waiting } from './state/waiting'
+import { startRequest } from './state/delivery'
 import { registerKeys } from './keys'
 import { TitleBar } from './features/list/TitleBar'
 import { SessionList } from './features/list/SessionList'
@@ -12,6 +13,7 @@ import { nextStep, NextStep } from './features/messages/NextStep'
 import { focusActiveComposer } from './features/messages/Composer'
 import { Jump, type JumpEntry } from './features/jump/Jump'
 import { NewSession, ShareTerminalBar } from './features/terminal/NewSession'
+import { StoppedBar } from './features/terminal/StoppedBar'
 import { TerminalTab } from './features/terminal/TerminalTab'
 import { DiffTab } from './features/diff/DiffTab'
 import { Settings, useResolvedTheme } from './features/settings/Settings'
@@ -357,6 +359,27 @@ export function App() {
       return { ok: true as const }
     },
     [setOpenSession, setTab]
+  )
+
+  const handleOpenTerminal = useCallback(
+    (row: Row) => {
+      handleSelectSession(row.id)
+      setTab('terminal')
+    },
+    [handleSelectSession, setTab]
+  )
+
+  /** The conversations stay with the old session in the hub, until the new one is shared under its name. */
+  const handleStartAgain = useCallback(
+    async (row: Row): Promise<string | null> => {
+      const req = startRequest(row)
+      if (!req) return 'Ostio does not know how to start this agent.'
+      const res = await handleCreateSession(req)
+      if (!res.ok) return `${res.message} ${res.fix}`.trim()
+      if (row.terminalId && row.ended) await window.ostio?.closeSession({ terminalId: row.terminalId })
+      return null
+    },
+    [handleCreateSession]
   )
 
   useEffect(() => {
@@ -717,6 +740,7 @@ export function App() {
     const canType = terminals.some(
       (t) => t.id === currentRow.terminalId && t.state === 'running' && t.agent !== 'Plain terminal'
     )
+    const stopped = terminals.find((t) => t.id === currentRow.terminalId && t.state === 'exited')
     const step = nextStep(currentRow, rows, state?.talks.length ?? 0)
     const showStep = (bar: boolean) =>
       step ? (
@@ -778,6 +802,9 @@ export function App() {
             found={found}
             onOpenMessage={handleOpenMessage}
             onOpenWaiting={handleOpenWaitingTalk}
+            rows={rows}
+            onOpenTerminal={handleOpenTerminal}
+            onStartAgain={handleStartAgain}
             onSelectTalk={(talkId) => {
               setFound(null)
               setActiveTalk(currentRow.id, talkId)
@@ -789,12 +816,24 @@ export function App() {
             onSendTerminal={typeAndEnter}
           />
         ) : tab === 'terminal' ? (
-          <TerminalTab
-            terminalId={currentRow.terminalId}
-            folder={currentRow.folder}
-            theme={resolvedTheme}
-            terminalAlwaysDark={settings.terminalAlwaysDark}
-          />
+          <>
+            {stopped?.exitCode ? (
+              <StoppedBar
+                key={stopped.id}
+                agent={stopped.agent}
+                exitCode={stopped.exitCode}
+                onStartAgain={
+                  startRequest(currentRow) ? () => handleStartAgain(currentRow) : undefined
+                }
+              />
+            ) : null}
+            <TerminalTab
+              terminalId={currentRow.terminalId}
+              folder={currentRow.folder}
+              theme={resolvedTheme}
+              terminalAlwaysDark={settings.terminalAlwaysDark}
+            />
+          </>
         ) : (
           <DiffTab
             folder={currentRow.folder}

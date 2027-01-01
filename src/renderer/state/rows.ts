@@ -14,6 +14,8 @@ export interface Row {
   unread: number
   place: 'local' | 'friend'
   terminalId?: string
+  /** Its terminal has ended, whatever the hub still says about the session. */
+  ended?: boolean
 }
 
 export function folderBasename(folder: string): string {
@@ -70,7 +72,8 @@ export function rowsEqual(a: Row[], b: Row[]): boolean {
       x.needsYou !== y.needsYou ||
       x.unread !== y.unread ||
       x.place !== y.place ||
-      x.terminalId !== y.terminalId
+      x.terminalId !== y.terminalId ||
+      x.ended !== y.ended
     ) {
       return false
     }
@@ -139,7 +142,8 @@ export function buildRows(
         needsYou,
         unread: countUnreadForSession(session.name, state.talks, readPositions),
         place: 'local',
-        ...(linked ? { terminalId: linked.id } : {})
+        ...(linked ? { terminalId: linked.id } : {}),
+        ...(linked?.state === 'exited' ? { ended: true } : {})
       })
     }
   }
@@ -158,7 +162,8 @@ export function buildRows(
       needsYou: false,
       unread: 0,
       place: 'local',
-      terminalId: term.id
+      terminalId: term.id,
+      ...(term.state === 'exited' ? { ended: true } : {})
     })
   }
 

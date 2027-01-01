@@ -40,6 +40,23 @@ describe('buildRows', () => {
     expect(after.map((r) => r.id)).toEqual(['claude:1', 'codex:2', 'gemini:3'])
   })
 
+  it('says that a terminal has ended, whatever the hub still says about its session', () => {
+    const terminal = (o: Partial<TerminalInfo>): TerminalInfo => ({
+      id: 't1',
+      name: 'api_work',
+      agent: 'Claude Code',
+      folder: 'C:\\repo\\api',
+      state: 'exited',
+      exitCode: 0,
+      ...o
+    })
+    const state = emptyState({ sessions: [makeSession({ status: 'working' })] })
+    const ended = (o: Partial<TerminalInfo>) => buildRows(state, [terminal(o)], []).map((r) => r.ended)
+    expect(ended({ sessionId: 'claude:1' })).toEqual([true])
+    expect(ended({ sessionId: 'claude:1', state: 'running' })).toEqual([undefined])
+    expect(ended({})).toEqual([undefined, true])
+  })
+
   it('places pinned rows first in pin order, then unpinned rows', () => {
     const s1 = makeSession({ id: 'claude:1', name: 'first' })
     const s2 = makeSession({ id: 'codex:2', name: 'second' })
