@@ -325,6 +325,15 @@ describe('Messages list and performance', () => {
       expect(screen.queryByText('Showing the latest 100 messages')).toBeNull()
     })
 
+    it('speaks of a beginning only where older messages may be gone', () => {
+      const one = (daysAgo: number) =>
+        makeTalk('t1', [{ ...many(1)[0], at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() }])
+      const { rerender } = render(view([one(1)]))
+      expect(screen.queryByText(BEGINNING)).toBeNull()
+      rerender(view([one(6.5)]))
+      expect(screen.getByText(BEGINNING)).toBeInTheDocument()
+    })
+
     it('keeps its first message while the user reads further up and a new one arrives', () => {
       const { rerender } = render(view([makeTalk('t1', many(140))]))
       const list = screen.getByRole('region', { name: 'Messages' })

@@ -23,6 +23,8 @@ import { TalkBar, talkLabel } from './TalkBar'
 import { Composer, type ComposerTarget } from './Composer'
 
 const TRUNCATION_LIMIT = 100
+// The hub deletes a message after 7 days
+const NEARLY_DELETED_MS = 6 * 24 * 60 * 60_000
 const GROUP_FIRST_MS = 24 * 60 * 60_000
 
 export interface MessagesProps {
@@ -147,6 +149,9 @@ export function Messages({
   const held = atBottom ? -1 : visible.findIndex((m) => m.id === firstRef.current)
   const start = all ? 0 : held >= 0 ? Math.min(held, latest) : latest
   const shown = visible.slice(start)
+  const hadMore =
+    visible.length > TRUNCATION_LIMIT ||
+    (visible.length > 0 && Date.now() - Date.parse(visible[0].at) > NEARLY_DELETED_MS)
   useEffect(() => {
     firstRef.current = shown[0]?.id
   })
@@ -285,7 +290,7 @@ export function Messages({
               Show older messages
             </Button>
           </div>
-        ) : visible.length > 0 ? (
+        ) : hadMore ? (
           <div className="messages-truncated" role="note">
             This is the beginning. Messages are kept for 7 days.
           </div>
