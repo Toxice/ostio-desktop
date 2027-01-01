@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { Agents } from './Agents'
 import type { AgentLink, SetupResult } from '../../../shared/types'
-
-afterEach(cleanup)
 
 const link = (state: AgentLink['state'], over: Partial<AgentLink> = {}): AgentLink => ({
   id: 'claude',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { waitingItems } from './waiting'
 import { emptyState } from '../../shared/empty-state'
+import { makeMessage, makeTalk } from '../../shared/test-data'
 
 describe('waitingItems', () => {
   it('returns empty array when nothing is waiting', () => {
@@ -10,20 +11,18 @@ describe('waitingItems', () => {
   it('groups multiple held messages in one talk into one waiting item and sorts all 3 kinds oldest first', () => {
     const state = emptyState({
       talks: [
-        {
+        makeTalk({
           id: 'talk-1',
           a: 'auth_fix',
           b: 'api_work',
           state: 'asked',
-          each_time: false,
-          stopped: false,
           hour: 2,
           messages: [
-            { id: 'm1', from: 'auth_fix', text: 'first', at: '2026-12-29T10:02:00Z', state: 'held' },
-            { id: 'm2', from: 'auth_fix', text: 'second', at: '2026-12-29T10:03:00Z', state: 'held' },
-            { id: 'm0', from: 'api_work', text: 'old read', at: '2026-12-29T09:00:00Z', state: 'read' }
+            makeMessage({ id: 'm1', from: 'auth_fix', text: 'first', at: '2026-12-29T10:02:00Z', state: 'held' }),
+            makeMessage({ id: 'm2', from: 'auth_fix', text: 'second', at: '2026-12-29T10:03:00Z', state: 'held' }),
+            makeMessage({ id: 'm0', from: 'api_work', text: 'old read', at: '2026-12-29T09:00:00Z', state: 'read' })
           ]
-        }
+        })
       ],
       pending_sends: [
         {

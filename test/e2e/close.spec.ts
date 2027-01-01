@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, emptyState } from './fixtures'
+import { makeSession } from '../../src/shared/test-data'
 
 test('closes a session of the app, and only stops sharing one from elsewhere', async ({ home, launch }) => {
   const { page, fake } = await launch()
@@ -32,16 +33,13 @@ test('closes a session of the app, and only stops sharing one from elsewhere', a
   // From elsewhere: the app has no terminal of it.
   const outside = emptyState({
     sessions: [
-      {
+      makeSession({
         id: 'claude:1',
-        agent: 'Claude Code',
         name: 'outside',
         folder: home,
         status: 'idle',
-        asks: false,
-        blind: false,
         seen: new Date().toISOString()
-      }
+      })
     ]
   })
   const stopQuestion = page.getByRole('dialog', { name: 'Stop sharing outside?' })

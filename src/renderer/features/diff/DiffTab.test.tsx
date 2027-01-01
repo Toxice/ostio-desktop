@@ -1,7 +1,5 @@
-// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { DiffTab, type DiffTabProps } from './DiffTab'
 import { useStore } from '../../state/store'
 import type { ChangedFile, GitChangesResult } from '../../../shared/types'

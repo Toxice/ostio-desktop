@@ -1,16 +1,10 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import '@testing-library/jest-dom/vitest'
 import { SessionList } from './SessionList'
 import { TitleBar } from './TitleBar'
 import type { Row } from '../../state/rows'
 import type { Waiting } from '../../state/waiting'
-
-afterEach(() => {
-  cleanup()
-})
 
 const sampleRows: Row[] = [
   {

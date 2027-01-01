@@ -1,13 +1,7 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Settings, resolveTheme, useResolvedTheme } from './Settings'
 import type { DesktopSettings } from '../../../shared/types'
-
-afterEach(() => {
-  cleanup()
-})
 
 const baseSettings: DesktopSettings = {
   theme: 'system',

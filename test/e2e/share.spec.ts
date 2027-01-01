@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, emptyState } from './fixtures'
+import { makeSession } from '../../src/shared/test-data'
 
 test('sharing one session leaves the others alone and keeps it open', async ({ home, launch }) => {
   const { page, fake } = await launch()
@@ -27,16 +28,14 @@ test('sharing one session leaves the others alone and keeps it open', async ({ h
   fake.setState(
     emptyState({
       sessions: [
-        {
+        makeSession({
           id: 'terminal:2',
           agent: 'Plain terminal',
           name: 'second',
           folder: join(home, 'second'),
           status: 'working',
-          asks: false,
-          blind: false,
           seen: new Date().toISOString()
-        }
+        })
       ]
     })
   )

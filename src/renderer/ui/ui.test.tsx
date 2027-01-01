@@ -1,8 +1,6 @@
-// @vitest-environment jsdom
-import { describe, expect, it, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import '@testing-library/jest-dom/vitest'
 import { useState } from 'react'
 import { Button } from './Button'
 import { Field } from './Field'
@@ -11,10 +9,6 @@ import { Dialog } from './Dialog'
 import { Menu } from './Menu'
 import { Tabs } from './Tabs'
 import { Icon } from './Icon'
-
-afterEach(() => {
-  cleanup()
-})
 
 describe('Button', () => {
   it('renders native button kinds, icon, and handles click', async () => {

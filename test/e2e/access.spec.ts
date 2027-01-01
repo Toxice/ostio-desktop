@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, emptyState } from './fixtures'
+import { makeMessage, makeSession, makeTalk } from '../../src/shared/test-data'
 
 function initGitRepoWithChange(dir: string): void {
   const git = (args: string[]) =>
@@ -27,43 +28,38 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
     const { page } = await launch({
       initialState: emptyState({
         sessions: [
-          {
+          makeSession({
             id: 'claude:1',
-            agent: 'Claude Code',
             name: 'api_work',
             folder: repoDir,
             status: 'working',
-            asks: false,
-            blind: false,
             seen: new Date().toISOString()
-          }
+          })
         ],
         talks: [
-          {
+          makeTalk({
             id: 'talk-1',
             a: 'auth_fix',
             b: 'api_work',
             state: 'asked',
-            each_time: false,
-            stopped: false,
             hour: 2,
             messages: [
-              {
+              makeMessage({
                 id: 'm1',
                 from: 'api_work',
                 text: 'Ready for review.',
                 at: '2026-12-29T10:00:00Z',
                 state: 'read'
-              },
-              {
+              }),
+              makeMessage({
                 id: 'm2',
                 from: 'auth_fix',
                 text: 'Which auth header does /sessions expect?',
                 at: '2026-12-29T10:01:00Z',
                 state: 'held'
-              }
+              })
             ]
-          }
+          })
         ]
       })
     })
@@ -121,36 +117,30 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
 
     const initialState = emptyState({
       sessions: [
-        {
+        makeSession({
           id: 'claude:1',
-          agent: 'Claude Code',
           name: 'api_work',
           folder: repoDir,
           status: 'working',
-          asks: false,
-          blind: false,
           seen: new Date().toISOString()
-        }
+        })
       ],
       talks: [
-        {
+        makeTalk({
           id: 'talk-1',
           a: 'auth_fix',
           b: 'api_work',
           state: 'asked',
-          each_time: false,
-          stopped: false,
-          hour: 1,
           messages: [
-            {
+            makeMessage({
               id: 'm1',
               from: 'auth_fix',
               text: 'Approve me by keyboard',
               at: '2026-12-29T10:00:00Z',
               state: 'held'
-            }
+            })
           ]
-        }
+        })
       ]
     })
 

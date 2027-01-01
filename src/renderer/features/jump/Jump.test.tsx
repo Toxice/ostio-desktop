@@ -1,12 +1,6 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { Jump, type JumpEntry } from './Jump'
-
-afterEach(() => {
-  cleanup()
-})
 
 describe('Jump dialog', () => {
   it('filters sessions and commands and runs the selected entry on Enter', () => {

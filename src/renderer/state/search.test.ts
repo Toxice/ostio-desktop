@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { searchMessages } from './search'
 import type { Message, Talk } from '../../shared/types'
+import { makeMessage, makeTalk } from '../../shared/test-data'
 
-const m = (id: string, from: string, text: string, minute: number, state = 'read'): Message => ({
-  id,
-  from,
-  text,
-  at: new Date(Date.UTC(2026, 11, 29, 10, minute)).toISOString(),
-  state
-})
-const talk = (id: string, a: string, b: string, messages: Message[]): Talk => ({
-  id,
-  a,
-  b,
-  state: 'open',
-  each_time: false,
-  stopped: false,
-  hour: 1,
-  messages
-})
+const m = (id: string, from: string, text: string, minute: number, state = 'read'): Message =>
+  makeMessage({ id, from, text, at: new Date(Date.UTC(2026, 11, 29, 10, minute)).toISOString(), state })
+const talk = (id: string, a: string, b: string, messages: Message[]): Talk =>
+  makeTalk({ id, a, b, messages })
 
 describe('searchMessages', () => {
   const talks = [

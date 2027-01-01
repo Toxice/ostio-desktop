@@ -1,24 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { messageBefore } from './before'
 import type { Message, Talk } from '../../shared/types'
+import { makeMessage, makeTalk } from '../../shared/test-data'
 
-const m = (id: string, minute: number, state: string, from = 'a'): Message => ({
-  id,
-  from,
-  text: id,
-  at: `2026-12-29T10:${String(minute).padStart(2, '0')}:00Z`,
-  state
-})
-const talk = (messages: Message[]): Talk => ({
-  id: 't',
-  a: 'a',
-  b: 'b',
-  state: 'open',
-  each_time: false,
-  stopped: false,
-  hour: 1,
-  messages
-})
+const m = (id: string, minute: number, state: string, from = 'a'): Message =>
+  makeMessage({
+    id,
+    from,
+    text: id,
+    at: `2026-12-29T10:${String(minute).padStart(2, '0')}:00Z`,
+    state
+  })
+const talk = (messages: Message[]): Talk => makeTalk({ a: 'a', b: 'b', messages })
 const before = (messages: Message[]) =>
   messageBefore(talk(messages), messages.filter((x) => x.state === 'held'))
 

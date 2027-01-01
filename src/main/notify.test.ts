@@ -1,24 +1,22 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createNotifier, decideWindowCloseAction, newWaiting, notificationText } from './notify'
 import type { Waiting } from '../shared/waiting'
+import { makeMessage, makeTalk } from '../shared/test-data'
 
 function makeMessageWaiting(id: string, from: string, to: string, secretBody: string): Waiting {
   return {
     kind: 'message',
     id: `message:${id}`,
     at: '2026-12-29T10:00:00Z',
-    talk: {
+    talk: makeTalk({
       id,
       a: from,
       b: to,
       state: 'asked',
-      each_time: false,
-      stopped: false,
-      hour: 1,
       messages: []
-    },
+    }),
     messages: [
-      { id: 'm1', from, text: secretBody, at: '2026-12-29T10:00:00Z', state: 'held' }
+      makeMessage({ id: 'm1', from, text: secretBody, at: '2026-12-29T10:00:00Z', state: 'held' })
     ]
   }
 }

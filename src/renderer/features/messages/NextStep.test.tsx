@@ -1,11 +1,7 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { nextStep, NextStep } from './NextStep'
 import type { Row } from '../../state/rows'
-
-afterEach(cleanup)
 
 const row = (name: string, over: Partial<Row> = {}): Row => ({
   id: `claude:${name}`,

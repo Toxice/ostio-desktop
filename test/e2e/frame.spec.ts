@@ -1,4 +1,5 @@
 import { test, expect, emptyState } from './fixtures'
+import { makeSession } from '../../src/shared/test-data'
 
 test.describe('window frame responsive layout', () => {
   test('hides shortcut hints below 1100px and keeps long names on one line with ellipsis and tooltip', async ({ launch }) => {
@@ -7,16 +8,13 @@ test.describe('window frame responsive layout', () => {
     const { app, page } = await launch({
       initialState: emptyState({
         sessions: [
-          {
+          makeSession({
             id: 'claude:1',
-            agent: 'Claude Code',
             name: longName,
             folder: 'C:\\workspace\\my-project-folder',
             status: 'working',
-            asks: false,
-            blind: false,
             seen: new Date().toISOString()
-          }
+          })
         ]
       })
     })

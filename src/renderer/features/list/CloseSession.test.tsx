@@ -1,12 +1,8 @@
-// @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { CloseSession, closeKind } from './CloseSession'
 import type { Row } from '../../state/rows'
 import type { ActionResult, CloseTarget, TerminalInfo } from '../../../shared/types'
-
-afterEach(cleanup)
 
 const row = (over: Partial<Row>): Row => ({
   id: 'claude:1',

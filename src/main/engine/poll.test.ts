@@ -3,6 +3,7 @@ import { createPoller, mergeState, nextPollDelay } from './poll'
 import { EngineError } from './find'
 import { emptyState } from '../../../test/fake-engine'
 import type { Connection, EngineState } from '../../shared/types'
+import { makeMessage, makeSession, makeTalk } from '../../shared/test-data'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -17,16 +18,13 @@ describe('nextPollDelay', () => {
 
     const withHeld = emptyState({
       talks: [
-        {
+        makeTalk({
           id: 't1',
           a: 'a',
           b: 'b',
           state: 'asked',
-          each_time: false,
-          stopped: false,
-          hour: 1,
-          messages: [{ id: 'm1', from: 'a', text: 'hi', at: '2026-12-29T10:00:00Z', state: 'held' }]
-        }
+          messages: [makeMessage({ id: 'm1', from: 'a', text: 'hi', at: '2026-12-29T10:00:00Z', state: 'held' })]
+        })
       ]
     })
     expect(nextPollDelay(false, withHeld)).toBe(500)
@@ -67,28 +65,23 @@ describe('nextPollDelay', () => {
 
 describe('mergeState', () => {
   it('preserves exact object identity for unchanged slices and items', () => {
-    const s1 = {
+    const s1 = makeSession({
       id: 'claude:1',
-      agent: 'Claude Code',
       name: 'api_work',
       folder: '/repo/api',
       status: 'working',
-      asks: false,
-      blind: false,
       seen: '2026-12-29T10:00:00Z'
-    }
-    const t1 = {
+    })
+    const t1 = makeTalk({
       id: 'talk-1',
       a: 'api_work',
       b: 'ui_polish',
       state: 'open',
-      each_time: false,
-      stopped: false,
       hour: 2,
       messages: [
-        { id: 'm1', from: 'api_work', text: 'hello', at: '2026-12-29T10:00:00Z', state: 'read' }
+        makeMessage({ id: 'm1', from: 'api_work', text: 'hello', at: '2026-12-29T10:00:00Z', state: 'read' })
       ]
-    }
+    })
     const prev = emptyState({ sessions: [s1], talks: [t1] })
 
     const next = emptyState({
@@ -98,7 +91,7 @@ describe('mergeState', () => {
           ...t1,
           messages: [
             { ...t1.messages[0] },
-            { id: 'm2', from: 'ui_polish', text: 'hi', at: '2026-12-29T10:01:00Z', state: 'read' }
+            makeMessage({ id: 'm2', from: 'ui_polish', text: 'hi', at: '2026-12-29T10:01:00Z', state: 'read' })
           ]
         }
       ]

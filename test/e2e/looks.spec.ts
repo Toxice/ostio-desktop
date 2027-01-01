@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test, expect, emptyState, expectAccessible } from './fixtures'
+import { makeMessage, makeSession, makeTalk } from '../../src/shared/test-data'
 
 const shotsDir = resolve(__dirname, '../../test-results/looks')
 
@@ -8,7 +9,7 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
   test('no wrapped tab labels at 900x600 and 1280x800, composer visible at 100%/125%/150%, and typing keeps every letter', async ({ launch }) => {
     mkdirSync(shotsDir, { recursive: true })
 
-    const initialMessages = Array.from({ length: 101 }, (_, i) => ({
+    const initialMessages = Array.from({ length: 101 }, (_, i) => makeMessage({
       id: `m${i + 1}`,
       from: i % 2 === 0 ? 'api_work' : 'landing_page',
       text: `Message ${i + 1}: tests pass on branch feat/live-sessions.`,
@@ -19,47 +20,41 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
     const { app, page, fake } = await launch({
       initialState: emptyState({
         sessions: [
-          {
+          makeSession({
             id: 'claude:1',
-            agent: 'Claude Code',
             name: 'api_work',
             folder: 'C:\\repo\\api',
             status: 'working',
-            asks: false,
-            blind: false,
             seen: new Date().toISOString()
-          },
-          {
+          }),
+          makeSession({
             id: 'codex:2',
             agent: 'Codex CLI',
             name: 'db_schema',
             folder: 'C:\\repo\\db',
             status: 'idle',
-            asks: false,
             blind: true,
             seen: new Date(Date.now() - 12 * 60_000).toISOString()
-          }
+          })
         ],
         talks: [
-          {
+          makeTalk({
             id: 'talk-1',
             a: 'landing_page',
             b: 'api_work',
             state: 'open',
-            each_time: false,
-            stopped: false,
             hour: 100,
             messages: [
               ...initialMessages,
-              {
+              makeMessage({
                 id: 'm-held',
                 from: 'auth_fix',
                 text: 'Which auth header does /sessions expect?',
                 at: '2026-12-29T10:05:00Z',
                 state: 'held'
-              }
+              })
             ]
-          }
+          })
         ]
       })
     })
@@ -125,37 +120,32 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
       fake.setState(
         emptyState({
           sessions: [
-            {
+            makeSession({
               id: 'claude:1',
-              agent: 'Claude Code',
               name: 'api_work',
               folder: 'C:\\repo\\api',
               status: 'working',
-              asks: false,
-              blind: false,
               seen: new Date().toISOString()
-            }
+            })
           ],
           talks: [
-            {
+            makeTalk({
               id: 'talk-1',
               a: 'landing_page',
               b: 'api_work',
               state: 'open',
-              each_time: false,
-              stopped: false,
               hour: counter,
               messages: [
                 ...initialMessages.slice(1),
-                {
+                makeMessage({
                   id: `m${counter}`,
                   from: 'landing_page',
                   text: `Streamed ${counter}`,
                   at: '2026-12-29T10:06:00Z',
                   state: 'read'
-                }
+                })
               ]
-            }
+            })
           ]
         })
       )
@@ -171,25 +161,19 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
   })
 
   test('reaches the oldest message, and finds one in another conversation', async ({ launch }) => {
-    const session = (id: string, name: string) => ({
+    const session = (id: string, name: string) => makeSession({
       id,
-      agent: 'Claude Code',
       name,
       folder: `C:\\repo\\${name}`,
       status: 'idle',
-      asks: false,
-      blind: false,
       seen: new Date().toISOString()
     })
-    const talk = (id: string, a: string, b: string, count: number, text: (i: number) => string) => ({
+    const talk = (id: string, a: string, b: string, count: number, text: (i: number) => string) => makeTalk({
       id,
       a,
       b,
       state: 'open',
-      each_time: false,
-      stopped: false,
-      hour: 1,
-      messages: Array.from({ length: count }, (_, i) => ({
+      messages: Array.from({ length: count }, (_, i) => makeMessage({
         id: `${id}-${i}`,
         from: i % 2 ? a : b,
         text: text(i),

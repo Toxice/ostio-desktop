@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildRows, openRow } from './rows'
 import { emptyState } from '../../shared/empty-state'
-import type { Session, TerminalInfo } from '../../shared/types'
-
-function makeSession(overrides: Partial<Session>): Session {
-  return {
-    id: 'claude:1',
-    agent: 'Claude Code',
-    name: 'api_work',
-    folder: 'C:\\repo\\api',
-    status: 'working',
-    asks: false,
-    blind: false,
-    seen: new Date().toISOString(),
-    ...overrides
-  }
-}
+import type { TerminalInfo } from '../../shared/types'
+import { makeMessage, makeSession, makeTalk } from '../../shared/test-data'
 
 describe('buildRows', () => {
   it('never changes row order when session statuses change', () => {
@@ -71,16 +58,13 @@ describe('buildRows', () => {
     const state = emptyState({
       sessions: [s1],
       talks: [
-        {
+        makeTalk({
           id: 't1',
           a: 'auth_fix',
           b: 'api_work',
           state: 'asked',
-          each_time: false,
-          stopped: false,
-          hour: 1,
-          messages: [{ id: 'm1', from: 'auth_fix', text: 'hi', at: '2026-12-29T10:00:00Z', state: 'held' }]
-        }
+          messages: [makeMessage({ id: 'm1', from: 'auth_fix', text: 'hi', at: '2026-12-29T10:00:00Z', state: 'held' })]
+        })
       ]
     })
 

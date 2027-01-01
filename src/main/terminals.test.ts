@@ -8,7 +8,8 @@ import {
   linkSessions
 } from './terminals'
 import { STRIPPED_ENV_VARS } from './engine/find'
-import type { Session, TerminalInfo } from '../shared/types'
+import type { TerminalInfo } from '../shared/types'
+import { makeSession } from '../shared/test-data'
 
 const tempDirs: string[] = []
 const managers: Array<ReturnType<typeof createTerminalManager>> = []
@@ -56,6 +57,7 @@ describe('detectAvailableAgents', () => {
 
 describe('linkSessions', () => {
   const startedAt = Date.parse('2026-12-29T10:00:00Z')
+  const session = makeSession({ seen: '2026-12-29T10:00:05Z' })
 
   function makeTerm(overrides: Partial<TerminalInfo>): TerminalInfo {
     return {
@@ -69,29 +71,15 @@ describe('linkSessions', () => {
     }
   }
 
-  function makeSession(overrides: Partial<Session>): Session {
-    return {
-      id: 'claude:1',
-      agent: 'Claude Code',
-      name: 'api_work',
-      folder: 'C:\\repo\\api',
-      status: 'working',
-      asks: false,
-      blind: false,
-      seen: '2026-12-29T10:00:05Z',
-      ...overrides
-    }
-  }
-
   it('links when name and folder match, exactly one terminal fits, and session appeared after start', () => {
-    const linked = linkSessions([makeTerm({})], [makeSession({})])
+    const linked = linkSessions([makeTerm({})], [session])
     expect(linked[0].sessionId).toBe('claude:1')
   })
 
   it('does not link either terminal when two terminals share the same name and folder', () => {
     const t1 = makeTerm({ id: 't1' })
     const t2 = makeTerm({ id: 't2' })
-    const linked = linkSessions([t1, t2], [makeSession({})])
+    const linked = linkSessions([t1, t2], [session])
     expect(linked[0].sessionId).toBeUndefined()
     expect(linked[1].sessionId).toBeUndefined()
   })
