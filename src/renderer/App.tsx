@@ -18,6 +18,8 @@ import { TerminalTab } from './features/terminal/TerminalTab'
 import { DiffTab } from './features/diff/DiffTab'
 import { Settings, useResolvedTheme } from './features/settings/Settings'
 import { Agents } from './features/settings/Agents'
+import { Away, useAway } from './features/away/Away'
+import type { AwayItem } from './state/away'
 import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
@@ -151,6 +153,8 @@ export function App() {
   )
 
   const waiting = useMemo(() => waitingItems(state, can), [state, can])
+  const waitingIds = useMemo(() => new Set(waiting.map((w) => w.id)), [waiting])
+  const [away, hideAway] = useAway(windowFocused, state, terminals)
 
   // Practice is for an empty app: a real session or request takes its place.
   const practice =
@@ -367,6 +371,25 @@ export function App() {
       setTab('terminal')
     },
     [handleSelectSession, setTab]
+  )
+
+  const handleOpenAway = useCallback(
+    ({ open }: AwayItem) => {
+      if (open.kind === 'message') {
+        handleOpenMessage(open.talkId, open.messageId)
+        setTab('messages')
+      } else if (open.kind === 'waiting') {
+        const item = waiting.find((w) => w.id === open.id)
+        if (item) handleSelectWaiting(item, true)
+      } else {
+        // Sharing may have given it another id since
+        const row = rows.find(
+          (r) => r.id === open.id || (open.terminalId && r.terminalId === open.terminalId)
+        )
+        if (row) handleOpenTerminal(row)
+      }
+    },
+    [handleOpenMessage, handleOpenTerminal, handleSelectWaiting, rows, setTab, waiting]
   )
 
   /** The conversations stay with the old session in the hub, until the new one is shared under its name. */
@@ -773,6 +796,9 @@ export function App() {
             </Button>
           ) : null}
         </div>
+        {away ? (
+          <Away {...away} waiting={waitingIds} onOpen={handleOpenAway} onHide={hideAway} />
+        ) : null}
         {activeWaiting ? (
           <ApprovalCard
             item={activeWaiting}

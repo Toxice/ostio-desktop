@@ -230,4 +230,60 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
     await expect(list.getByText('Let us agree on one date format.')).toBeInViewport({ ratio: 1 })
     await expectAccessible(page)
   })
+
+  test('lists what happened while the window had no focus, and opens a message from it', async ({ launch }) => {
+    const state = (status: string, count: number) =>
+      emptyState({
+        sessions: ['orders_api', 'orders_web'].map((name) => ({
+          id: `claude:${name}`,
+          agent: 'Claude Code',
+          name,
+          folder: `C:\\repo\\${name}`,
+          status: name === 'orders_api' ? status : 'idle',
+          asks: false,
+          blind: false,
+          seen: new Date().toISOString()
+        })),
+        talks: [
+          {
+            id: 't1',
+            a: 'orders_api',
+            b: 'orders_web',
+            state: 'open',
+            each_time: false,
+            stopped: false,
+            hour: 1,
+            messages: Array.from({ length: count }, (_, i) => ({
+              id: `m${i}`,
+              from: 'orders_api',
+              text: `Message ${i}.`,
+              at: new Date().toISOString(),
+              state: 'read'
+            }))
+          }
+        ]
+      })
+    const { page, fake } = await launch({ initialState: state('working', 1) })
+    await expect(page.getByText('Message 0.')).toBeVisible()
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('focus'))
+      window.dispatchEvent(new Event('blur'))
+    })
+    fake.setState(state('idle', 2))
+    await expect(page.getByText('Message 1.')).toBeVisible({ timeout: 8_000 })
+    await page.evaluate(() => {
+      const real = Date.now
+      Date.now = () => real() + 6 * 60_000
+      window.dispatchEvent(new Event('focus'))
+    })
+    const list = page.getByRole('region', { name: 'While you were away' })
+    await expect(list.getByRole('button')).toHaveCount(3) // hide, the message, and who finished
+    await expect(list.getByText('Finished.')).toBeVisible()
+    await expectAccessible(page)
+    await page.getByRole('tab', { name: 'Diff' }).click()
+    await list.getByRole('button', { name: /orders_api to orders_web/ }).click()
+    await expect(page.locator('.message-row[data-found="true"]')).toContainText('Message 1.')
+    await list.getByRole('button', { name: 'Hide the list' }).click()
+    await expect(list).toBeHidden()
+  })
 })

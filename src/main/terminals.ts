@@ -261,7 +261,8 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
         managed.info = {
           ...managed.info,
           state: 'exited',
-          exitCode
+          exitCode,
+          endedAt: Date.now()
         }
         notifyChange()
       })
@@ -296,7 +297,7 @@ export function createTerminalManager(options: TerminalManagerOptions = {}) {
         // It has ended
       }
       if (entry.info.state === 'running') {
-        entry.info = { ...entry.info, state: 'exited' }
+        entry.info = { ...entry.info, state: 'exited', endedAt: Date.now() }
         notifyChange()
       }
     },

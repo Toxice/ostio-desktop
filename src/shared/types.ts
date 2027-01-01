@@ -233,6 +233,7 @@ export interface TerminalInfo {
   exitCode?: number
   sessionId?: string
   startedAt?: number
+  endedAt?: number
 }
 
 export interface StartTerminalRequest {
