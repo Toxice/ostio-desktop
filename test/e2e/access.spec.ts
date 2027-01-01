@@ -209,7 +209,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       })
     )
     await expect(page.locator('[aria-live="polite"]')).toContainText('dana wants to connect', {
-      timeout: 3000
+      timeout: 8000 // without the focus the app asks the hub every 2.5 s
     })
     await expect(composer).toBeFocused()
 
