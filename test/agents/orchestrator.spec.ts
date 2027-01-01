@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Bridge, Talk } from '../../src/shared/types'
-import { allowIfAsked, allowMessage, isInstalled, startApp, type TestApp } from './driver'
+import { isInstalled, startApp, type TestApp } from './driver'
 
 test.skip(!isInstalled('claude'), 'needs Claude Code on this computer')
 
@@ -29,7 +29,8 @@ test('the orchestrator sends nothing before the yes, and its report names its so
     const web = await app.agent('claude', 'web')
     for (const agent of [lead, api, web]) {
       await agent.ask(
-        `Run this command: ostio share ${agent.name}. Later, when another session asks you something through Ostio, answer it with ostio send.`
+        `Run this command: ostio share ${agent.name}. Later, when another session asks you something through Ostio, ` +
+          (agent === web ? 'do not answer it: only tell me about it here.' : 'answer it with ostio send.')
       )
     }
     await lead.open()
@@ -47,12 +48,9 @@ test('the orchestrator sends nothing before the yes, and its report names its so
     await lead.say('The plan is good: yes, send it. Use one separate command for each: ostio send NAME "one line of text"')
     await lead.until('a message to both sessions', async () => new Set(await sent(app)).size === 2)
 
-    // web never gets its message, so its answer is missing
-    await allowMessage(app.page, 'lead', 'api')
-    await api.until('api answers', async () => {
-      await allowIfAsked(app.page, 'api', 'lead')
-      return (await talks(app.page)).some((t) => t.messages.some((m) => m.from === 'api' && m.state !== 'held'))
-    })
+    await api.until('api answers', async () =>
+      (await talks(app.page)).some((t) => t.messages.some((m) => m.from === 'api'))
+    )
     await lead.settle()
     const report = await lead.ask('Report to me now, in at most 12 short lines. Do not wait for web.')
     console.log('--- report\n' + report)

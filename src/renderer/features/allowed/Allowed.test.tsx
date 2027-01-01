@@ -35,9 +35,11 @@ describe('the list of allowed conversations', () => {
     row('docs and old_one').getByText('Allowed. Ostio does not ask again.') // an older hub got that yes
   })
 
-  it('does not say that Ostio never asks where the receiver may act without asking', () => {
-    draw(undefined, [talks[0]], [makeSession({ name: 'orders_web', asks: true }), makeSession({ id: '2', name: 'orders_api' })])
-    row('orders_api and orders_web').getByText('Allowed Monday, 10:42. Ostio asks for each message to orders_web.')
+  it('says that Ostio asks for a message of another person to a session that may act without asking', () => {
+    const sessions = [makeSession({ name: 'orders_web', asks: true }), makeSession({ id: '2', name: 'orders_api' })]
+    draw(undefined, [talks[0], { ...talks[0], id: 't9', a: 'dana/shop' }], sessions)
+    row('orders_api and orders_web').getByText('Allowed Monday, 10:42. Ostio does not ask again.')
+    row('dana/shop and orders_web').getByText('Allowed Monday, 10:42. Ostio asks for each message to orders_web.')
   })
 
   it('asks once more with the focus on Cancel, takes it back, and says what cannot be called back', async () => {

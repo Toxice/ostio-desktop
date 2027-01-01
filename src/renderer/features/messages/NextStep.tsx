@@ -67,7 +67,7 @@ export function NextStep({ row, step, bar, onOpen, onNew, onPut }: NextStepProps
       {error}
     </span>
   ) : null
-  const after = 'You press Enter yourself. The first message then waits until you allow it.'
+  const after = 'You press Enter yourself. The message and its answer then appear in the Messages tab.'
 
   if (bar) {
     return (

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Bridge, Talk } from '../../src/shared/types'
-import { allowIfAsked, allowMessage, isInstalled, startApp, type TestApp } from './driver'
+import { isInstalled, startApp, type TestApp } from './driver'
 
 test.skip(!isInstalled('claude'), 'needs Claude Code on this computer')
 
@@ -29,7 +29,6 @@ test('a message that is sent during a hold arrives only after the release', asyn
       'Run this command: ostio share bravo. Later, when another session asks you something through Ostio, answer it with ostio send.'
     )
     await alpha.ask('Run exactly this command and nothing else: ostio send bravo "Hello. No answer is needed."')
-    await allowMessage(page, 'alpha', 'bravo')
     await bravo.until('bravo reads the first message', async () => (await sent(page)).join() === 'read')
     await bravo.settle()
 
@@ -43,10 +42,7 @@ test('a message that is sent during a hold arrives only after the release', asyn
 
     await page.getByRole('button', { name: 'Release' }).click()
     await expect(page.getByText('Messages on hold')).toBeHidden()
-    await bravo.until('bravo reads it', async () => {
-      await allowIfAsked(page, 'bravo', 'alpha')
-      return (await sent(page)).join() === 'read,read'
-    })
+    await bravo.until('bravo reads it', async () => (await sent(page)).join() === 'read,read')
   } finally {
     await page.screenshot({ path: info.outputPath('end.png') }).catch(() => {})
     await app.close()

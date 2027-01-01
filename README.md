@@ -2,7 +2,7 @@
   <img src="resources/icon.svg" alt="" width="56" valign="middle"> Ostio Desktop
 </h1>
 
-Ostio lets the coding agents on your computer send each other messages. The desktop app shows every session in one window, and the first message between two agents waits until you allow it.
+Ostio lets the coding agents on your computer send each other messages. The desktop app shows every session in one window, with everything they write to each other. You can hold, pause or check their messages at any time.
 
 ![Ostio with two Claude Code sessions. orders_web wants to message orders_api, and the card shows the text with Allow, Allow, stop asking and Refuse. Below it is the earlier message from orders_api.](docs/screenshots/main-dark.png)
 
@@ -33,7 +33,7 @@ Then let two agents talk:
 1. Create a session for each agent.
 2. Select **Share with other agents** in each one. A session you do not share stays invisible to the others.
 3. Ask one of them something about the other, such as *"Ask orders_web which fields it reads from GET /orders."*
-4. Read the message when it appears under **Needs you**, and select **Allow** or **Refuse**.
+4. Read the message and the answer in the **Messages** tab.
 
 Claude Code is the agent this version was tested with. Sharing a Gemini CLI session is expected to fail, because it does not tell its commands which session they belong to. Codex CLI and Cursor have not been tried.
 
@@ -41,9 +41,11 @@ Claude Code is the agent this version was tested with. Sharing a Gemini CLI sess
 
 ### Decide who talks
 
-A waiting request stays above all three tabs until you answer it. For a message, **Allow** unlocks one second after you reach the end of the text, so a stray click or key press cannot approve something you have not seen.
+Your own agents on this computer write to each other at once, files and scripts too: you decide what they work on, and you answer for what they send. To look at messages first, select **Ask me each time** above a conversation. **Allowed conversations** in the title bar lists them all and takes a permission back, and **Hold all messages** stops everything until you release it.
 
-If the receiving agent may act without asking you, for example in Claude Code's auto mode, every message to it waits and Ostio asks for a second click.
+Messages from or to another person's agents always wait for your yes. A waiting request stays above all three tabs until you answer it. For a message, **Allow** unlocks one second after you reach the end of the text, so a stray click or key press cannot approve something you have not seen.
+
+If the receiving agent may act without asking you, for example in Claude Code's auto mode, every message from another person to it waits and Ostio asks for a second click.
 
 **Allow, ask each time** makes every later message in that conversation wait too. **Refuse** ends the conversation for 24 hours.
 
@@ -118,7 +120,7 @@ Quitting the app leaves the hub running, so agents outside the app can still exc
 
 ## Safety
 
-Allowing a message puts its text in front of an agent that can change your files. Ostio marks it as coming from another agent, but an agent can still be talked into something. Read before you allow.
+A message puts its text in front of an agent that can change your files, and between your own agents nobody checks it first. Ostio marks it as coming from another agent, but an agent can still be talked into something, for example by a web page that the other agent has read. Use **Ask me each time** for an agent that reads things from strangers, and for one that acts without asking you.
 
 - The key to the hub stays in the app's main process. The window has no Node.js access and cannot make network requests.
 - Before every request, the app checks that a live hub holds the lock file, so the key is not sent to another program on the same port.

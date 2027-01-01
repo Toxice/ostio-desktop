@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { allowIfAsked, allowMessage, isInstalled, messagesOf, startApp, type AgentId } from './driver'
+import { isInstalled, messagesOf, startApp, type AgentId } from './driver'
 
 const only = (process.env['OSTIO_TEST_AGENTS'] ?? 'claude,antigravity').split(',') as AgentId[]
 const found = only.filter(isInstalled)
@@ -12,7 +12,7 @@ const pairs: [AgentId, AgentId][] =
 test.skip(pairs.length === 0, 'needs Claude Code or Antigravity on this computer')
 
 for (const [first, second] of pairs) {
-  test(`${first} asks ${second}, the user allows it, and the answer comes back`, async ({}, info) => {
+  test(`${first} asks ${second}, and the answer comes back`, async ({}, info) => {
     const app = await startApp()
     try {
       const asker = await app.agent(first, 'alpha')
@@ -26,15 +26,14 @@ for (const [first, second] of pairs) {
       expect(answerer.approved).toEqual(['ostio share bravo'])
 
       await asker.ask(run('ostio send bravo "What is 20 + 22? Send alpha only the number."'))
-      const shown = await allowMessage(app.page, 'alpha', 'bravo')
-      expect(shown).toBe('What is 20 + 22? Send alpha only the number.')
+      // Nobody has to allow it: both are the user's own
+      await expect
+        .poll(async () => (await messagesOf(app.page, 'alpha'))[0]?.text, { timeout: 20_000 })
+        .toBe('What is 20 + 22? Send alpha only the number.')
 
       if (second === 'antigravity') await answerer.say('Read your Ostio message and answer it.')
       const answers = async () => (await messagesOf(app.page, 'alpha')).filter((m) => m.from === 'bravo')
-      await answerer.until('bravo answers', async () => {
-        await allowIfAsked(app.page, 'bravo', 'alpha')
-        return (await answers()).length > 0
-      })
+      await answerer.until('bravo answers', async () => (await answers()).length > 0)
       expect((await answers())[0].text).toContain('42')
 
       if (first === 'antigravity') await asker.say('Read your Ostio message and tell me the number.')

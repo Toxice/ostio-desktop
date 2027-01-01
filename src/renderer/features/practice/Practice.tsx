@@ -18,8 +18,8 @@ const ARRIVES_AFTER_MS = 900
 const ANSWERS_AFTER_MS = 1500
 
 const SAYS: Record<Phase, [string, string]> = {
-  starting: ['Practice.', 'These two agents are not real. Read the message, then select Allow or Refuse.'],
-  waiting: ['Practice.', 'These two agents are not real. Read the message, then select Allow or Refuse.'],
+  starting: ['Practice.', 'These two agents are not real. Ostio asks like this for the agent of another person, or when you want to be asked each time. Select Allow or Refuse.'],
+  waiting: ['Practice.', 'These two agents are not real. Ostio asks like this for the agent of another person, or when you want to be asked each time. Select Allow or Refuse.'],
   allowed: ['Practice.', `You allowed it, so ${B} receives the message.`],
   answered: [
     'That is all.',

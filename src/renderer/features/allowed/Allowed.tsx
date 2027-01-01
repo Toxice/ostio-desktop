@@ -16,10 +16,11 @@ export function AllowedButton({ onOpen }: { onOpen: () => void }) {
   )
 }
 
-/** What happens to the next message. The hub asks for every one to a session that can act without its user. */
+/** What happens to the next message. From another person, the hub asks for every one to a session that can act without its user. */
 function asking(talk: Talk, sessions: Session[]): string {
   if (talk.each_time) return 'Ostio asks each time.'
-  const loose = [talk.a, talk.b].filter((name) => sessions.some((s) => s.name === name && s.asks))
+  const far = [talk.a, talk.b].some((name) => name.includes('/'))
+  const loose = [talk.a, talk.b].filter((name) => far && sessions.some((s) => s.name === name && s.asks))
   return loose.length > 0
     ? `Ostio asks for each message to ${loose.join(' and ')}.`
     : 'Ostio does not ask again.'
