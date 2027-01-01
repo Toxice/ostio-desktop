@@ -113,7 +113,7 @@ export interface Message {
   text: string
   at: string
   state: 'held' | 'waiting' | 'read' | 'refused' | 'sent' | string
-  /** Missing when it was read under a hub before 0.6.2. */
+  /** Missing when it was read under a hub before 0.7.0. */
   read_at?: string
   person?: boolean
   attachments?: FileRef[]
@@ -127,7 +127,7 @@ export interface Talk {
   each_time: boolean
   /** The user said yes. Missing: this hub cannot take it back. */
   allowed?: boolean
-  /** Missing also where a hub before 0.6.2 got the yes. */
+  /** Missing also where a hub before 0.7.0 got the yes. */
   allowed_at?: string
   stopped: boolean
   after_turn_only?: boolean

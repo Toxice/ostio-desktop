@@ -202,7 +202,7 @@ export function App() {
     }
   }, [state, waiting])
 
-  // A hub before 0.6.2 does not say anything about a hold, and cannot do it
+  // A hub before 0.7.0 does not say anything about a hold, and cannot do it
   const onHold = connection === 'running' ? state?.hold : undefined
   const hold = useHold()
   const setHold = hold.set
