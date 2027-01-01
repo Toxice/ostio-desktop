@@ -46,6 +46,33 @@ describe('SessionList and TitleBar', () => {
     expect(logo?.querySelectorAll('path')).toHaveLength(2)
   })
 
+  it('closes a session from its own row, and has no such button for a friend', async () => {
+    const onClose = vi.fn()
+    const onSelect = vi.fn()
+    const inTerminal = { ...sampleRows[0], id: 'claude:9', name: 'docs', terminalId: 't9' }
+    render(
+      <SessionList
+        rows={[inTerminal, ...sampleRows]}
+        waiting={[]}
+        openSession={null}
+        width={260}
+        collapsed={false}
+        onSelectSession={onSelect}
+        onSelectWaiting={() => {}}
+        onResize={() => {}}
+        onNewSession={() => {}}
+        onCloseSession={onClose}
+      />
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Close docs' }))
+    expect(onClose).toHaveBeenLastCalledWith(inTerminal)
+    // started elsewhere: it goes on there
+    await userEvent.click(screen.getByRole('button', { name: 'Stop sharing api_work' }))
+    expect(onClose).toHaveBeenLastCalledWith(sampleRows[0])
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /^(Close|Stop sharing) dana/ })).toBeNull()
+  })
+
   it('shows which session is the orchestrator, in place of its agent', () => {
     const list = (orchestrator: string | null) => (
       <SessionList

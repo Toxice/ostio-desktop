@@ -22,6 +22,7 @@ export interface SessionListProps {
   onResize: (width: number) => void
   onNewSession: () => void
   onRowContextMenu?: (row: Row) => void
+  onCloseSession?: (row: Row) => void
 }
 
 function clampWidth(width: number): number {
@@ -40,7 +41,8 @@ export const SessionList = memo(function SessionList({
   onSelectWaiting,
   onResize,
   onNewSession,
-  onRowContextMenu
+  onRowContextMenu,
+  onCloseSession
 }: SessionListProps) {
   const dragStartRef = useRef<{ x: number; startWidth: number } | null>(null)
 
@@ -112,6 +114,7 @@ export const SessionList = memo(function SessionList({
                   orchestrator={row.id === orchestrator}
                   onSelect={onSelectSession}
                   onContextMenu={onRowContextMenu}
+                  onClose={onCloseSession}
                 />
               ))}
             </ul>

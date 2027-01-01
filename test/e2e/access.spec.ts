@@ -96,7 +96,7 @@ test.describe('WCAG 2.2 AA accessibility and keyboard-only flow', () => {
       await page.keyboard.press('Escape')
 
       // Close question
-      await page.getByRole('button', { name: 'Stop sharing' }).click()
+      await page.getByRole('button', { name: 'Stop sharing', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'Stop sharing api_work?' })).toBeVisible()
       const closeAudit = await runAxe()
       expect(closeAudit.violations, `${theme} Close`).toEqual([])

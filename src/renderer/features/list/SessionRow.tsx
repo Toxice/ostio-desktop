@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { Button } from '../../ui/Button'
 import { Icon } from '../../ui/Icon'
 import { StatusShape } from '../../ui/StatusShape'
 import { folderBasename, type Row } from '../../state/rows'
@@ -9,6 +10,7 @@ export interface SessionRowProps {
   orchestrator?: boolean
   onSelect: (id: string) => void
   onContextMenu?: (row: Row) => void
+  onClose?: (row: Row) => void
 }
 
 function stateWord(state: Row['state']): string {
@@ -23,15 +25,18 @@ export const SessionRow = memo(function SessionRow({
   selected,
   orchestrator,
   onSelect,
-  onContextMenu
+  onContextMenu,
+  onClose
 }: SessionRowProps) {
   const folderLabel = folderBasename(row.folder)
   const srSummary = `${row.name}, ${row.agent}, ${orchestrator ? 'Orchestrator, ' : ''}${row.needsYou ? 'Needs you' : stateWord(row.state)}${
     row.unread > 0 ? `, ${row.unread} unread` : ''
   }`
 
+  const closeLabel = `${row.terminalId ? 'Close' : 'Stop sharing'} ${row.name}`
+
   return (
-    <li>
+    <li className="session-item">
       <button
         type="button"
         className="session-row"
@@ -83,6 +88,17 @@ export const SessionRow = memo(function SessionRow({
           {row.line}
         </span>
       </button>
+      {onClose ? (
+        <Button
+          kind="plain"
+          icon="x"
+          iconOnly
+          className="session-row-close"
+          aria-label={closeLabel}
+          title={closeLabel}
+          onClick={() => onClose(row)}
+        />
+      ) : null}
     </li>
   )
 })

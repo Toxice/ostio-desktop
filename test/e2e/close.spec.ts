@@ -46,7 +46,7 @@ test('closes a session of the app, and only stops sharing one from elsewhere', a
   fake.setState(outside)
   // It ends while the question is open, and is shared again: nobody asked a second time.
   await listed('outside').click()
-  await page.getByRole('button', { name: 'Stop sharing' }).click()
+  await page.getByRole('button', { name: 'Stop sharing', exact: true }).click()
   await expect(stopQuestion).toBeVisible()
   fake.setState(emptyState())
   await expect(stopQuestion).toBeHidden()
@@ -56,7 +56,7 @@ test('closes a session of the app, and only stops sharing one from elsewhere', a
 
   await listed('outside').click()
   await expect(close).toHaveCount(0)
-  await page.getByRole('button', { name: 'Stop sharing' }).click()
+  await page.getByRole('button', { name: 'Stop sharing', exact: true }).click()
   await stopQuestion.getByRole('button', { name: 'Stop sharing' }).click()
   await expect(listed('outside')).toHaveCount(0)
   expect(fake.calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([
@@ -64,7 +64,7 @@ test('closes a session of the app, and only stops sharing one from elsewhere', a
   ])
 
   await listed('first').click()
-  await close.click()
+  await page.getByRole('button', { name: 'Close first' }).click()
   await page.getByRole('dialog', { name: 'Close first?' }).getByRole('button', { name: 'Close session' }).click()
   await expect(page.getByRole('heading', { name: 'No sessions yet' })).toBeVisible()
 })

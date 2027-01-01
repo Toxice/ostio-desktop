@@ -1089,6 +1089,7 @@ export function App() {
               onResize={handleResize}
               onNewSession={handleNewSession}
               onRowContextMenu={handleRowContextMenu}
+              onCloseSession={handleCloseSession}
             />
             <main className="main-area">{renderMainContent()}</main>
           </div>

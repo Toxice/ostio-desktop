@@ -250,6 +250,21 @@
   cursor: pointer;
 }
 
+.session-item {
+  position: relative;
+}
+
+.session-row-close {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+}
+
+/* Room for the close button */
+.session-item:has(.session-row-close) :is(.session-row-folder, .session-row-line) {
+  padding-right: var(--space-6);
+}
+
 .session-row:hover {
   background: var(--surface-hover);
 }
