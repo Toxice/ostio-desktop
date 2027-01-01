@@ -37,6 +37,7 @@ export interface MessageApprovalProps {
   /** Where the answer goes; the hub, unless this is practice. */
   answers?: MessageAnswers
   planStopped?: boolean
+  onHold?: boolean
 }
 
 /** The text in pieces, with a mark around what looks like a password. */
@@ -62,8 +63,14 @@ export function MessageApproval({
   sessions,
   headingRef,
   answers = window.ostio,
-  planStopped = false
+  planStopped = false,
+  onHold = false
 }: MessageApprovalProps) {
+  const blocked = onHold
+    ? 'Messages are on hold. After you release them, this one still needs your Allow.'
+    : planStopped
+      ? 'This plan is stopped. After you let it go on, this message still needs your Allow.'
+      : null
   const ids = useMemo(() => messages.map((m) => m.id), [messages])
   const idsKey = messages.flatMap((m) => [m.id, ...(m.attachments ?? []).map((a) => a.id)]).join('\0')
 
@@ -151,11 +158,11 @@ export function MessageApproval({
     return () => clearTimeout(timer)
   }, [guard.reachedEnd, guard.waitSince])
 
-  const readyToAllow = !planStopped && !pendingAction && canPress(guard, now)
+  const readyToAllow = blocked === null && !pendingAction && canPress(guard, now)
 
   const handleAllowAction = useCallback(
     async (action: GuardAction, repeat: boolean) => {
-      if (inFlightRef.current || pendingAction || planStopped) return
+      if (inFlightRef.current || pendingAction || blocked !== null) return
       const currentNow = Date.now()
       const outcome = press(guard, action, currentNow, repeat)
       setGuard(outcome.guard)
@@ -188,7 +195,7 @@ export function MessageApproval({
         })
       }
     },
-    [answers, guard, pendingAction, planStopped, talk.id]
+    [answers, guard, pendingAction, blocked, talk.id]
   )
 
   const handleActionKeyDown = (action: GuardAction) => (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -236,11 +243,7 @@ export function MessageApproval({
         {sender} wants to message {recipient}
       </h2>
 
-      {planStopped ? (
-        <span className="approval-person-note">
-          This plan is stopped. After you let it go on, this message still needs your Allow.
-        </span>
-      ) : null}
+      {blocked ? <span className="approval-person-note">{blocked}</span> : null}
 
       {earlier ? (
         <>

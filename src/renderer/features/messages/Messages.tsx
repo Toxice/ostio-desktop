@@ -111,7 +111,8 @@ export function Messages({
         [activeTalk.a, activeTalk.b].map((name) => [name, rows.find((r) => r.name === name) ?? null])
       )
     : {}
-  const lines = activeTalk ? deliveries(activeTalk, sides, allowedAt) : null
+  const onHold = useStore((s) => s.state?.hold)
+  const lines = activeTalk ? deliveries(activeTalk, sides, allowedAt, Date.now(), onHold) : null
   const statusOf = (msg: Message) => {
     const delivery = activeTalk && lines?.get(msg.id)
     if (!delivery) return undefined

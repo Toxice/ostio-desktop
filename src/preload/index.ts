@@ -51,6 +51,7 @@ const bridge: Bridge = {
   goOn: (talk: string) => ipcRenderer.invoke('ostio:goOn', talk),
   setAfterTurn: (talk: string, on: boolean) => ipcRenderer.invoke('ostio:setAfterTurn', talk, on),
   write: (talk: string, text: string) => ipcRenderer.invoke('ostio:write', talk, text),
+  setHold: (on: boolean) => ipcRenderer.invoke('ostio:setHold', on),
   previewAttachment: (messageId: string, attachmentId: string) =>
     ipcRenderer.invoke('ostio:previewAttachment', messageId, attachmentId),
   chooseFiles: (id: string, choice: SendChoice) => ipcRenderer.invoke('ostio:chooseFiles', id, choice),

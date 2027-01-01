@@ -94,6 +94,23 @@ describe('a message that waits', () => {
   })
 })
 
+describe('while all messages are on hold', () => {
+  it('says so at every message that waits, whoever wrote it and wherever it goes', () => {
+    const list = [m('orders_api', 'waiting', 9), m('', 'waiting', 8), m('orders_web', 'held', 7), m('orders_api', 'waiting', 6)]
+    for (const web of [row('orders_web', 'idle'), row('orders_web', 'idle', { place: 'friend' }), null]) {
+      const lines = deliveries(talk(list), { orders_api: row('orders_api', 'idle'), orders_web: web }, {}, now, true)
+      expect([...lines]).toEqual(
+        ['orders_api-9', '-8', 'orders_api-6'].map((id) => [id, { text: 'Held back. Not delivered yet.', broken: false }])
+      )
+    }
+  })
+
+  it('still says that a message was read', () => {
+    const sides = { orders_api: row('orders_api', 'idle'), orders_web: row('orders_web', 'idle') }
+    expect(deliveries(talk([sent('read')]), sides, {}, now, true).size).toBe(1)
+  })
+})
+
 describe('a message that was read', () => {
   it('has no reply yet, with the facts about both agents', () => {
     expect(line(sent('read'), row('orders_web', 'working'))).toEqual({
@@ -140,5 +157,11 @@ describe('allowedNow', () => {
     const held = { ...sent('held'), id: '1' }
     expect(allowedNow(state(held), state({ ...held, state: 'waiting' }, { ...sent('waiting'), id: '2' }))).toEqual(['1'])
     expect(allowedNow(null, state({ ...held, state: 'waiting' }))).toEqual([])
+  })
+
+  it('names what a release lets go, which did not wait for its receiver before', () => {
+    const on = { ...emptyState({ talks: [talk([sent('waiting', 30)])] }), hold: true }
+    expect(allowedNow(on, { ...on, hold: false })).toEqual(['orders_api-30'])
+    expect(allowedNow(on, on)).toEqual([])
   })
 })

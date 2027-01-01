@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 
 export interface TitleBarProps {
@@ -8,6 +9,8 @@ export interface TitleBarProps {
   onToggleSidebar: () => void
   onJumpWaiting: () => void
   onOpenSettings?: () => void
+  /** Stands before Settings. */
+  children?: ReactNode
 }
 
 function OstioLogo() {
@@ -37,7 +40,8 @@ export function TitleBar({
   sidebarCollapsed,
   onToggleSidebar,
   onJumpWaiting,
-  onOpenSettings
+  onOpenSettings,
+  children
 }: TitleBarProps) {
   const badgeLabel = waitingCount === 1 ? '1 needs you' : `${waitingCount} need you`
 
@@ -83,6 +87,8 @@ export function TitleBar({
           </>
         ) : null}
       </div>
+
+      {children}
 
       {onOpenSettings ? (
         <Button

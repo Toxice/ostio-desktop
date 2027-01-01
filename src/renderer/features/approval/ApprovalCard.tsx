@@ -13,6 +13,8 @@ export interface ApprovalCardProps {
   answers?: MessageAnswers
   /** The user has stopped the plan that this message belongs to. */
   planStopped?: boolean
+  /** All messages are on hold. */
+  onHold?: boolean
 }
 
 export function ApprovalCard({
@@ -21,7 +23,8 @@ export function ApprovalCard({
   storage = [],
   headingRef,
   answers,
-  planStopped
+  planStopped,
+  onHold
 }: ApprovalCardProps) {
   return (
     <section className="approval-card" aria-label="Approval required">
@@ -33,6 +36,7 @@ export function ApprovalCard({
           headingRef={headingRef}
           answers={answers}
           planStopped={planStopped}
+          onHold={onHold}
         />
       ) : item.kind === 'files' ? (
         <FileApproval send={item.send} storage={storage} headingRef={headingRef} />

@@ -23,6 +23,7 @@ import type { AwayItem } from './state/away'
 import { NotBroughtBack, Restore } from './features/restore/Restore'
 import { FlagButton, FlagNotes, useFlagEnds } from './features/orchestrator/Flag'
 import { pausedByPlan, PlanButton, PlanNote } from './features/orchestrator/StopPlan'
+import { HoldButton, HoldNote, useHold } from './features/hold/Hold'
 import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
@@ -198,6 +199,19 @@ export function App() {
       }
     }
   }, [state, waiting])
+
+  // A hub before 0.6.2 does not say anything about a hold, and cannot do it
+  const onHold = connection === 'running' ? state?.hold : undefined
+  const hold = useHold()
+  const setHold = hold.set
+  const wasOnHoldRef = useRef(onHold)
+  useEffect(() => {
+    if (onHold === undefined || onHold === wasOnHoldRef.current) return
+    if (wasOnHoldRef.current !== undefined) {
+      setAnnouncement(onHold ? 'All messages are on hold.' : 'Messages are released.')
+    }
+    wasOnHoldRef.current = onHold
+  }, [onHold])
 
   const openTerminalRef = useRef<string | undefined>(undefined)
   const currentRow = useMemo(
@@ -612,6 +626,14 @@ export function App() {
         onSelect: handleJumpWaiting
       })
     }
+    if (onHold !== undefined) {
+      entries.push({
+        id: 'cmd:hold',
+        kind: 'command',
+        label: onHold ? 'Release all messages' : 'Hold all messages',
+        onSelect: () => void setHold(!onHold)
+      })
+    }
     entries.push(
       {
         id: 'cmd:toggle-list',
@@ -682,8 +704,10 @@ export function App() {
     handleSelectSession,
     handleTogglePin,
     handleToggleSidebar,
+    onHold,
     pins,
     rows,
+    setHold,
     setTab,
     sidebarCollapsed,
     waiting.length
@@ -805,12 +829,17 @@ export function App() {
         storage={state?.storage ?? []}
         headingRef={approvalHeadingRef}
         planStopped={stoppedLead !== undefined && waitingMatchesSession(activeWaiting, stoppedLead)}
+        onHold={onHold}
       />
     ) : null
+
+    const holdNote =
+      onHold !== undefined ? <HoldNote on={onHold} talks={talks} problem={hold.problem} /> : null
 
     if (restoring) {
       return (
         <>
+          {holdNote}
           {card}
           <Restore sessions={restorable} onBring={handleBringBack} onFresh={handleStartFresh} />
         </>
@@ -838,6 +867,7 @@ export function App() {
     if (rows.length === 0 || !currentRow) {
       return (
         <>
+          {holdNote}
           {notes}
           {card}
           <div className="empty-state">
@@ -910,6 +940,7 @@ export function App() {
             </Button>
           ) : null}
         </div>
+        {holdNote}
         {away ? (
           <Away {...away} waiting={waitingIds} onOpen={handleOpenAway} onHide={hideAway} />
         ) : null}
@@ -1026,7 +1057,9 @@ export function App() {
             onToggleSidebar={handleToggleSidebar}
             onJumpWaiting={handleJumpWaiting}
             onOpenSettings={() => setSettingsOpen(true)}
-          />
+          >
+            {onHold !== undefined ? <HoldButton on={onHold} onSet={(on) => void setHold(on)} /> : null}
+          </TitleBar>
           <div className="app-body">
             <SessionList
               rows={rows}

@@ -34,6 +34,7 @@ export const BRIDGE_METHODS = [
   'goOn',
   'setAfterTurn',
   'write',
+  'setHold',
   'previewAttachment',
   'chooseFiles',
   'confirmRequest',
@@ -115,6 +116,7 @@ export interface BridgeHandlers {
   goOn: (talk: string) => Promise<ActionResult>
   setAfterTurn: (talk: string, on: boolean) => Promise<ActionResult>
   write: (talk: string, text: string) => Promise<ActionResult>
+  setHold: (on: boolean) => Promise<ActionResult>
   previewAttachment: (messageId: string, attachmentId: string) => Promise<PreviewResult>
   chooseFiles: (id: string, choice: SendChoice) => Promise<ActionResult>
   confirmRequest: (id: string, form: ConfirmRequestForm) => Promise<ActionResult>
@@ -188,6 +190,11 @@ export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
         return invalidArg('Enter a message before sending.')
       }
       return runPost(`/api/talks/${encodeURIComponent(talk)}/write`, { text })
+    },
+
+    async setHold(on: boolean): Promise<ActionResult> {
+      if (typeof on !== 'boolean') return invalidArg('Invalid hold setting.')
+      return runPost('/api/hold', { on })
     },
 
     // The window names ids only; the path comes from the hub.
@@ -302,6 +309,7 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
     handlers.setAfterTurn(talk, on)
   )
   ipcMain.handle('ostio:write', (_e, talk: string, text: string) => handlers.write(talk, text))
+  ipcMain.handle('ostio:setHold', (_e, on: boolean) => handlers.setHold(on))
   ipcMain.handle('ostio:previewAttachment', (_e, messageId: string, attachmentId: string) =>
     handlers.previewAttachment(messageId, attachmentId)
   )

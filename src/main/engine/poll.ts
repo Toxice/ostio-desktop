@@ -134,7 +134,8 @@ export function mergeState(prev: EngineState | null, next: EngineState): EngineS
     pending === prev.pending &&
     reach === prev.reach &&
     events === prev.events &&
-    problems === prev.problems
+    problems === prev.problems &&
+    prev.hold === next.hold
 
   if (unchanged) return prev
 
@@ -152,7 +153,8 @@ export function mergeState(prev: EngineState | null, next: EngineState): EngineS
     pending,
     reach,
     events,
-    problems
+    problems,
+    ...(next.hold === undefined ? {} : { hold: next.hold })
   }
 }
 

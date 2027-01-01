@@ -26,6 +26,7 @@ export function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
     goOn: vi.fn(async () => ({ ok: true as const })),
     setAfterTurn: vi.fn(async () => ({ ok: true as const })),
     write: vi.fn(async () => ({ ok: true as const })),
+    setHold: vi.fn(async () => ({ ok: true as const })),
     chooseFiles: vi.fn(async () => ({ ok: true as const })),
     confirmRequest: vi.fn(async () => ({ ok: true as const })),
     refuseRequest: vi.fn(async () => ({ ok: true as const })),

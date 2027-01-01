@@ -75,9 +75,15 @@ export function deliveries(
   talk: Talk,
   sides: Sides,
   allowedAt: Record<string, number>,
-  now = Date.now()
+  now = Date.now(),
+  hold = false
 ): Map<string, Delivery> {
   const out = new Map<string, Delivery>()
+  if (hold) {
+    for (const m of talk.messages) {
+      if (m.state === 'waiting') out.set(m.id, { text: 'Held back. Not delivered yet.', broken: false })
+    }
+  }
   for (const [from, to] of [
     [talk.a, talk.b],
     [talk.b, talk.a]
@@ -86,7 +92,7 @@ export function deliveries(
     if (receiver?.place === 'friend' || to.includes('/')) continue
     const index = talk.messages.findLastIndex((m) => m.from === from)
     const last: Message | undefined = talk.messages[index]
-    if (!last) continue
+    if (!last || out.has(last.id)) continue
     const answered = talk.messages.slice(index + 1).some((m) => m.from === to && m.state !== 'refused')
     const line =
       last.state === 'waiting'
@@ -99,10 +105,11 @@ export function deliveries(
   return out
 }
 
-/** Messages that the user has just allowed: how long one waits for its receiver counts from there. */
+/** Messages that the user has just allowed or released: how long one waits for its receiver counts from there. */
 export function allowedNow(before: EngineState | null, after: EngineState): string[] {
+  const released = before?.hold === true && !after.hold
   const held = new Set(
-    before?.talks.flatMap((t) => t.messages.filter((m) => m.state === 'held').map((m) => m.id))
+    before?.talks.flatMap((t) => t.messages.filter((m) => m.state === 'held' || (released && m.state === 'waiting')).map((m) => m.id))
   )
   if (held.size === 0) return []
   return after.talks.flatMap((t) =>

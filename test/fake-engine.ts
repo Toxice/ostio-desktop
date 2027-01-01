@@ -14,6 +14,7 @@ const ROUTES = [
   /^GET \/api\/state$/,
   /^DELETE \/api\/sessions\/[^/]+$/,
   /^POST \/api\/talks\/[^/]+\/(allow|each|refuse|pause|go_on|delivery|write)$/,
+  /^POST \/api\/hold$/,
   /^POST \/api\/files\/pending\/[^/]+\/choose$/,
   /^POST \/api\/requests\/[^/]+\/(confirm|refuse)$/
 ]
@@ -138,6 +139,8 @@ export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<
       const id = decodeURIComponent(path.slice('/api/sessions/'.length))
       state = { ...state, sessions: state.sessions.filter((s) => s.id !== id) }
     }
+
+    if (path === '/api/hold') state = { ...state, hold: (parsedBody as { on: boolean }).on }
 
     res.statusCode = 200
     res.end(JSON.stringify({}))

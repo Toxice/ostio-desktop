@@ -109,6 +109,13 @@ describe('mergeState', () => {
     const same = mergeState(merged, structuredClone(merged))
     expect(same).toBe(merged)
   })
+
+  it('passes on that all messages are on hold, and nothing from a hub that cannot hold', () => {
+    expect('hold' in mergeState(emptyState(), { ...emptyState(), door: 'x' })).toBe(false)
+    const held = mergeState(emptyState({ hold: false }), emptyState({ hold: true }))
+    expect(held.hold).toBe(true)
+    expect(mergeState(held, emptyState({ hold: false })).hold).toBe(false)
+  })
 })
 
 describe('createPoller', () => {

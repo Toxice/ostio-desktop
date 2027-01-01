@@ -69,6 +69,26 @@
   cursor: pointer;
 }
 
+.hold {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+
+.hold-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-badge);
+  font-size: var(--type-detail-size);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .titlebar-session {
   display: flex;
   align-items: baseline;

@@ -195,6 +195,8 @@ export interface EngineState {
   remote: RemotePerson[]
   pending_sends?: PendingSend[]
   storage?: StorageProfile[]
+  /** Every message is on hold. Missing: this hub cannot do it. */
+  hold?: boolean
 }
 
 export interface SendChoice {
@@ -342,6 +344,8 @@ export interface Bridge {
   goOn(talk: string): Promise<ActionResult>
   setAfterTurn(talk: string, on: boolean): Promise<ActionResult>
   write(talk: string, text: string): Promise<ActionResult>
+  /** Holds every message to every session, or releases them. */
+  setHold(on: boolean): Promise<ActionResult>
   /** The text of a file in a message that waits. */
   previewAttachment(messageId: string, attachmentId: string): Promise<PreviewResult>
   chooseFiles(id: string, choice: SendChoice): Promise<ActionResult>
