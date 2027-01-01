@@ -181,4 +181,44 @@ test.describe('approval card end-to-end flow', () => {
     await content.evaluate((el) => el.scrollTo(0, el.scrollHeight))
     await expect(allowBtn).toBeEnabled({ timeout: 3000 })
   })
+
+  test('keeps Allow in reach in a small, zoomed window with everything on the card', async ({ launch }) => {
+    const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString()
+    const { app, page } = await launch({
+      initialState: emptyState({
+        sessions: [
+          { id: 'claude:1', agent: 'Claude Code', name: 'api_work', folder: 'C:\\repo', status: 'idle', asks: false, blind: false, seen: at(1) }
+        ],
+        talks: [
+          {
+            id: 'talk-1',
+            a: 'auth_fix',
+            b: 'api_work',
+            state: 'open',
+            each_time: true,
+            stopped: false,
+            hour: 1,
+            messages: [
+              { id: 'm1', from: 'api_work', text: 'A long question.\n'.repeat(30), at: at(9), state: 'read' },
+              { id: 'm2', from: 'auth_fix', text: `${'A long log.\n'.repeat(30)}DB_PASS${'WORD=sample-only'}\n${'More.\n'.repeat(30)}`, at: at(1), state: 'held' }
+            ]
+          }
+        ]
+      })
+    })
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      win.setSize(900, 600)
+      win.webContents.setZoomFactor(1.5)
+    })
+    const mark = page.locator('mark')
+    await page.getByRole('button', { name: 'Show it' }).click()
+    await expect(mark).toBeInViewport({ ratio: 1 })
+    await page.getByLabel('Message content').evaluate((el) => el.scrollTo(0, el.scrollHeight))
+    const allow = page.getByRole('button', { name: 'Allow', exact: true })
+    await expect(allow).toBeEnabled({ timeout: 3000 })
+    await allow.scrollIntoViewIfNeeded()
+    await expect(allow).toBeInViewport({ ratio: 1 })
+    await expectAccessible(page)
+  })
 })

@@ -95,7 +95,14 @@ export function Messages({
         />
       ) : null}
 
-      <div ref={listRef} className="messages-list" onScroll={checkBottom}>
+      <div
+        ref={listRef}
+        className="messages-list"
+        role="region"
+        aria-label="Messages"
+        tabIndex={0}
+        onScroll={checkBottom}
+      >
         {visible.length >= TRUNCATION_LIMIT ? (
           <div className="messages-truncated" role="note">
             Showing the latest 100 messages

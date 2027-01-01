@@ -419,6 +419,51 @@ describe('MessageApproval', () => {
     })
   })
 
+  describe('something that looks like a password', () => {
+    const card = (text: string) => (
+      <ApprovalCard
+        item={{
+          kind: 'message',
+          id: 'message:t1',
+          at: '2026-12-29T10:00:00Z',
+          talk: { id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: true, stopped: false, hour: 1, messages: [] },
+          messages: [{ id: 'm1', from: 'auth_fix', text, at: '2026-12-29T10:00:00Z', state: 'held' }]
+        }}
+        sessions={baseSessions}
+        storage={[]}
+      />
+    )
+    const text = ['DB_USER=shop', 'DB_PASS' + 'WORD=sample\u202E-only', 'end'].join('\n')
+
+    it('is marked in the text with a warning, and the user can still decide both ways', async () => {
+      const { container } = render(card(text))
+      expect(screen.getByRole('note')).toHaveTextContent(
+        'This message may contain a password or a key. Look at the marked place before you decide.'
+      )
+      expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['sample-only'])
+      expect(container.querySelector('.approval-message-text')?.textContent).toBe(text.replace('\u202E', ''))
+      await act(async () => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Refuse' })).toBeEnabled()
+    })
+
+    it('is brought into view by "Show it"', () => {
+      const { container } = render(card(text))
+      const box = screen.getByLabelText('Message content')
+      Object.defineProperty(box, 'clientHeight', { value: 200 })
+      container.querySelector('mark')!.getBoundingClientRect = () => ({ top: 900 }) as DOMRect
+      fireEvent.click(screen.getByRole('button', { name: 'Show it' }))
+      expect(box.scrollTop).toBe(800)
+    })
+
+    it('is not mentioned when nothing was found', () => {
+      const { container } = render(card('Which port does your container use?'))
+      expect(container.textContent).not.toMatch(/password|key|safe/i)
+    })
+  })
+
   describe('reading an attached file', () => {
     const open = async (previewAttachment: Bridge['previewAttachment']) => {
       window.ostio = makeMockBridge({ previewAttachment })

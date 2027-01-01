@@ -415,6 +415,9 @@
   background: var(--needs-surface);
   color: var(--text-primary);
   flex-shrink: 0;
+  /* In a small window the card scrolls, so its buttons stay in reach below the tabs */
+  max-height: calc(100% - 52px);
+  overflow-y: auto;
 }
 
 .approval-body {
@@ -497,6 +500,21 @@
   font-size: var(--type-detail-size);
   line-height: var(--type-detail-line);
   font-weight: 600;
+}
+
+.approval-secret {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.secret {
+  padding: 1px 2px;
+  border-radius: var(--radius-badge);
+  outline: 1px solid var(--status-broken);
+  background: var(--status-broken-surface);
+  color: var(--text-primary);
 }
 
 .approval-warnings {

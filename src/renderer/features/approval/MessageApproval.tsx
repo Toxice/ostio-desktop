@@ -5,11 +5,13 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject
 } from 'react'
 import { Button } from '../../ui/Button'
 import { messageBefore } from '../../state/before'
 import { cleanText } from '../../state/clean'
+import { findSecrets } from '../../state/secrets'
 import { isToday, when } from '../../state/time'
 import {
   canPress,
@@ -36,6 +38,23 @@ export interface MessageApprovalProps {
   answers?: MessageAnswers
 }
 
+/** The text in pieces, with a mark around what looks like a password. */
+function withMarks(text: string): ReactNode[] {
+  const out: ReactNode[] = []
+  let at = 0
+  for (const { start, end } of findSecrets(text)) {
+    out.push(
+      text.slice(at, start),
+      <mark key={start} className="secret">
+        {text.slice(start, end)}
+      </mark>
+    )
+    at = end
+  }
+  out.push(text.slice(at))
+  return out
+}
+
 export function MessageApproval({
   talk,
   messages,
@@ -50,6 +69,11 @@ export function MessageApproval({
   const recipient = sender === talk.a ? talk.b : talk.a
 
   const earlier = messageBefore(talk, messages)
+  const texts = useMemo(
+    () => new Map(messages.map((m) => [m.id, withMarks(cleanText(m.text))])),
+    [messages]
+  )
+  const suspicious = [...texts.values()].some((parts) => parts.length > 1)
 
   const risky = useMemo(() => {
     const recipients = new Set<string>()
@@ -194,6 +218,14 @@ export function MessageApproval({
     }
   }, [answers, pendingAction, talk.id])
 
+  const showMark = () => {
+    const box = scrollRef.current
+    const mark = box?.querySelector('mark')
+    if (!box || !mark) return
+    box.scrollTop +=
+      mark.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2
+  }
+
   const eachLabel = talk.each_time ? 'Allow, stop asking' : 'Allow, ask each time'
 
   return (
@@ -217,6 +249,17 @@ export function MessageApproval({
       ) : (
         <p className="approval-first">This message starts the conversation.</p>
       )}
+
+      {suspicious ? (
+        <div className="approval-warning approval-secret" role="note">
+          <span>
+            This message may contain a password or a key. Look at the marked place before you decide.
+          </span>
+          <Button kind="plain" onClick={showMark}>
+            Show it
+          </Button>
+        </div>
+      ) : null}
 
       <div
         ref={scrollRef}
@@ -249,7 +292,7 @@ export function MessageApproval({
               </ul>
             ) : null}
             <p className="approval-message-text" dir="auto">
-              {cleanText(msg.text)}
+              {texts.get(msg.id)}
             </p>
           </div>
         ))}
