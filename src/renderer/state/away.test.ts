@@ -2,33 +2,28 @@ import { describe, expect, it } from 'vitest'
 import { changes, type Moment } from './away'
 import { emptyState } from '../../shared/empty-state'
 import type { Message, Session, Talk, TerminalInfo } from '../../shared/types'
+import { makeMessage, makeSession, makeTalk } from '../../shared/test-data'
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 31, 12, minute)).toISOString()
-const session = (name: string, status: string, seen = 0): Session => ({
+const session = (name: string, status: string, seen = 0): Session => makeSession({
   id: `claude:${name}`,
-  agent: 'Claude Code',
   name,
   folder: 'C:\\repo',
   status,
-  asks: false,
-  blind: false,
   seen: at(seen)
 })
-const message = (id: string, from: string, minute: number, state = 'read'): Message => ({
+const message = (id: string, from: string, minute: number, state = 'read'): Message => makeMessage({
   id,
   from,
   text: `text ${id}`,
   at: at(minute),
   state
 })
-const talk = (messages: Message[]): Talk => ({
+const talk = (messages: Message[]): Talk => makeTalk({
   id: 't',
   a: 'api',
   b: 'web',
   state: 'open',
-  each_time: false,
-  stopped: false,
-  hour: 1,
   messages
 })
 const terminal = (o: Partial<TerminalInfo> = {}): TerminalInfo => ({

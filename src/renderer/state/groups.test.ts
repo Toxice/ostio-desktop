@@ -1,23 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { groupsOf } from './groups'
 import type { Message, Talk } from '../../shared/types'
+import { makeMessage, makeTalk } from '../../shared/test-data'
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 29, 10, minute)).toISOString()
-const m = (from: string, text: string, minute: number, state = 'read'): Message => ({
+const m = (from: string, text: string, minute: number, state = 'read'): Message => makeMessage({
   id: `${from}${text}${minute}`,
   from,
   text,
   at: at(minute),
   state
 })
-const talk = (b: string, messages: Message[], a = 'api'): Talk => ({
+const talk = (b: string, messages: Message[], a = 'api'): Talk => makeTalk({
   id: `t-${b}`,
   a,
   b,
   state: 'open',
-  each_time: false,
-  stopped: false,
-  hour: 1,
   messages
 })
 const Q = 'Do you still use it?'

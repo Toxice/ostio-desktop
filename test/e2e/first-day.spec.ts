@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { test, expect, emptyState } from './fixtures'
+import { makeSession } from '../../src/shared/test-data'
 
 const shotsDir = resolve(__dirname, '../../test-results/first-day')
 
@@ -83,14 +84,12 @@ test('leads from one shared session to the first message', async ({ home, launch
   const share = (list: string[]) =>
     fake.setState(
       emptyState({
-        sessions: list.map((name) => ({
+        sessions: list.map((name) => makeSession({
           id: `terminal:${name}`,
           agent: 'Plain terminal',
           name,
           folder: join(home, name),
           status: 'idle',
-          asks: false,
-          blind: false,
           seen: new Date(Date.now() + 1000).toISOString()
         }))
       })

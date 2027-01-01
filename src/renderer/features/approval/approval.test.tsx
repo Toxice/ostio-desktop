@@ -1,93 +1,28 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { ApprovalCard } from './ApprovalCard'
 import type { Bridge, FileRef, Session, StorageProfile } from '../../../shared/types'
 import type { Waiting } from '../../state/waiting'
-
-function makeMockBridge(overrides: Partial<Bridge> = {}): Bridge {
-  return {
-    onState: () => () => {},
-    onConnection: () => () => {},
-    restartEngine: vi.fn(async () => ({ ok: true as const })),
-    allow: vi.fn(async () => ({ ok: true as const })),
-    allowEach: vi.fn(async () => ({ ok: true as const })),
-    refuse: vi.fn(async () => ({ ok: true as const })),
-    pause: vi.fn(async () => ({ ok: true as const })),
-    goOn: vi.fn(async () => ({ ok: true as const })),
-    setAfterTurn: vi.fn(async () => ({ ok: true as const })),
-    write: vi.fn(async () => ({ ok: true as const })),
-    chooseFiles: vi.fn(async () => ({ ok: true as const })),
-    confirmRequest: vi.fn(async () => ({ ok: true as const })),
-    refuseRequest: vi.fn(async () => ({ ok: true as const })),
-    getSettings: vi.fn(async () => ({
-      theme: 'system' as const,
-      notifications: true,
-      terminalAlwaysDark: false,
-      closeTo: 'tray' as const,
-      zoom: 1,
-      sidebarWidth: 260,
-      sidebarCollapsed: false,
-      pins: [],
-      readPositions: {}
-    })),
-    saveSettings: vi.fn(async () => ({
-      theme: 'system' as const,
-      notifications: true,
-      terminalAlwaysDark: false,
-      closeTo: 'tray' as const,
-      zoom: 1,
-      sidebarWidth: 260,
-      sidebarCollapsed: false,
-      pins: [],
-      readPositions: {}
-    })),
-    availableAgents: vi.fn(async () => []),
-    agentLinks: vi.fn(async () => []),
-    connectAgent: vi.fn(async () => ({ ok: false as const, message: '', fix: '', output: '' })),
-    disconnectAgent: vi.fn(async () => ({ ok: false as const, message: '', fix: '', output: '' })),
-    startTerminal: vi.fn(async () => ({ ok: false as const, message: '', fix: '' })),
-    writeTerminal: vi.fn(async () => ({ ok: true as const })),
-    resizeTerminal: vi.fn(async () => ({ ok: true as const })),
-    closeSession: vi.fn(async () => ({ ok: true as const })),
-    getTerminalBuffer: vi.fn(async () => ''),
-    onTerminals: () => () => {},
-    onTerminalData: () => () => {},
-    pickFolder: vi.fn(async () => null),
-    openExternalTerminal: vi.fn(async () => ({ ok: true as const })),
-    openExternalUrl: vi.fn(async () => ({ ok: true as const })),
-    onOpenWaiting: () => () => {},
-    lastSessions: vi.fn(async () => []),
-    previewAttachment: vi.fn(async () => ({ ok: true as const, text: '' })),
-    gitChanges: vi.fn(async () => ({ kind: 'ok' as const, files: [] })),
-    gitFileDiff: vi.fn(async () => ''),
-    showSessionMenu: vi.fn(async () => null),
-    ...overrides
-  }
-}
+import { makeMockBridge } from '../../mock-bridge'
+import { makeMessage, makeSession, makeTalk } from '../../../shared/test-data'
 
 const baseSessions: Session[] = [
-  {
+  makeSession({
     id: 'claude:1',
-    agent: 'Claude Code',
     name: 'api_work',
     folder: 'C:\\repo\\api',
     status: 'working',
-    asks: false,
-    blind: false,
     seen: '2026-12-29T10:00:00Z'
-  },
-  {
+  }),
+  makeSession({
     id: 'codex:2',
     agent: 'Codex CLI',
     name: 'db_schema',
     folder: 'C:\\repo\\db',
     status: 'idle',
-    asks: false,
     blind: true,
     seen: '2026-12-29T10:00:00Z'
-  }
+  })
 ]
 
 beforeEach(() => {
@@ -109,25 +44,22 @@ describe('MessageApproval', () => {
       kind: 'message',
       id: 'message:t1',
       at: '2026-12-29T10:00:00Z',
-      talk: {
+      talk: makeTalk({
         id: 't1',
         a: 'auth_fix',
         b: 'api_work',
         state: 'asked',
-        each_time: false,
-        stopped: false,
-        hour: 1,
         messages: []
-      },
+      }),
       messages: [
-        {
+        makeMessage({
           id: 'm1',
           from: 'auth_fix',
           text: '<img src=x onerror=alert(1)> Which header?',
           at: '2026-12-29T10:00:00Z',
           state: 'held',
           person: true
-        }
+        })
       ]
     }
 
@@ -161,18 +93,16 @@ describe('MessageApproval', () => {
       kind: 'message',
       id: 'message:t2',
       at: '2026-12-29T10:00:00Z',
-      talk: {
+      talk: makeTalk({
         id: 't2',
         a: 'auth_fix',
         b: 'db_schema',
         state: 'asked',
         each_time: true,
-        stopped: false,
-        hour: 1,
         messages: []
-      },
+      }),
       messages: [
-        { id: 'm1', from: 'auth_fix', text: 'Run migration?', at: '2026-12-29T10:00:00Z', state: 'held' }
+        makeMessage({ id: 'm1', from: 'auth_fix', text: 'Run migration?', at: '2026-12-29T10:00:00Z', state: 'held' })
       ]
     }
 
@@ -207,18 +137,15 @@ describe('MessageApproval', () => {
       kind: 'message',
       id: 'message:t9',
       at: '2026-12-29T10:00:00Z',
-      talk: {
+      talk: makeTalk({
         id: 't9',
         a: 'auth_fix',
         b: 'api_work',
         state: 'asked',
-        each_time: false,
-        stopped: false,
-        hour: 1,
         messages: []
-      },
+      }),
       messages: [
-        { id: 'm1', from: 'auth_fix', text: 'Which header?', at: '2026-12-29T10:00:00Z', state: 'held' }
+        makeMessage({ id: 'm1', from: 'auth_fix', text: 'Which header?', at: '2026-12-29T10:00:00Z', state: 'held' })
       ]
     }
     const allowBtn = () => screen.getByRole('button', { name: 'Allow' })
@@ -254,17 +181,14 @@ describe('MessageApproval', () => {
       kind: 'message',
       id: 'message:t5',
       at: '2026-12-29T10:00:00Z',
-      talk: {
+      talk: makeTalk({
         id: 't5',
         a: 'auth_fix',
         b: 'api_work',
         state: 'asked',
-        each_time: false,
-        stopped: false,
-        hour: 1,
         messages: []
-      },
-      messages: [{ id: 'm1', from: 'auth_fix', text, at: '2026-12-29T10:00:00Z', state: 'held' }]
+      }),
+      messages: [makeMessage({ id: 'm1', from: 'auth_fix', text, at: '2026-12-29T10:00:00Z', state: 'held' })]
     }
 
     render(<ApprovalCard item={item} sessions={baseSessions} storage={[]} />)
@@ -308,18 +232,15 @@ describe('MessageApproval', () => {
         kind: 'message',
         id: 'message:t1',
         at: '2026-12-29T10:00:00Z',
-        talk: {
+        talk: makeTalk({
           id: 't1',
           a: 'auth_fix',
           b: 'api_work',
           state: 'open',
-          each_time: false,
-          stopped: false,
-          hour: 1,
           messages: []
-        },
+        }),
         messages: [
-          { id: 'm1', from: 'auth_fix', text: 'See attached.', at: '2026-12-29T10:00:00Z', state: 'held', attachments }
+          makeMessage({ id: 'm1', from: 'auth_fix', text: 'See attached.', at: '2026-12-29T10:00:00Z', state: 'held', attachments })
         ]
       }
       return <ApprovalCard item={item} sessions={baseSessions} storage={[]} />
@@ -365,7 +286,7 @@ describe('MessageApproval', () => {
   })
 
   describe('the message before the one that waits', () => {
-    const message = (id: string, from: string, text: string, state: string) => ({
+    const message = (id: string, from: string, text: string, state: string) => makeMessage({
       id,
       from,
       text,
@@ -380,7 +301,7 @@ describe('MessageApproval', () => {
             kind: 'message',
             id: 'message:t1',
             at: held.at,
-            talk: { id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: true, stopped: false, hour: 1, messages: [...earlier, held] },
+            talk: makeTalk({ id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: true, messages: [...earlier, held] }),
             messages: [held]
           }}
           sessions={baseSessions}
@@ -427,8 +348,8 @@ describe('MessageApproval', () => {
           kind: 'message',
           id: 'message:t1',
           at: '2026-12-29T10:00:00Z',
-          talk: { id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: true, stopped: false, hour: 1, messages: [] },
-          messages: [{ id: 'm1', from: 'auth_fix', text, at: '2026-12-29T10:00:00Z', state: 'held' }]
+          talk: makeTalk({ id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: true, messages: [] }),
+          messages: [makeMessage({ id: 'm1', from: 'auth_fix', text, at: '2026-12-29T10:00:00Z', state: 'held' })]
         }}
         sessions={baseSessions}
         storage={[]}
@@ -475,8 +396,8 @@ describe('MessageApproval', () => {
             kind: 'message',
             id: 'message:t1',
             at: '2026-12-29T10:00:00Z',
-            talk: { id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', each_time: false, stopped: false, hour: 1, messages: [] },
-            messages: [{ id: 'm1', from: 'auth_fix', text: 'See attached.', at: '2026-12-29T10:00:00Z', state: 'held', attachments: [file] }]
+            talk: makeTalk({ id: 't1', a: 'auth_fix', b: 'api_work', state: 'open', messages: [] }),
+            messages: [makeMessage({ id: 'm1', from: 'auth_fix', text: 'See attached.', at: '2026-12-29T10:00:00Z', state: 'held', attachments: [file] })]
           }}
           sessions={baseSessions}
           storage={[]}
@@ -512,18 +433,15 @@ describe('MessageApproval', () => {
       kind: 'message',
       id: 'message:t3',
       at: '2026-12-29T10:00:00Z',
-      talk: {
+      talk: makeTalk({
         id: 't3',
         a: 'auth_fix',
         b: 'api_work',
         state: 'asked',
-        each_time: false,
-        stopped: false,
-        hour: 1,
         messages: []
-      },
+      }),
       messages: [
-        { id: 'm1', from: 'auth_fix', text: 'שלום עולם', at: '2026-12-29T10:00:00Z', state: 'held' }
+        makeMessage({ id: 'm1', from: 'auth_fix', text: 'שלום עולם', at: '2026-12-29T10:00:00Z', state: 'held' })
       ]
     }
 
@@ -555,17 +473,15 @@ describe('MessageApproval', () => {
       kind: 'message',
       id: 'message:t4',
       at: '2026-12-29T10:00:00Z',
-      talk: {
+      talk: makeTalk({
         id: 't4',
         a: 'auth_fix',
         b: 'api_work',
         state: 'asked',
-        each_time: false,
-        stopped: false,
         hour: ids.length,
         messages: []
-      },
-      messages: ids.map((id) => ({
+      }),
+      messages: ids.map((id) => makeMessage({
         id,
         from: 'auth_fix',
         text: `Message ${id}`,

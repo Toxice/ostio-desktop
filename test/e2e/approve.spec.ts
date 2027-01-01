@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test, expect, emptyState, expectAccessible } from './fixtures'
+import { makeMessage, makeSession, makeTalk } from '../../src/shared/test-data'
 
 test.describe('approval card end-to-end flow', () => {
   for (const { name, text, shown } of [
@@ -19,36 +20,30 @@ test.describe('approval card end-to-end flow', () => {
 
       const initialState = emptyState({
         sessions: [
-          {
+          makeSession({
             id: 'claude:1',
-            agent: 'Claude Code',
             name: 'api_work',
             folder: 'C:\\repo\\api',
             status: 'working',
-            asks: false,
-            blind: false,
             seen: new Date().toISOString()
-          }
+          })
         ],
         talks: [
-          {
+          makeTalk({
             id: 'talk-1',
             a: 'auth_fix',
             b: 'api_work',
             state: 'asked',
-            each_time: false,
-            stopped: false,
-            hour: 1,
             messages: [
-              {
+              makeMessage({
                 id: 'msg-held-1',
                 from: 'auth_fix',
                 text,
                 at: '2026-12-29T10:00:00Z',
                 state: 'held'
-              }
+              })
             ]
-          }
+          })
         ]
       })
 
@@ -116,28 +111,22 @@ test.describe('approval card end-to-end flow', () => {
     const { page } = await launch({
       initialState: emptyState({
         sessions: [
-          {
+          makeSession({
             id: 'claude:1',
-            agent: 'Claude Code',
             name: 'api_work',
             folder: 'C:\\repo\\api',
             status: 'working',
-            asks: false,
-            blind: false,
             seen: new Date().toISOString()
-          }
+          })
         ],
         talks: [
-          {
+          makeTalk({
             id: 'talk-1',
             a: 'auth_fix',
             b: 'api_work',
             state: 'open',
-            each_time: false,
-            stopped: false,
-            hour: 1,
             messages: [
-              {
+              makeMessage({
                 id: 'm1',
                 from: 'auth_fix',
                 text: 'This script should fix it.\n'.repeat(40),
@@ -155,9 +144,9 @@ test.describe('approval card end-to-end flow', () => {
                     local_path: script
                   }
                 ]
-              }
+              })
             ]
-          }
+          })
         ]
       })
     })
@@ -187,22 +176,20 @@ test.describe('approval card end-to-end flow', () => {
     const { app, page } = await launch({
       initialState: emptyState({
         sessions: [
-          { id: 'claude:1', agent: 'Claude Code', name: 'api_work', folder: 'C:\\repo', status: 'idle', asks: false, blind: false, seen: at(1) }
+          makeSession({ id: 'claude:1', name: 'api_work', folder: 'C:\\repo', status: 'idle', seen: at(1) })
         ],
         talks: [
-          {
+          makeTalk({
             id: 'talk-1',
             a: 'auth_fix',
             b: 'api_work',
             state: 'open',
             each_time: true,
-            stopped: false,
-            hour: 1,
             messages: [
-              { id: 'm1', from: 'api_work', text: 'A long question.\n'.repeat(30), at: at(9), state: 'read' },
-              { id: 'm2', from: 'auth_fix', text: `${'A long log.\n'.repeat(30)}DB_PASS${'WORD=sample-only'}\n${'More.\n'.repeat(30)}`, at: at(1), state: 'held' }
+              makeMessage({ id: 'm1', from: 'api_work', text: 'A long question.\n'.repeat(30), at: at(9), state: 'read' }),
+              makeMessage({ id: 'm2', from: 'auth_fix', text: `${'A long log.\n'.repeat(30)}DB_PASS${'WORD=sample-only'}\n${'More.\n'.repeat(30)}`, at: at(1), state: 'held' })
             ]
-          }
+          })
         ]
       })
     })
@@ -228,26 +215,20 @@ test.describe('approval card end-to-end flow', () => {
     const at = new Date().toISOString()
     const state = (allowed: string[]) =>
       emptyState({
-        sessions: ['orders_api', ...names].map((name) => ({
+        sessions: ['orders_api', ...names].map((name) => makeSession({
           id: `claude:${name}`,
-          agent: 'Claude Code',
           name,
           folder: `C:\\repo\\${name}`,
           status: 'idle',
-          asks: false,
-          blind: false,
           seen: at
         })),
-        talks: names.map((name) => ({
+        talks: names.map((name) => makeTalk({
           id: `talk-${name}`,
           a: 'orders_api',
           b: name,
           state: allowed.includes(name) ? 'open' : 'asked',
-          each_time: false,
-          stopped: false,
-          hour: 1,
           messages: [
-            { id: `q-${name}`, from: 'orders_api', text, at, state: allowed.includes(name) ? 'read' : 'held' }
+            makeMessage({ id: `q-${name}`, from: 'orders_api', text, at, state: allowed.includes(name) ? 'read' : 'held' })
           ]
         }))
       })

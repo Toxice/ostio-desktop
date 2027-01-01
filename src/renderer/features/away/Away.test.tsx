@@ -1,20 +1,16 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { Away, useAway } from './Away'
 import { emptyState } from '../../../shared/empty-state'
 import type { EngineState, Session } from '../../../shared/types'
 import type { AwayItem } from '../../state/away'
+import { makeSession } from '../../../shared/test-data'
 
-const session = (status: string): Session => ({
+const session = (status: string): Session => makeSession({
   id: 'claude:1',
-  agent: 'Claude Code',
   name: 'api',
   folder: 'C:\\repo',
   status,
-  asks: false,
-  blind: false,
   seen: new Date().toISOString()
 })
 const NO_TERMINALS: never[] = []

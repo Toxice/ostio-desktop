@@ -218,33 +218,27 @@ test.describe('looks, scaling, and typing while messages stream in', () => {
   test('lists what happened while the window had no focus, and opens a message from it', async ({ launch }) => {
     const state = (status: string, count: number) =>
       emptyState({
-        sessions: ['orders_api', 'orders_web'].map((name) => ({
+        sessions: ['orders_api', 'orders_web'].map((name) => makeSession({
           id: `claude:${name}`,
-          agent: 'Claude Code',
           name,
           folder: `C:\\repo\\${name}`,
           status: name === 'orders_api' ? status : 'idle',
-          asks: false,
-          blind: false,
           seen: new Date().toISOString()
         })),
         talks: [
-          {
+          makeTalk({
             id: 't1',
             a: 'orders_api',
             b: 'orders_web',
             state: 'open',
-            each_time: false,
-            stopped: false,
-            hour: 1,
-            messages: Array.from({ length: count }, (_, i) => ({
+            messages: Array.from({ length: count }, (_, i) => makeMessage({
               id: `m${i}`,
               from: 'orders_api',
               text: `Message ${i}.`,
               at: new Date().toISOString(),
               state: 'read'
             }))
-          }
+          })
         ]
       })
     const { page, fake } = await launch({ initialState: state('working', 1) })

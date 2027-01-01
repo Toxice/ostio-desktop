@@ -1,15 +1,9 @@
-// @vitest-environment jsdom
 import { useState } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { NewSession, ShareTerminalBar } from './NewSession'
 import type { AgentDefinition } from '../../../shared/agents'
 import type { AgentLink, SetupResult } from '../../../shared/types'
-
-afterEach(() => {
-  cleanup()
-})
 
 const available: AgentDefinition[] = [
   { id: 'claude', name: 'Claude Code', command: 'claude' },

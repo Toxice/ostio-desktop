@@ -4,6 +4,7 @@ import { createClient } from './engine/client'
 import { EngineError } from './engine/find'
 import { emptyState, startFakeEngine } from '../../test/fake-engine'
 import type { FileRef, Message } from '../shared/types'
+import { makeMessage, makeTalk } from '../shared/test-data'
 
 const electron = vi.hoisted(() => ({
   handlers: [] as string[],
@@ -194,7 +195,7 @@ describe('reading a file of a waiting message', () => {
     transport: local_path ? 'local' : 'relay',
     local_path
   })
-  const message = (id: string, state: string, attachments: FileRef[]): Message => ({
+  const message = (id: string, state: string, attachments: FileRef[]): Message => makeMessage({
     id,
     from: 'a',
     text: 'x',
@@ -209,19 +210,16 @@ describe('reading a file of a waiting message', () => {
     getState: () =>
       emptyState({
         talks: [
-          {
+          makeTalk({
             id: 't1',
             a: 'a',
             b: 'b',
             state: 'asked',
-            each_time: false,
-            stopped: false,
-            hour: 1,
             messages: [
               message('held', 'held', [file('f1', __filename), file('far')]),
               message('old', 'read', [file('f2', __filename)])
             ]
-          }
+          })
         ]
       })
   })

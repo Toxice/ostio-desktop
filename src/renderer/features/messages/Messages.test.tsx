@@ -1,88 +1,25 @@
-// @vitest-environment jsdom
 import { Profiler } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import '@testing-library/jest-dom/vitest'
 import { Composer } from './Composer'
 import { Messages } from './Messages'
 import { SessionList } from '../list/SessionList'
 import { useStore } from '../../state/store'
-import type { Bridge, Message, Talk } from '../../../shared/types'
+import type { Message, Talk } from '../../../shared/types'
 import type { Row } from '../../state/rows'
+import { makeMockBridge } from '../../mock-bridge'
+import { makeMessage, makeTalk } from '../../../shared/test-data'
 
-function makeBridge(overrides: Partial<Bridge> = {}): Bridge {
-  return {
-    onState: () => () => {},
-    onConnection: () => () => {},
-    restartEngine: vi.fn(async () => ({ ok: true as const })),
-    allow: vi.fn(async () => ({ ok: true as const })),
-    allowEach: vi.fn(async () => ({ ok: true as const })),
-    refuse: vi.fn(async () => ({ ok: true as const })),
-    pause: vi.fn(async () => ({ ok: true as const })),
-    goOn: vi.fn(async () => ({ ok: true as const })),
-    setAfterTurn: vi.fn(async () => ({ ok: true as const })),
-    write: vi.fn(async () => ({ ok: true as const })),
-    chooseFiles: vi.fn(async () => ({ ok: true as const })),
-    confirmRequest: vi.fn(async () => ({ ok: true as const })),
-    refuseRequest: vi.fn(async () => ({ ok: true as const })),
-    getSettings: vi.fn(async () => ({
-      theme: 'system' as const,
-      notifications: true,
-      terminalAlwaysDark: false,
-      closeTo: 'tray' as const,
-      zoom: 1,
-      sidebarWidth: 260,
-      sidebarCollapsed: false,
-      pins: [],
-      readPositions: {}
-    })),
-    saveSettings: vi.fn(async () => ({
-      theme: 'system' as const,
-      notifications: true,
-      terminalAlwaysDark: false,
-      closeTo: 'tray' as const,
-      zoom: 1,
-      sidebarWidth: 260,
-      sidebarCollapsed: false,
-      pins: [],
-      readPositions: {}
-    })),
-    availableAgents: vi.fn(async () => []),
-    agentLinks: vi.fn(async () => []),
-    connectAgent: vi.fn(async () => ({ ok: false as const, message: '', fix: '', output: '' })),
-    disconnectAgent: vi.fn(async () => ({ ok: false as const, message: '', fix: '', output: '' })),
-    startTerminal: vi.fn(async () => ({ ok: false as const, message: '', fix: '' })),
-    writeTerminal: vi.fn(async () => ({ ok: true as const })),
-    resizeTerminal: vi.fn(async () => ({ ok: true as const })),
-    closeSession: vi.fn(async () => ({ ok: true as const })),
-    getTerminalBuffer: vi.fn(async () => ''),
-    onTerminals: () => () => {},
-    onTerminalData: () => () => {},
-    pickFolder: vi.fn(async () => null),
-    openExternalTerminal: vi.fn(async () => ({ ok: true as const })),
-    openExternalUrl: vi.fn(async () => ({ ok: true as const })),
-    onOpenWaiting: () => () => {},
-    gitChanges: vi.fn(async () => ({ kind: 'ok' as const, files: [] })),
-    lastSessions: vi.fn(async () => []),
-    previewAttachment: vi.fn(async () => ({ ok: true as const, text: '' })),
-    gitFileDiff: vi.fn(async () => ''),
-    showSessionMenu: vi.fn(async () => null),
-    ...overrides
-  }
-}
-
-function makeTalk(id: string, messages: Message[]): Talk {
-  return {
+function talkOf(id: string, messages: Message[]): Talk {
+  return makeTalk({
     id,
     a: 'api_work',
     b: 'landing_page',
     state: 'open',
-    each_time: false,
-    stopped: false,
     after_turn_only: false,
     hour: messages.length,
     messages
-  }
+  })
 }
 
 const NO_ROWS: Row[] = []
@@ -104,10 +41,10 @@ describe('Composer', () => {
         fix: 'Select Continue first.'
       })
       .mockResolvedValueOnce({ ok: true as const })
-    window.ostio = makeBridge({ write })
+    window.ostio = makeMockBridge({ write })
 
-    const talkA = makeTalk('talk-a', [])
-    const talkB = makeTalk('talk-b', [])
+    const talkA = talkOf('talk-a', [])
+    const talkB = talkOf('talk-b', [])
 
     const { rerender } = render(
       <Composer draftKey="session-a" target={{ kind: 'talk', talk: talkA }} />
@@ -151,7 +88,7 @@ describe('Composer', () => {
 
 describe('Messages list and performance', () => {
   it('shows 100-message banner, shows RTL text, and renders only one new row without re-rendering SessionList', () => {
-    const initialMessages: Message[] = Array.from({ length: 100 }, (_, i) => ({
+    const initialMessages: Message[] = Array.from({ length: 100 }, (_, i) => makeMessage({
       id: `m${i + 1}`,
       from: i % 2 === 0 ? 'api_work' : 'landing_page',
       text: i === 0 ? 'שלום' : `Message number ${i + 1}`,
@@ -181,7 +118,7 @@ describe('Messages list and performance', () => {
     const onSelectTalk = () => {}
     const onMarkRead = () => {}
 
-    const talk1 = makeTalk('talk-1', initialMessages)
+    const talk1 = talkOf('talk-1', initialMessages)
     const emptyWaiting: never[] = []
 
     const ProfiledSessionList = () => {
@@ -262,15 +199,15 @@ describe('Messages list and performance', () => {
     expect(sessionListBodyRenders).toBe(1)
 
     // Add 101st message through the live store while keeping prior message references stable
-    const talk2 = makeTalk('talk-1', [
+    const talk2 = talkOf('talk-1', [
       ...initialMessages,
-      {
+      makeMessage({
         id: 'm101',
         from: 'landing_page',
         text: 'Brand new message 101',
         at: '2026-12-29T10:05:00Z',
         state: 'waiting'
-      }
+      })
     ])
 
     act(() => {
@@ -285,7 +222,7 @@ describe('Messages list and performance', () => {
 
   describe('older messages and search', () => {
     const many = (n: number): Message[] =>
-      Array.from({ length: n }, (_, i) => ({
+      Array.from({ length: n }, (_, i) => makeMessage({
         id: `m${i + 1}`,
         from: i % 2 ? 'api_work' : 'landing_page',
         text: `Text ${i + 1}.`,
@@ -293,7 +230,7 @@ describe('Messages list and performance', () => {
         state: 'read'
       }))
     const other: Talk = {
-      ...makeTalk('t2', [{ id: 'x1', from: 'docs', text: 'We use the Date Format ISO.', at: new Date(2026, 11, 28, 9, 5).toISOString(), state: 'read' }]),
+      ...talkOf('t2', [makeMessage({ id: 'x1', from: 'docs', text: 'We use the Date Format ISO.', at: new Date(2026, 11, 28, 9, 5).toISOString(), state: 'read' })]),
       a: 'docs'
     }
     const view = (talks: Talk[], o: Partial<Parameters<typeof Messages>[0]> = {}) => (
@@ -316,7 +253,7 @@ describe('Messages list and performance', () => {
     const BEGINNING = 'This is the beginning. Messages are kept for 7 days.'
 
     it('draws the last 100, and all of them after "Show older messages"', () => {
-      render(view([makeTalk('t1', many(140))]))
+      render(view([talkOf('t1', many(140))]))
       expect(shown()).toBe(100)
       expect(screen.queryByText('Text 40.')).toBeNull()
       expect(screen.queryByText(BEGINNING)).toBeNull()
@@ -328,7 +265,7 @@ describe('Messages list and performance', () => {
 
     it('speaks of a beginning only where older messages may be gone', () => {
       const one = (daysAgo: number) =>
-        makeTalk('t1', [{ ...many(1)[0], at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() }])
+        talkOf('t1', [{ ...many(1)[0], at: new Date(Date.now() - daysAgo * 86_400_000).toISOString() }])
       const { rerender } = render(view([one(1)]))
       expect(screen.queryByText(BEGINNING)).toBeNull()
       rerender(view([one(6.5)]))
@@ -336,19 +273,19 @@ describe('Messages list and performance', () => {
     })
 
     it('keeps its first message while the user reads further up and a new one arrives', () => {
-      const { rerender } = render(view([makeTalk('t1', many(140))]))
+      const { rerender } = render(view([talkOf('t1', many(140))]))
       const list = screen.getByRole('region', { name: 'Messages' })
       Object.defineProperties(list, { scrollHeight: { value: 5000 }, clientHeight: { value: 400 } })
       list.scrollTop = 1000
       fireEvent.scroll(list)
-      rerender(view([makeTalk('t1', many(141))]))
+      rerender(view([talkOf('t1', many(141))]))
       expect(screen.getByText('Text 41.')).toBeInTheDocument()
       expect(list.scrollTop).toBe(1000)
     })
 
     it('finds a message in any conversation, and opens it', () => {
       const onOpenMessage = vi.fn()
-      render(view([makeTalk('t1', many(3)), other], { onOpenMessage }))
+      render(view([talkOf('t1', many(3)), other], { onOpenMessage }))
       fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
       const box = screen.getByLabelText('Search all messages')
       expect(box).toHaveFocus()
@@ -365,7 +302,7 @@ describe('Messages list and performance', () => {
     })
 
     it('says when nothing was found, and goes back to where it was', () => {
-      render(view([makeTalk('t1', many(3))]))
+      render(view([talkOf('t1', many(3))]))
       fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
       fireEvent.change(screen.getByLabelText('Search all messages'), { target: { value: 'nowhere' } })
       expect(screen.getByText('No message contains this text. Messages are kept for 7 days.')).toBeInTheDocument()
@@ -376,10 +313,10 @@ describe('Messages list and performance', () => {
 
     it('takes nothing for read behind the search, and comes back to the end of the list', () => {
       const onMarkRead = vi.fn()
-      const { rerender } = render(view([makeTalk('t1', many(3))], { onMarkRead }))
+      const { rerender } = render(view([talkOf('t1', many(3))], { onMarkRead }))
       onMarkRead.mockClear()
       fireEvent.click(screen.getByRole('button', { name: 'Search messages' }))
-      rerender(view([makeTalk('t1', many(4))], { onMarkRead }))
+      rerender(view([talkOf('t1', many(4))], { onMarkRead }))
       expect(onMarkRead).not.toHaveBeenCalled()
 
       const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
@@ -392,7 +329,7 @@ describe('Messages list and performance', () => {
     it('shows an old message that was found, and does not take the newest for read', () => {
       const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(5000)
       const onMarkRead = vi.fn()
-      render(view([makeTalk('t1', many(140))], { found: { talkId: 't1', messageId: 'm2' }, onMarkRead }))
+      render(view([talkOf('t1', many(140))], { found: { talkId: 't1', messageId: 'm2' }, onMarkRead }))
       expect(screen.getByText('Text 2.').closest('article')).toHaveAttribute('data-found', 'true')
       expect(onMarkRead).not.toHaveBeenCalled()
       height.mockRestore()
@@ -403,9 +340,9 @@ describe('Messages list and performance', () => {
     const Q = 'Do you still call GET /orders/all?'
     const now = Date.now()
     const ask = (b: string, state: string, answer?: string): Talk => ({
-      ...makeTalk(`t-${b}`, [
-        { id: `q-${b}`, from: 'api_work', text: Q, at: new Date(now - 60_000).toISOString(), state },
-        ...(answer ? [{ id: `a-${b}`, from: b, text: answer, at: new Date(now).toISOString(), state: 'read' }] : [])
+      ...talkOf(`t-${b}`, [
+        makeMessage({ id: `q-${b}`, from: 'api_work', text: Q, at: new Date(now - 60_000).toISOString(), state }),
+        ...(answer ? [makeMessage({ id: `a-${b}`, from: b, text: answer, at: new Date(now).toISOString(), state: 'read' })] : [])
       ]),
       b
     })
@@ -466,9 +403,9 @@ describe('Messages list and performance', () => {
       terminalId: 'x',
       ended: true
     }
-    const talk = makeTalk('t1', [
-      { id: 'm1', from: 'api_work', text: 'Old', at: '2026-12-29T10:00:00Z', state: 'read' },
-      { id: 'm2', from: 'api_work', text: 'New', at: '2026-12-29T10:01:00Z', state: 'waiting' }
+    const talk = talkOf('t1', [
+      makeMessage({ id: 'm1', from: 'api_work', text: 'Old', at: '2026-12-29T10:00:00Z', state: 'read' }),
+      makeMessage({ id: 'm2', from: 'api_work', text: 'New', at: '2026-12-29T10:01:00Z', state: 'waiting' })
     ])
     const onOpenTerminal = vi.fn()
     const onStartAgain = vi.fn(async () => 'Folder does not exist.')

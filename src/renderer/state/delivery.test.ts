@@ -3,23 +3,21 @@ import { allowedNow, deliveries, type Sides } from './delivery'
 import { emptyState } from '../../shared/empty-state'
 import type { Message, Talk } from '../../shared/types'
 import type { Row } from './rows'
+import { makeMessage, makeTalk } from '../../shared/test-data'
 
 const now = Date.UTC(2026, 11, 31, 14, 10)
-const m = (from: string, state: string, minutesAgo = 5, id = `${from}-${minutesAgo}`): Message => ({
+const m = (from: string, state: string, minutesAgo = 5, id = `${from}-${minutesAgo}`): Message => makeMessage({
   id,
   from,
   text: 'x',
   at: new Date(now - minutesAgo * 60_000).toISOString(),
   state
 })
-const talk = (messages: Message[], o: Partial<Talk> = {}): Talk => ({
+const talk = (messages: Message[], o: Partial<Talk> = {}): Talk => makeTalk({
   id: 't',
   a: 'orders_api',
   b: 'orders_web',
   state: 'open',
-  each_time: false,
-  stopped: false,
-  hour: 1,
   messages,
   ...o
 })
