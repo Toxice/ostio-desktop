@@ -33,6 +33,8 @@ export const BRIDGE_METHODS = [
   'pause',
   'goOn',
   'setAfterTurn',
+  'takeBack',
+  'askEachTime',
   'write',
   'setHold',
   'previewAttachment',
@@ -115,6 +117,8 @@ export interface BridgeHandlers {
   pause: (talk: string) => Promise<ActionResult>
   goOn: (talk: string) => Promise<ActionResult>
   setAfterTurn: (talk: string, on: boolean) => Promise<ActionResult>
+  takeBack: (talk: string) => Promise<ActionResult>
+  askEachTime: (talk: string, on: boolean) => Promise<ActionResult>
   write: (talk: string, text: string) => Promise<ActionResult>
   setHold: (on: boolean) => Promise<ActionResult>
   previewAttachment: (messageId: string, attachmentId: string) => Promise<PreviewResult>
@@ -182,6 +186,17 @@ export function createBridgeHandlers(deps: BridgeDeps): BridgeHandlers {
       return runPost(`/api/talks/${encodeURIComponent(talk)}/delivery`, {
         after_turn_only: on
       })
+    },
+
+    async takeBack(talk: string): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/take_back`, {})
+    },
+
+    async askEachTime(talk: string, on: boolean): Promise<ActionResult> {
+      if (!isSafeId(talk)) return invalidArg('Invalid conversation identifier.')
+      if (typeof on !== 'boolean') return invalidArg('Invalid setting.')
+      return runPost(`/api/talks/${encodeURIComponent(talk)}/ask`, { each_time: on })
     },
 
     async write(talk: string, text: string): Promise<ActionResult> {
@@ -307,6 +322,10 @@ export function registerIpcHandlers(deps: BridgeDeps): BridgeHandlers {
   ipcMain.handle('ostio:goOn', (_e, talk: string) => handlers.goOn(talk))
   ipcMain.handle('ostio:setAfterTurn', (_e, talk: string, on: boolean) =>
     handlers.setAfterTurn(talk, on)
+  )
+  ipcMain.handle('ostio:takeBack', (_e, talk: string) => handlers.takeBack(talk))
+  ipcMain.handle('ostio:askEachTime', (_e, talk: string, on: boolean) =>
+    handlers.askEachTime(talk, on)
   )
   ipcMain.handle('ostio:write', (_e, talk: string, text: string) => handlers.write(talk, text))
   ipcMain.handle('ostio:setHold', (_e, on: boolean) => handlers.setHold(on))

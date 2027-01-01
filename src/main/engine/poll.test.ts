@@ -110,6 +110,14 @@ describe('mergeState', () => {
     expect(same).toBe(merged)
   })
 
+  it('passes on that a permission was given or taken back', () => {
+    const state = (o: object) => emptyState({ talks: [makeTalk(o)] })
+    const before = state({ allowed: false })
+    const given = mergeState(before, state({ allowed: true, allowed_at: '2026-12-29T10:00:00Z' }))
+    expect(given.talks[0]).toMatchObject({ allowed: true, allowed_at: '2026-12-29T10:00:00Z' })
+    expect(mergeState(given, before).talks[0].allowed).toBe(false)
+  })
+
   it('passes on that all messages are on hold, and nothing from a hub that cannot hold', () => {
     expect('hold' in mergeState(emptyState(), { ...emptyState(), door: 'x' })).toBe(false)
     const held = mergeState(emptyState({ hold: false }), emptyState({ hold: true }))

@@ -36,11 +36,16 @@ export function HoldButton({ on, onSet }: { on: boolean; onSet: (on: boolean) =>
       {on ? (
         <span className="hold-state">
           <Icon name="pause" />
-          Messages on hold
+          <span className="hold-state-text">Messages on hold</span>
         </span>
       ) : null}
-      <Button kind="plain" icon={on ? 'play' : 'pause'} onClick={() => onSet(!on)}>
-        {on ? 'Release' : 'Hold all messages'}
+      <Button
+        kind="plain"
+        icon={on ? 'play' : 'pause'}
+        title={on ? 'Release' : 'Hold all messages'}
+        onClick={() => onSet(!on)}
+      >
+        <span className="titlebar-label">{on ? 'Release' : 'Hold all messages'}</span>
       </Button>
     </div>
   )

@@ -1,7 +1,7 @@
-import { useCallback, useState, type Ref } from 'react'
+import { useState, type Ref } from 'react'
 import { Button } from '../../ui/Button'
 import { Menu, type MenuItem } from '../../ui/Menu'
-import type { Talk } from '../../../shared/types'
+import type { ActionResult, Bridge, Talk } from '../../../shared/types'
 
 export interface TalkBarProps {
   /** Everything this session can show here; a menu when there is more than one. */
@@ -22,36 +22,19 @@ export function TalkBar({ choices, activeTalk, canDelivery, onSearch, searchRef 
 
   const paused = activeTalk.stopped || activeTalk.state === 'paused'
   const afterTurn = Boolean(activeTalk.after_turn_only)
+  const eachTime = activeTalk.each_time
 
-  const handleTogglePause = useCallback(async () => {
-    if (busy) return
+  const act = async (call: (bridge: Bridge) => Promise<ActionResult>) => {
+    if (busy || !window.ostio) return
     setBusy(true)
     setError(null)
     try {
-      const res = paused
-        ? await window.ostio?.goOn(activeTalk.id)
-        : await window.ostio?.pause(activeTalk.id)
-      if (res && !res.ok) {
-        setError({ message: res.message, fix: res.fix })
-      }
+      const res = await call(window.ostio)
+      if (!res.ok) setError({ message: res.message, fix: res.fix })
     } finally {
       setBusy(false)
     }
-  }, [activeTalk.id, busy, paused])
-
-  const handleToggleDelivery = useCallback(async () => {
-    if (busy) return
-    setBusy(true)
-    setError(null)
-    try {
-      const res = await window.ostio?.setAfterTurn(activeTalk.id, !afterTurn)
-      if (res && !res.ok) {
-        setError({ message: res.message, fix: res.fix })
-      }
-    } finally {
-      setBusy(false)
-    }
-  }, [activeTalk.id, afterTurn, busy])
+  }
 
   return (
     <div className="talkbar">
@@ -69,16 +52,29 @@ export function TalkBar({ choices, activeTalk, canDelivery, onSearch, searchRef 
           Search messages
         </Button>
         {canDelivery ? (
-          <Button kind="plain" disabled={busy} onClick={() => void handleToggleDelivery()}>
+          <Button kind="plain" disabled={busy} onClick={() => void act((b) => b.setAfterTurn(activeTalk.id, !afterTurn))}>
             {afterTurn ? 'Deliver: after the turn' : 'Deliver: during work'}
           </Button>
+        ) : null}
+
+        {activeTalk.allowed ? (
+          <>
+            {eachTime ? <span className="each-state">Every message waits for you</span> : null}
+            <Button
+              kind="plain"
+              disabled={busy}
+              onClick={() => void act((b) => b.askEachTime(activeTalk.id, !eachTime))}
+            >
+              {eachTime ? 'Stop asking' : 'Ask me each time'}
+            </Button>
+          </>
         ) : null}
 
         <Button
           kind="plain"
           icon={paused ? 'play' : 'pause'}
           disabled={busy}
-          onClick={() => void handleTogglePause()}
+          onClick={() => void act((b) => (paused ? b.goOn(activeTalk.id) : b.pause(activeTalk.id)))}
         >
           {paused ? 'Continue' : 'Pause'}
         </Button>

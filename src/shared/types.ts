@@ -125,6 +125,10 @@ export interface Talk {
   b: string
   state: 'asked' | 'open' | 'refused' | 'paused' | string
   each_time: boolean
+  /** The user said yes. Missing: this hub cannot take it back. */
+  allowed?: boolean
+  /** Missing also where a hub before 0.6.2 got the yes. */
+  allowed_at?: string
   stopped: boolean
   after_turn_only?: boolean
   hour: number
@@ -343,6 +347,9 @@ export interface Bridge {
   pause(talk: string): Promise<ActionResult>
   goOn(talk: string): Promise<ActionResult>
   setAfterTurn(talk: string, on: boolean): Promise<ActionResult>
+  /** Ends the yes to a conversation: the next message waits for the user. */
+  takeBack(talk: string): Promise<ActionResult>
+  askEachTime(talk: string, on: boolean): Promise<ActionResult>
   write(talk: string, text: string): Promise<ActionResult>
   /** Holds every message to every session, or releases them. */
   setHold(on: boolean): Promise<ActionResult>

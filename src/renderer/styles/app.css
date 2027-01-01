@@ -89,6 +89,38 @@
   white-space: nowrap;
 }
 
+.titlebar-small-icon {
+  display: none;
+}
+
+/* A narrow or enlarged window keeps every button, with its name for a screen reader and as a tooltip */
+@media (max-width: 999px) {
+  .titlebar-small-icon {
+    display: inline-flex;
+  }
+
+  .titlebar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The note under the tabs still says it in words */
+@media (max-width: 699px) {
+  .hold-state-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .titlebar-session {
   display: flex;
   align-items: baseline;
@@ -690,11 +722,13 @@
   flex-shrink: 0;
 }
 
+/* The names give way first, and the buttons then go on in a second line */
 .talkbar-left {
   display: flex;
   align-items: center;
+  flex-shrink: 1000;
   gap: var(--space-2);
-  min-width: 0;
+  min-width: 120px;
 }
 
 .talkbar-name {
@@ -713,11 +747,17 @@
   color: var(--text-muted);
 }
 
+.each-state {
+  color: var(--text-secondary);
+  font-size: var(--type-detail-size);
+}
+
 .talkbar-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
-  flex-shrink: 0;
 }
 
 .talkbar-error {
@@ -1801,6 +1841,50 @@
 
 .dialog-text {
   margin: 0 0 var(--space-2);
+}
+
+.allowed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.allowed li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-line);
+}
+
+.allowed li:last-child {
+  border-bottom: 0;
+}
+
+.allowed-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.allowed-who {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.allowed-who strong {
+  font-weight: 600;
+}
+
+.allowed-who span,
+.allowed p:not(.approval-error) {
+  display: block;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-detail-size);
+  line-height: var(--type-detail-line);
+}
+
+.allowed p {
+  padding-top: var(--space-2);
 }
 
 /* Settings dialog */

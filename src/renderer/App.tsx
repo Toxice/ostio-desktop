@@ -23,6 +23,7 @@ import type { AwayItem } from './state/away'
 import { NotBroughtBack, Restore } from './features/restore/Restore'
 import { FlagButton, FlagNotes, useFlagEnds } from './features/orchestrator/Flag'
 import { pausedByPlan, PlanButton, PlanNote } from './features/orchestrator/StopPlan'
+import { Allowed, AllowedButton } from './features/allowed/Allowed'
 import { HoldButton, HoldNote, useHold } from './features/hold/Hold'
 import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
@@ -89,6 +90,7 @@ export function App() {
 
   const [selectedWaitingId, setSelectedWaitingId] = useState<string | null>(null)
   const [jumpOpen, setJumpOpen] = useState(false)
+  const [allowedOpen, setAllowedOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settings, setSettings] = useState<DesktopSettings>(INITIAL_SETTINGS)
   const [newSessionOpen, setNewSessionOpen] = useState(false)
@@ -212,6 +214,9 @@ export function App() {
     }
     wasOnHoldRef.current = onHold
   }, [onHold])
+
+  const canTakeBack =
+    connection === 'running' && (state?.talks.some((t) => t.allowed !== undefined) ?? false)
 
   const openTerminalRef = useRef<string | undefined>(undefined)
   const currentRow = useMemo(
@@ -626,6 +631,14 @@ export function App() {
         onSelect: handleJumpWaiting
       })
     }
+    if (canTakeBack) {
+      entries.push({
+        id: 'cmd:allowed',
+        kind: 'command',
+        label: 'Allowed conversations',
+        onSelect: () => setAllowedOpen(true)
+      })
+    }
     if (onHold !== undefined) {
       entries.push({
         id: 'cmd:hold',
@@ -696,6 +709,7 @@ export function App() {
     }
     return entries
   }, [
+    canTakeBack,
     currentClose,
     currentRow,
     handleCloseSession,
@@ -1058,6 +1072,7 @@ export function App() {
             onJumpWaiting={handleJumpWaiting}
             onOpenSettings={() => setSettingsOpen(true)}
           >
+            {canTakeBack ? <AllowedButton onOpen={() => setAllowedOpen(true)} /> : null}
             {onHold !== undefined ? <HoldButton on={onHold} onSet={(on) => void setHold(on)} /> : null}
           </TitleBar>
           <div className="app-body">
@@ -1080,6 +1095,12 @@ export function App() {
         </>
       )}
       <Jump open={jumpOpen} entries={jumpEntries} onClose={() => setJumpOpen(false)} />
+      <Allowed
+        open={allowedOpen}
+        talks={state?.talks ?? []}
+        sessions={state?.sessions ?? []}
+        onClose={() => setAllowedOpen(false)}
+      />
       <Settings
         open={settingsOpen}
         settings={settings}

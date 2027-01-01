@@ -15,3 +15,13 @@ export function when(iso: string, now = Date.now()): string {
   if (!time || isToday(iso, now)) return time
   return `${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}, ${time}`
 }
+
+/** "today, 09:12", "Monday, 10:42" in the last six days, and "on 12 December, 10:42" before that. */
+export function dayAndTime(iso: string, now = Date.now()): string {
+  if (isToday(iso, now)) return `today, ${clock(iso)}`
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  const at = Date.parse(iso)
+  return midnight - at < 6 * 24 * 60 * 60_000
+    ? `${new Date(at).toLocaleDateString('en-GB', { weekday: 'long' })}, ${clock(iso)}`
+    : `on ${when(iso, now)}`
+}

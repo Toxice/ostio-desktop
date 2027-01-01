@@ -85,6 +85,8 @@ function mergeTalks(prev: Talk[], next: Talk[]): Talk[] {
       existing.b === incoming.b &&
       existing.state === incoming.state &&
       existing.each_time === incoming.each_time &&
+      existing.allowed === incoming.allowed &&
+      existing.allowed_at === incoming.allowed_at &&
       existing.stopped === incoming.stopped &&
       existing.after_turn_only === incoming.after_turn_only &&
       existing.hour === incoming.hour

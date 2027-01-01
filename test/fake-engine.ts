@@ -13,7 +13,7 @@ export { emptyState }
 const ROUTES = [
   /^GET \/api\/state$/,
   /^DELETE \/api\/sessions\/[^/]+$/,
-  /^POST \/api\/talks\/[^/]+\/(allow|each|refuse|pause|go_on|delivery|write)$/,
+  /^POST \/api\/talks\/[^/]+\/(allow|each|refuse|pause|go_on|delivery|write|take_back|ask)$/,
   /^POST \/api\/hold$/,
   /^POST \/api\/files\/pending\/[^/]+\/choose$/,
   /^POST \/api\/requests\/[^/]+\/(confirm|refuse)$/
@@ -140,6 +140,11 @@ export async function startFakeEngine(options: FakeEngineOptions = {}): Promise<
       state = { ...state, sessions: state.sessions.filter((s) => s.id !== id) }
     }
 
+    const [, talkId, op] = /^\/api\/talks\/([^/]+)\/(take_back|ask)$/.exec(path) ?? []
+    if (op) {
+      const change = op === 'ask' ? (parsedBody as { each_time: boolean }) : { allowed: false, allowed_at: undefined }
+      state = { ...state, talks: state.talks.map((t) => (t.id === talkId ? { ...t, ...change } : t)) }
+    }
     if (path === '/api/hold') state = { ...state, hold: (parsedBody as { on: boolean }).on }
 
     res.statusCode = 200

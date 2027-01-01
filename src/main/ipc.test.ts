@@ -70,6 +70,9 @@ describe('IPC bridge handlers and argument validation', () => {
     const badBool = await handlers.setAfterTurn('talk-1', 'yes' as unknown as boolean)
     expect(badBool.ok).toBe(false)
 
+    expect((await handlers.takeBack('../secret')).ok).toBe(false)
+    expect((await handlers.askEachTime('../secret', true)).ok).toBe(false)
+    expect((await handlers.askEachTime('talk-1', undefined as unknown as boolean)).ok).toBe(false)
     const badHold = await handlers.setHold(undefined as unknown as boolean)
     expect(badHold.ok).toBe(false)
     expect(call).not.toHaveBeenCalled()
@@ -107,6 +110,8 @@ describe('what each action asks of the hub', () => {
     ['goOn', (h) => h.goOn('t1'), 'POST /api/talks/t1/go_on', {}],
     ['setAfterTurn', (h) => h.setAfterTurn('t1', true), 'POST /api/talks/t1/delivery', { after_turn_only: true }],
     ['setHold', (h) => h.setHold(true), 'POST /api/hold', { on: true }],
+    ['takeBack', (h) => h.takeBack('t1'), 'POST /api/talks/t1/take_back', {}],
+    ['askEachTime', (h) => h.askEachTime('t1', false), 'POST /api/talks/t1/ask', { each_time: false }],
     ['write', (h) => h.write('t1', 'hi'), 'POST /api/talks/t1/write', { text: 'hi' }],
     [
       'chooseFiles',

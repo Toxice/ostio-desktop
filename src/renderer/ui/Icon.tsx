@@ -14,6 +14,7 @@ import {
   Search,
   Send,
   Settings,
+  ShieldCheck,
   SquareTerminal,
   X,
   type LucideIcon
@@ -37,6 +38,7 @@ export type IconName =
   | 'chevron-down'
   | 'ellipsis'
   | 'flag'
+  | 'shield-check'
 
 const ICONS: Record<IconName, LucideIcon> = {
   plus: Plus,
@@ -55,7 +57,8 @@ const ICONS: Record<IconName, LucideIcon> = {
   x: X,
   'chevron-down': ChevronDown,
   ellipsis: Ellipsis,
-  flag: Flag
+  flag: Flag,
+  'shield-check': ShieldCheck
 }
 
 export interface IconProps {
