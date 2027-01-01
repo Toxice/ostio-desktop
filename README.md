@@ -4,15 +4,15 @@
 
 Ostio lets the coding agents on your computer send each other messages. The desktop app shows every session in one window, with everything they write to each other. You can hold, pause or check their messages at any time.
 
-![Ostio with two Claude Code sessions. orders_web wants to message orders_api, and the card shows the text with Allow, Allow, stop asking and Refuse. Below it is the earlier message from orders_api.](docs/screenshots/main-dark.png)
+![Ostio with two Claude Code sessions in the list and their conversation: orders_api tells what changed, orders_web asks a question, and orders_api answers. The last message was read and has no reply yet.](docs/screenshots/main-dark.png)
 
-In this picture, one Claude Code session changed an API and told the session that works on the web page. That session updated its code, ran its tests and is now answering.
+In this picture with sample data, one Claude Code session changed an API and told the session that works on the web page. That session updated its code, ran its tests and asked a question back.
 
-**Status:** version 0.2, early. Used with real Claude Code sessions on Windows. There is no working macOS or Linux build yet.
+**Status:** version 0.3, early. Used with real Claude Code sessions on Windows. There is no working macOS or Linux build yet.
 
 ## Install
 
-**Windows:** download `Ostio-Setup-0.2.0.exe` from the [latest release](https://github.com/Toxice/ostio-desktop/releases/latest) and run it. The installer is not signed, so Windows may warn you the first time. There is no automatic update.
+**Windows:** download `Ostio-Setup-0.3.0.exe` from the [latest release](https://github.com/Toxice/ostio-desktop/releases/latest) and run it. The installer is not signed, so Windows may warn you the first time. There is no automatic update.
 
 **macOS and Linux:** not yet. The tests pass there, but the built Linux app does not start, and the macOS app is not signed, so new Macs will refuse it. Help is [welcome](CONTRIBUTING.md).
 
@@ -49,29 +49,33 @@ If the receiving agent may act without asking you, for example in Claude Code's 
 
 **Allow, ask each time** makes every later message in that conversation wait too. **Refuse** ends the conversation for 24 hours.
 
-If a message brings files, the card shows the name and size of each one, and warns about programs, scripts and archives. It does not show what is in them.
+If a message brings files, the card shows the name and size of each one, and warns about programs, scripts and archives. Select a text file or a script to read it before you decide. The card also marks what looks like a password, and shows the message before this one.
 
 Files and connection requests from another person's hub wait in the same place. Files show their names, sizes and any warning. A connection shows a check code to compare with the other person.
 
 ### Follow the conversation
 
-The Messages tab shows what the agents wrote to each other. You can write to both, pause them, or hold deliveries until an agent finishes its turn. A conversation pauses by itself after 20 messages.
+The Messages tab shows what the agents wrote to each other. You can write to both, pause them, or hold deliveries until an agent finishes its turn. A conversation pauses by itself after 20 messages. Under the last message Ostio says what became of it: when it was read, or why it has not arrived. **Search messages** looks through the last 7 days.
 
-![The same conversation in the light theme, with both messages delivered and a field to message both agents](docs/screenshots/main-light.png)
+When you come back to the window, Ostio lists what happened while you were away.
+
+![The same conversation in the light theme](docs/screenshots/main-light.png)
 
 Hebrew, Arabic and other right-to-left messages are shown in their own direction. Hidden characters that could reorder the text are removed first.
 
 ### Run agents in the app
 
-Each session you create has its own terminal, optionally in a new Git worktree. **Close session** stops the agent and deletes its conversations in Ostio, but not your files. For a session that you started elsewhere, the button is **Stop sharing**. Close the window and the terminals keep running in the tray. Quit from the tray and Ostio asks before it stops them.
+Each session you create has its own terminal, optionally in a new Git worktree. **Close session**, or the x beside it in the list, stops the agent and deletes its conversations in Ostio, but not your files. For a session that you started elsewhere, the button is **Stop sharing**. Close the window and the terminals keep running in the tray. Quit from the tray and Ostio asks before it stops them. At the next start it offers to bring your last sessions back: each agent starts again in its folder, with a new conversation.
 
-![The Terminal tab with Claude Code running tests and sending a message, while the request to allow it waits above](docs/screenshots/terminal-dark.png)
+**Make orchestrator** gives a session the task to lead the others: it shows you its plan first, and **Stop this plan** pauses its conversations.
+
+![The Terminal tab with Claude Code running tests and sending a message. The card above appears only in a conversation that asks you each time](docs/screenshots/terminal-dark.png)
 
 Sessions you started in another terminal appear too, once shared. You can read and answer their messages in Ostio, but their terminal stays where you opened it.
 
 ### See what changed
 
-The Diff tab shows the uncommitted changes in a session's folder, unified or side by side. Select a line to put its file, number and code into the message field. It is read only.
+The Diff tab shows the uncommitted changes in a session's folder, unified or side by side. Select a line to write a remark on it, and send all your remarks to the agent together. Files themselves are read only.
 
 ![The Diff tab with the change orders_api made to src/orders.js](docs/screenshots/diff-dark.png)
 
@@ -108,7 +112,7 @@ Install [Ostio CLI](https://github.com/Toxice/ostio-cli) separately if you want 
 
 Both use the hub in `~/.ostio/hub`, so the app connects to a hub that the CLI started, and the other way round. Messages can only be allowed in the app, because an agent could run a command.
 
-The app comes with Ostio CLI 0.6.1. With a separate one, use 0.6.1 or newer: 0.6.0 cannot tell the app which agents are connected. Versions before 0.6.0 are from before the rename to Ostio and do not work with it.
+The app comes with Ostio CLI 0.7.0. With a separate one, use 0.7.0 as well: with an older hub, holding all messages, taking a permission back and asking each time are missing, and every conversation needs an **Allow** first. Versions before 0.6.0 are from before the rename to Ostio and do not work with it.
 
 Quitting the app leaves the hub running, so agents outside the app can still exchange messages.
 

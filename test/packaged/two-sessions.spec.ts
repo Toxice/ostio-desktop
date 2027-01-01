@@ -33,6 +33,13 @@ async function openWaiting(page: Page): Promise<void> {
   await page.getByRole('region', { name: 'Needs you' }).getByRole('button', { name: /message to allow/ }).click()
 }
 
+async function askEachTime(page: Page, name: string): Promise<void> {
+  await open(page, name)
+  await page.getByRole('tab', { name: 'Messages' }).click()
+  await page.getByRole('button', { name: 'Ask me each time' }).click()
+  await expect(page.getByText('Every message waits for you')).toBeVisible()
+}
+
 /** Allow, and once more where the app warns that the agent may act without asking. */
 async function allow(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'Allow', exact: true })
@@ -95,23 +102,24 @@ test('two sessions talk through the packaged app and its own hub', async ({}, in
       await type(page, `set CLAUDE_CODE_SESSION_ID=${id}`)
       await type(page, `ostio share ${name}`)
       await expect(terminal(page)).toContainText(`Shared as "${name}"`, { timeout: 15_000 })
+      // It stays in its window, under the name that it was shared with
       await expect(page.getByRole('button', { name: new RegExp(`^${name}, `) })).toBeVisible()
+      await expect(page.getByRole('button', { name: new RegExp(`^${term}, `) })).toHaveCount(0)
+      await expect(terminal(page)).toBeVisible()
     }
 
-    await inTerminal(page, 'term_a', 'ostio send session_b "Which port does the api use?"', 'Waiting for your user')
+    // Between the user's own sessions nobody is asked (ADR 0019)
+    await inTerminal(page, 'session_a', 'ostio send session_b "Which port does the api use?"', 'Sent to session_b.')
+    await inTerminal(page, 'session_b', 'ostio read', 'Which port does the api use?')
+    // until the user wants to be
+    await askEachTime(page, 'session_b')
+    await inTerminal(page, 'session_b', 'ostio send session_a "It is 8080."', 'Waiting for your user')
     await openWaiting(page)
-    await expect(page.getByRole('heading', { name: 'session_a wants to message session_b' })).toBeVisible()
-    await expect(page.getByLabel('Message content')).toContainText('Which port does the api use?')
-    await expect(page.getByRole('button', { name: 'Allow', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'session_b wants to message session_a' })).toBeVisible()
+    await expect(page.getByLabel('Message content')).toContainText('It is 8080.')
     await page.screenshot({ path: info.outputPath('needs-you.png') })
     await allow(page)
-
-    await inTerminal(page, 'term_b', 'ostio read', 'Which port does the api use?')
-    // Neither session has told its permission mode, so the hub holds the answer too (ADR 0001).
-    await inTerminal(page, 'term_b', 'ostio send session_a "It is 8080."', 'Waiting for your user')
-    await openWaiting(page)
-    await allow(page)
-    await inTerminal(page, 'term_a', 'ostio read', 'It is 8080.')
+    await inTerminal(page, 'session_a', 'ostio read', 'It is 8080.')
 
     // The user writes to both.
     await open(page, 'session_a')
@@ -119,22 +127,24 @@ test('two sessions talk through the packaged app and its own hub', async ({}, in
     await page.getByPlaceholder('Message both agents').fill('Use port 9090 from now on.')
     await page.keyboard.press('Enter')
     await expect(page.locator('.message-text', { hasText: 'Use port 9090' })).toBeVisible()
-    await inTerminal(page, 'term_a', 'ostio read', 'Use port 9090')
-    await inTerminal(page, 'term_b', 'ostio read', 'Use port 9090')
+    await inTerminal(page, 'session_a', 'ostio read', 'Use port 9090')
+    await inTerminal(page, 'session_b', 'ostio read', 'Use port 9090')
 
     // Hebrew, in a conversation that asks each time.
     await type(page, 'cls')
     await type(page, 'ostio unshare')
     await type(page, 'ostio share session_c')
     await expect(terminal(page)).toContainText('Shared as "session_c"', { timeout: 15_000 })
-    await inTerminal(page, 'term_a', 'ostio send session_c - < hebrew.txt', 'Waiting for your user')
+    await inTerminal(page, 'session_a', 'ostio send session_c "Hello."', 'Sent to session_c.')
+    await askEachTime(page, 'session_c')
+    await inTerminal(page, 'session_a', 'ostio send session_c - < hebrew.txt', 'Waiting for your user')
     await openWaiting(page)
     const hebrew = page.getByLabel('Message content').getByText('תריץ npm test בבקשה', { exact: true })
     await expect(hebrew).toHaveCSS('direction', 'rtl')
     await expect(hebrew).toHaveCSS('unicode-bidi', 'isolate')
     await page.screenshot({ path: info.outputPath('hebrew.png') })
     await allow(page)
-    await inTerminal(page, 'term_b', 'ostio read', 'npm test')
+    await inTerminal(page, 'session_c', 'ostio read', 'npm test')
     await page.screenshot({ path: info.outputPath('terminal.png') })
     await browser.close()
   } finally {
