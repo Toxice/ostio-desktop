@@ -22,6 +22,14 @@ export type FlagNote =
   | { kind: 'busy' | 'removed'; id: string }
   | { kind: 'moved'; id: string; old: string }
 
+/** The user stopped the plan of this session. */
+export interface StoppedPlan {
+  id: string
+  /** Only these go on again with it. */
+  talks: string[]
+  failed: { names: string[]; problem: string; still: 'not paused' | 'still paused' } | null
+}
+
 export interface DesktopStore {
   can: EngineCapabilities
   state: EngineState | null
@@ -41,6 +49,7 @@ export interface DesktopStore {
   /** The session with the orchestrator flag; one for all projects. */
   orchestrator: string | null
   flagNote: FlagNote | null
+  stoppedPlan: StoppedPlan | null
   /** Remarks on changes that are not sent yet, and the one that is being written, by terminal or session. */
   remarks: Record<string, Remark[]>
   remarkDrafts: Record<string, Remark | undefined>
@@ -64,6 +73,7 @@ export interface DesktopStore {
   setSidebarCollapsed: (collapsed: boolean) => void
   setActiveTalk: (sessionId: string, talkId: string) => void
   setOrchestrator: (id: string | null, note: FlagNote | null) => void
+  setStoppedPlan: (plan: StoppedPlan | null) => void
   setRemarks: (key: string, change: (list: Remark[]) => Remark[]) => void
   setRemarkDraft: (key: string, draft: Remark | undefined) => void
 }
@@ -85,6 +95,7 @@ export const useStore = create<DesktopStore>((set) => ({
   allowedAt: {},
   orchestrator: null,
   flagNote: null,
+  stoppedPlan: null,
   remarks: {},
   remarkDrafts: {},
 
@@ -138,6 +149,7 @@ export const useStore = create<DesktopStore>((set) => ({
       activeTalkBySession: { ...prev.activeTalkBySession, [sessionId]: talkId }
     })),
   setOrchestrator: (orchestrator, flagNote) => set({ orchestrator, flagNote }),
+  setStoppedPlan: (stoppedPlan) => set({ stoppedPlan }),
   setRemarks: (key, change) =>
     set((prev) => ({ remarks: { ...prev.remarks, [key]: change(prev.remarks[key] ?? []) } })),
   setRemarkDraft: (key, draft) =>

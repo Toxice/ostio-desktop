@@ -11,6 +11,8 @@ export interface ApprovalCardProps {
   storage?: StorageProfile[]
   headingRef?: RefObject<HTMLHeadingElement | null>
   answers?: MessageAnswers
+  /** The user has stopped the plan that this message belongs to. */
+  planStopped?: boolean
 }
 
 export function ApprovalCard({
@@ -18,7 +20,8 @@ export function ApprovalCard({
   sessions,
   storage = [],
   headingRef,
-  answers
+  answers,
+  planStopped
 }: ApprovalCardProps) {
   return (
     <section className="approval-card" aria-label="Approval required">
@@ -29,6 +32,7 @@ export function ApprovalCard({
           sessions={sessions}
           headingRef={headingRef}
           answers={answers}
+          planStopped={planStopped}
         />
       ) : item.kind === 'files' ? (
         <FileApproval send={item.send} storage={storage} headingRef={headingRef} />

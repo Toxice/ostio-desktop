@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeSession } from '../../src/shared/test-data'
+import { makeMessage, makeSession, makeTalk } from '../../src/shared/test-data'
 import { test, expect, emptyState, expectAccessible } from './fixtures'
 
 /** Stands in for Claude Code: says each line that Enter ends. */
@@ -83,4 +83,64 @@ test('makes one session the orchestrator, moves the flag, and waits for the end 
   await expect(page.getByText('orders_api is the orchestrator now.')).toBeVisible()
   await expect(page.locator('.lead-mark')).toHaveCount(1)
   expect(fake.calls.filter((c) => c.method !== 'GET')).toEqual([])
+})
+
+test('stops the conversations of the orchestrator, and only those, until they go on', async ({ home, launch }) => {
+  const bin = join(home, 'bin')
+  fakeClaude(bin)
+  const paused = new Set<string>()
+  const talk = (id: string, a: string, b: string, state: 'read' | 'held') =>
+    makeTalk({
+      id,
+      a,
+      b,
+      state: paused.has(id) ? 'paused' : state === 'held' ? 'asked' : 'open',
+      stopped: paused.has(id),
+      messages: [makeMessage({ id: `m-${id}`, from: a, text: `Task for ${b}`, at: new Date().toISOString(), state })]
+    })
+  const seen = new Date(Date.now() + 60_000).toISOString()
+  const state = () =>
+    emptyState({
+      sessions: ['shop_lead', 'orders_api', 'orders_web', 'docs'].map((name) =>
+        makeSession({ id: `claude:${name}`, name, folder: join(home, name), status: 'idle', seen })
+      ),
+      talks: [
+        talk('t-api', 'shop_lead', 'orders_api', 'read'),
+        talk('t-docs', 'shop_lead', 'docs', 'held'),
+        talk('t-other', 'orders_api', 'orders_web', 'read')
+      ]
+    })
+  const { app, page, fake } = await launch({
+    bin,
+    onCall: ({ path }) => {
+      const [, id, op] = /talks\/([^/]+)\/(pause|go_on)$/.exec(path) ?? []
+      if (!id) return
+      if (op === 'pause') paused.add(id)
+      else paused.delete(id)
+      fake.setState(state())
+    }
+  })
+  await create(page, 'shop_lead', join(home, 'shop_lead'))
+  fake.setState(state())
+  await page.getByRole('button', { name: 'Make orchestrator' }).click()
+
+  await page.getByRole('button', { name: 'Stop this plan' }).click()
+  await expect(page.getByText('The 2 conversations of shop_lead are paused.')).toBeVisible()
+  await expect(page.getByText(/^This plan is stopped\./)).toBeVisible()
+  const allow = page.getByRole('button', { name: 'Allow', exact: true })
+  await expect(allow).toBeDisabled()
+  await expectAccessible(page)
+  expect([...paused].sort()).toEqual(['t-api', 't-docs'])
+
+  // Every button stays in the window at its smallest size
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 600))
+  for (const name of ['Orchestrator', 'Let it go on', 'Close session', 'Tell shop_lead']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+  }
+
+  await page.getByRole('button', { name: 'Let it go on' }).click()
+  await expect(page.getByText('The 2 conversations of shop_lead are paused.')).toBeHidden()
+  await expect(allow).toBeEnabled({ timeout: 3000 }) // and still asked for
+  expect([...paused]).toEqual([])
+  expect(fake.calls.filter((c) => /allow|each/.test(c.path))).toEqual([])
 })

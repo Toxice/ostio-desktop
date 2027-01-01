@@ -22,6 +22,7 @@ import { Away, useAway } from './features/away/Away'
 import type { AwayItem } from './state/away'
 import { NotBroughtBack, Restore } from './features/restore/Restore'
 import { FlagButton, FlagNotes, useFlagEnds } from './features/orchestrator/Flag'
+import { pausedByPlan, PlanButton, PlanNote } from './features/orchestrator/StopPlan'
 import { Practice } from './features/practice/Practice'
 import { Tabs } from './ui/Tabs'
 import { Button } from './ui/Button'
@@ -74,6 +75,7 @@ export function App() {
   const sidebarCollapsed = useStore((s) => s.sidebarCollapsed)
   const activeTalkBySession = useStore((s) => s.activeTalkBySession)
   const orchestrator = useStore((s) => s.orchestrator)
+  const stoppedPlan = useStore((s) => s.stoppedPlan)
 
   const setOpenSession = useStore((s) => s.setOpenSession)
   const setTab = useStore((s) => s.setTab)
@@ -791,12 +793,18 @@ export function App() {
       )
     }
 
+    const talks = state?.talks ?? []
+    const stoppedLead =
+      pausedByPlan(stoppedPlan, talks).length > 0
+        ? rows.find((r) => r.id === stoppedPlan?.id)?.name
+        : undefined
     const card = activeWaiting ? (
       <ApprovalCard
         item={activeWaiting}
         sessions={state?.sessions ?? []}
         storage={state?.storage ?? []}
         headingRef={approvalHeadingRef}
+        planStopped={stoppedLead !== undefined && waitingMatchesSession(activeWaiting, stoppedLead)}
       />
     ) : null
 
@@ -895,6 +903,7 @@ export function App() {
               onShow={() => setTab('terminal')}
             />
           ) : null}
+          <PlanButton key={`plan:${currentRow.id}`} row={currentRow} talks={talks} />
           {currentClose ? (
             <Button kind="plain" icon="x" onClick={() => handleCloseSession(currentRow)}>
               {closeLabel(currentClose)}
@@ -911,6 +920,7 @@ export function App() {
           inTerminal={tab === 'terminal'}
           onOpen={handleOpenTerminal}
         />
+        <PlanNote row={currentRow} talks={talks} onTell={() => handleOpenTerminal(currentRow)} />
         {card}
         {currentRow.terminalId && currentRow.id.startsWith('term:') ? (
           <ShareTerminalBar

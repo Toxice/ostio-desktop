@@ -386,6 +386,28 @@ describe('MessageApproval', () => {
     })
   })
 
+  it('cannot be allowed while the plan it belongs to is stopped, but refused', async () => {
+    const held = { id: 'm1', from: 'auth_fix', text: 'x', at: '2026-12-29T10:00:00Z', state: 'held' }
+    const talk = { id: 't1', a: 'auth_fix', b: 'api_work', state: 'paused', each_time: false, stopped: true, hour: 1, messages: [held] }
+    const card = (planStopped: boolean) => (
+      <ApprovalCard
+        item={{ kind: 'message', id: 'message:t1', at: held.at, talk, messages: [held] }}
+        sessions={[]}
+        planStopped={planStopped}
+      />
+    )
+    const { rerender } = render(card(true))
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(screen.getByText('This plan is stopped. After you let it go on, this message still needs your Allow.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Allow, ask each time' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Refuse' })).toBeEnabled()
+    rerender(card(false))
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled()
+  })
+
   describe('reading an attached file', () => {
     const open = async (previewAttachment: Bridge['previewAttachment']) => {
       window.ostio = makeMockBridge({ previewAttachment })

@@ -36,6 +36,7 @@ export interface MessageApprovalProps {
   headingRef?: RefObject<HTMLHeadingElement | null>
   /** Where the answer goes; the hub, unless this is practice. */
   answers?: MessageAnswers
+  planStopped?: boolean
 }
 
 /** The text in pieces, with a mark around what looks like a password. */
@@ -60,7 +61,8 @@ export function MessageApproval({
   messages,
   sessions,
   headingRef,
-  answers = window.ostio
+  answers = window.ostio,
+  planStopped = false
 }: MessageApprovalProps) {
   const ids = useMemo(() => messages.map((m) => m.id), [messages])
   const idsKey = messages.flatMap((m) => [m.id, ...(m.attachments ?? []).map((a) => a.id)]).join('\0')
@@ -149,11 +151,11 @@ export function MessageApproval({
     return () => clearTimeout(timer)
   }, [guard.reachedEnd, guard.waitSince])
 
-  const readyToAllow = !pendingAction && canPress(guard, now)
+  const readyToAllow = !planStopped && !pendingAction && canPress(guard, now)
 
   const handleAllowAction = useCallback(
     async (action: GuardAction, repeat: boolean) => {
-      if (inFlightRef.current || pendingAction) return
+      if (inFlightRef.current || pendingAction || planStopped) return
       const currentNow = Date.now()
       const outcome = press(guard, action, currentNow, repeat)
       setGuard(outcome.guard)
@@ -186,7 +188,7 @@ export function MessageApproval({
         })
       }
     },
-    [answers, guard, pendingAction, talk.id]
+    [answers, guard, pendingAction, planStopped, talk.id]
   )
 
   const handleActionKeyDown = (action: GuardAction) => (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -233,6 +235,12 @@ export function MessageApproval({
       <h2 ref={headingRef} tabIndex={-1} className="approval-heading">
         {sender} wants to message {recipient}
       </h2>
+
+      {planStopped ? (
+        <span className="approval-person-note">
+          This plan is stopped. After you let it go on, this message still needs your Allow.
+        </span>
+      ) : null}
 
       {earlier ? (
         <>
