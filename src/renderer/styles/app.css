@@ -1833,15 +1833,18 @@
 }
 
 /* The tabs of the open session, and closing it */
+/* Where the buttons do not fit beside the tabs, they go on in a second line */
 .session-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   padding-right: var(--space-4);
   border-bottom: 1px solid var(--border-line);
 }
 
 .session-bar .ui-tabs {
-  flex: 1;
+  flex: 1 0 auto;
   border-bottom: 0;
 }
 

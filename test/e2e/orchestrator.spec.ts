@@ -134,6 +134,8 @@ test('stops the conversations of the orchestrator, and only those, until they go
 
   // Every button stays in the window at its smallest size
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 600))
+  // The system font is wider on some computers
+  await page.evaluate(() => document.styleSheets[0].insertRule('.ui-button, .ui-tab { letter-spacing: 0.4px !important }'))
   for (const name of ['Orchestrator', 'Let it go on', 'Close session', 'Tell shop_lead']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
   }
